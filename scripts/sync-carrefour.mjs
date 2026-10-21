@@ -809,6 +809,11 @@ async function main({ fetchZones = resolveZones, fetchTree = fetchCategoryTree, 
 
   await upsert('carrefour_categories', validatedCatRows);
   await upsert('carrefour_products', rows);
+  // El marcador refleja la última publicación del catálogo, también si quedó parcial.
+  // Escríbelo antes de la limpieza global y la descarga larga de fichas: son pasos
+  // posteriores y no deben ocultar una publicación de productos ya completada.
+  await recordCatalogSync({ url: SUPABASE_URL, key: SERVICE_ROLE, store: 'carrefour', syncedAt: runStart });
+  console.log(`[carrefour] catalog_sync_status actualizado (${complete ? 'barrido completo' : 'publicación parcial'})`);
   if (complete) {
     await markStale('carrefour_products');
     await markStale('carrefour_categories');
@@ -823,12 +828,8 @@ async function main({ fetchZones = resolveZones, fetchTree = fetchCategoryTree, 
     try { await downloadDetail(staleDetail); await upsert('carrefour_products', rows); }
     catch (e) { console.warn(`[carrefour] ficha: pasada omitida (${e.message.split('\n')[0]})`); }
   }
-  if (complete) {
-    await recordCatalogSync({ url: SUPABASE_URL, key: SERVICE_ROLE, store: 'carrefour' });
-    console.log('[carrefour] OK');
-  } else {
-    console.log(`[carrefour] OK PARCIAL: ${rows.length} productos actualizados; catalog_sync_status conserva la fecha del último barrido completo`);
-  }
+  if (complete) console.log('[carrefour] OK');
+  else console.log(`[carrefour] OK PARCIAL: ${rows.length} productos actualizados; catalog_sync_status refleja esta publicación parcial`);
 }
 
 // Ejecuta main() solo al invocar el fichero como script (no al importarlo en tests).

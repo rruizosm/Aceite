@@ -3971,8 +3971,11 @@ Sin reanudación automática. Los 876 anteriores y 124 pendientes conservan su e
 - El sync valida HTTP/URL final y acumula cada categoría solo tras validarla.
   Una categoría fallida ya no cancela las restantes: publicación `OK PARCIAL`,
   conservando sus filas y productos compartidos en todas las zonas. Sin limpieza
-  global ni avance de `catalog_sync_status` hasta un barrido completo.
-- Cambio local de scripts y documentación; sin sync real ni escrituras remotas.
+  global en parciales. `catalog_sync_status` refleja cada publicación de catálogo
+  exitosa, también parcial; se escribe tras los upserts, antes de la ficha larga.
+- Cambio local de scripts, regresión y documentación (2026-10-21). El estado remoto
+  de Carrefour se alineó con la última publicación parcial: 2026-10-19 06:00:02 UTC.
+  Sin ejecutar un sync real.
   37 pruebas focalizadas y TypeScript correctos. Lecturas reales confirman las
   redirecciones y los 284 IDs protegidos (REST coincide con SQL).
   Contrato, límites y pruebas en `scripts/README-carrefour-sync.md`.
