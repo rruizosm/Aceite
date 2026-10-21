@@ -1,6 +1,6 @@
 # Notificaciones — Estado y hoja de ruta
 
-> Última actualización: 2026-08-28
+> Última actualización: 2026-10-19
 > SDK actual: **Expo SDK 57** · Push real requiere **dev/prod build** (no Expo Go)
 
 Documento de seguimiento para las notificaciones de la app. Resume qué está
@@ -34,7 +34,12 @@ Hay **dos tipos** de notificaciones, no confundir:
 ### Alertas personalizadas de precio/oferta
 
 - `price_alert_rules` guarda reglas exactas o por palabras y aplica RLS por
-  propietario. El servidor permite una regla a free y reglas ilimitadas a Plus.
+  propietario. Las reglas `new_arrival` admiten también palabras opcionales:
+  sin filtro cubren todas las altas y con filtro exigen todos los términos
+  normalizados en el nombre del producto. El servidor permite una regla a free
+  y reglas ilimitadas a Plus. La ampliación
+  `20261012191308_filter_new_arrival_alerts_by_keywords.sql` está aplicada en
+  producción como `20261012192222`.
 - Los triggers de los espejos escriben eventos duraderos; la outbox
   `price_alert_deliveries` deduplica cada pareja regla+evento.
 - El procesador agrupa por regla y actualización antes de insertar en
@@ -99,12 +104,20 @@ Funciona y es testeable en Expo Go ahora mismo.
   Perfil → Notificaciones:
   - La tarjeta del interruptor muestra solo «Avisos en el dispositivo», sin
     texto explicativo debajo; el detalle permanece en la tarjeta informativa.
-  - Explica los avisos de carrito compartido, amistad, grupo y alertas personalizadas, y remite la
-    bandeja interna a la campana de Inicio sin duplicarla dentro de esta pantalla.
+  - Explica los avisos de carrito compartido, amistad, grupo, alertas
+    personalizadas y caducidad; remite la bandeja interna a la campana de Inicio
+    sin duplicarla dentro de esta pantalla.
   - Al montar refleja la preferencia guardada **y** el permiso real del OS.
   - Activar → pide permiso → guarda preferencia → notificación de prueba.
   - Si el permiso está denegado → ofrece abrir ajustes del sistema.
   - Desactivar → guarda la preferencia en off y elimina el token del dispositivo.
+- **Avisos de caducidad de Despensa/Nevera** — la fecha de cada producto se
+  guarda en el layout local por usuario y sección. Con la preferencia activa en
+  Perfil y permiso del sistema, `src/lib/pantryExpiryNotifications.ts` programa
+  un aviso local único a las 09:00 tres días antes; si el producto ya está
+  dentro de ese plazo, avisa de inmediato que está próximo a caducar. Al cambiar
+  o quitar la fecha, retirar el producto o apagar los avisos, reconcilia o
+  cancela la programación. No añade tablas ni requiere migración SQL.
 - **`src/context/AuthContext.tsx`** — al iniciar sesión reconcilia el token con
   la preferencia: registra si está activa y elimina un token anterior si está
   apagada.

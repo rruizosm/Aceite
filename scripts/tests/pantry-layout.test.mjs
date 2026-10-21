@@ -22,6 +22,28 @@ const product = { id: '10699', name: 'Leche entera sin lactosa Hacendado', illus
 const item = (overrides = {}) => ({ instanceId: 'milk-1', product,
   ...layout.clampPantryPlacement({ x: 0.3, y: 0, size: 0.28 }), ...overrides });
 
+test('shelf names and emojis round-trip without touching products or requiring a new layout version', () => {
+  const saved = { items: [item()], shelfCount: 4 };
+  const labeled = layout.updatePantryShelfLabel(saved, 0, { name: 'Desayunos y café', emoji: '☕️' });
+  assert.equal(labeled.items, saved.items);
+  const extra = layout.updatePantryShelfLabel(labeled, 3, { name: '', emoji: '🥣' });
+  assert.deepEqual(layout.decodePantryLayout(layout.encodePantryLayout(extra)), extra);
+  const removed = layout.updatePantryShelfLabel(extra, 0, null);
+  assert.deepEqual(removed.shelfLabels, { 3: { name: '', emoji: '🥣' } });
+  assert.deepEqual(saved, { items: [item()], shelfCount: 4 });
+  for (const index of [-1, 4, NaN, 1.2]) assert.equal(layout.updatePantryShelfLabel(saved, index, null), saved);
+});
+
+test('damaged shelf labels do not prevent recovering the inventory', () => {
+  const raw = { version: 1, items: [item()], shelfCount: 3, shelfLabels: {
+    0: { name: 'a'.repeat(90), emoji: null }, 1: { name: 'Conservas', emoji: {} },
+    2: null, 4: { name: 'Out of bounds' }, '-1': { name: 'Invalid' }, '01': { name: 'Ambiguous' },
+  } };
+  const restored = layout.decodePantryLayout(JSON.stringify(raw));
+  assert.deepEqual(restored.items, raw.items);
+  assert.deepEqual(restored.shelfLabels, { 0: { name: 'a'.repeat(40), emoji: null }, 1: { name: 'Conservas', emoji: null } });
+});
+
 test('extra shelves and their products survive storage, including empty shelves and legacy layouts', () => {
   assert.deepEqual(layout.decodePantryLayout(null), { items: [], shelfCount: 3 });
   assert.deepEqual(layout.decodePantryLayout(JSON.stringify({ version: 1, items: [item()] })),
@@ -323,16 +345,22 @@ function queryDatabase(rows) {
   };
 }
 const row = (id, extras = {}) => ({ id, published: true, display_name: 'Leche entera', display_name_ca: 'Llet sencera',
-  display_name_norm: 'leche entera', display_name_ca_norm: 'llet sencera', illustration_url: product.illustrationUrl, ...extras });
+  display_name_norm: 'leche entera', display_name_ca_norm: 'llet sencera',
+  thumbnail: 'https://prod-mercadona.imgix.net/milk.jpg', unit_price: 1.25, price_per_unit: 1.25, price_per_unit_unit: 'l', illustration_url: product.illustrationUrl, ...extras });
 
 test('only published illustrated products are paginated, even after many unillustrated matches', async () => {
   const rows = [...Array.from({ length: 40 }, (_, i) => row(`none-${i}`, { illustration_url: null })),
     row('empty', { illustration_url: '' }), row('retired', { published: false }),
     ...Array.from({ length: 31 }, (_, i) => row(String(i)))];
-  const api = load('api/pantry', { '../lib/supabase': { supabase: queryDatabase(rows) }, '../lib/pantryLayout': layout });
+  const api = load('api/pantry', { '../lib/supabase': { supabase: queryDatabase(rows) }, '../lib/pantryLayout': layout, '../constants/regions': { REGION_ALL: 'ALL', REGION_MERCADONA_NAME: {} } });
   const first = await api.searchPantryProducts('léche %', 'es');
   assert.equal(first.products.length, 30);
   assert.equal(first.products[0].id, '0');
+  assert.equal(first.products[0].imageUrl, row('').thumbnail);
+  assert.equal(first.products[0].illustrationUrl, product.illustrationUrl);
+  assert.equal(first.products[0].priceLabel, '');
+  assert.equal(first.products[0].unitPrice, null);
+  assert.equal(first.products[0].pricePerUnitLabel, null);
   assert.equal(first.hasMore, true);
   const second = await api.searchPantryProducts('', 'es', 30);
   assert.deepEqual(second.products.map((p) => p.id), ['30']);
@@ -340,4 +368,130 @@ test('only published illustrated products are paginated, even after many unillus
   const ca = await api.searchPantryProducts('llet', 'ca');
   assert.equal(ca.products[0].name, 'Llet sencera');
   assert.equal((await api.searchPantryProducts('tomate', 'es')).products.length, 0);
+});
+
+test('large separated pantries preserve item identity and placements through normalization', () => {
+  const shelfCount = 100;
+  const items = Array.from({ length: shelfCount * 5 }, (_, i) => item({ instanceId: `large-${i}`,
+    ...layout.defaultPantryPlacement(i, shelfCount) }));
+  const before = structuredClone(items);
+  const arranged = layout.arrangePantryItems(items, shelfCount);
+  assert.deepEqual(arranged.unplaced, []);
+  assert.equal(layout.availablePantrySlots(items, shelfCount).length, 0);
+  assert.equal(arranged.placed.length, items.length);
+  arranged.placed.forEach((entry, i) => assert.equal(entry, items[i], 'unchanged rows must stay memoizable'));
+  assert.deepEqual(items, before);
+  const changed = items.map((entry, i) => i === 250 ? { ...entry, x: 0.5 } : entry);
+  const normalized = layout.normalizePantryItems(changed, shelfCount);
+  assert.equal(normalized.length, items.length);
+  normalized.forEach((entry, i) => {
+    if (layout.pantryShelfIndex(entry, shelfCount) !== 50) assert.equal(entry, items[i]);
+  });
+});
+
+test('fridge storage is separate per section and account, retaining the original cupboard key', async () => {
+  const pantryLayout = { items: [item()], shelfCount: 6 };
+  const pantryRaw = layout.encodePantryLayout(pantryLayout);
+  const saved = new Map([['@pantry_layout:v1:alice', pantryRaw]]);
+  const storage = load('lib/pantryStorage', {
+    './pantryLayout': layout,
+    '@react-native-async-storage/async-storage': {
+      getItem: async (key) => saved.get(key) ?? null,
+      setItem: async (key, value) => { saved.set(key, value); },
+    },
+  });
+  assert.equal(storage.pantryStorageKey('alice'), '@pantry_layout:v1:alice');
+  assert.equal(storage.pantryStorageKey('alice', 'pantry'), '@pantry_layout:v1:alice');
+  assert.equal(storage.pantryStorageKey('alice', 'fridge'), '@fridge_layout:v1:alice');
+  assert.deepEqual(await storage.readPantryLayout('alice', 'fridge'), { items: [], shelfCount: 3 });
+  const cold = { items: [item({ ...layout.pantrySlotPlacement(3, 2) })], shelfCount: 4 };
+  await storage.writePantryLayout('alice', cold, 'fridge');
+  assert.deepEqual(await storage.readPantryLayout('alice', 'fridge'), cold);
+  assert.deepEqual(await storage.readPantryLayout('alice'), pantryLayout);
+  assert.equal(saved.get('@pantry_layout:v1:alice'), pantryRaw, 'fridge edits must not even rewrite the cupboard');
+  assert.deepEqual(await storage.readPantryLayout('bob', 'fridge'), { items: [], shelfCount: 3 });
+  await storage.writePantryLayout('bob', { items: [], shelfCount: 8 }, 'fridge');
+  assert.deepEqual(await storage.readPantryLayout('alice', 'fridge'), cold);
+  assert.deepEqual(await storage.readPantryLayout('bob'), { items: [], shelfCount: 3 });
+});
+
+test('fridge writes stay ordered across remount reads without blocking cupboard writes', async () => {
+  const saved = new Map();
+  const gates = [];
+  const storage = load('lib/pantryStorage', {
+    './pantryLayout': layout,
+    '@react-native-async-storage/async-storage': {
+      getItem: async (key) => saved.get(key) ?? null,
+      setItem: (key, value) => key.includes('fridge')
+        ? new Promise((resolve) => gates.push(() => { saved.set(key, value); resolve(); }))
+        : Promise.resolve(saved.set(key, value)),
+    },
+  });
+  const first = storage.writePantryLayout('alice', { items: [item()], shelfCount: 3 }, 'fridge');
+  const moved = { items: [item({ ...layout.pantrySlotPlacement(4, 3, 4) })], shelfCount: 4 };
+  const second = storage.writePantryLayout('alice', moved, 'fridge');
+  let readDone = false;
+  const remounted = storage.readPantryLayout('alice', 'fridge').then((value) => { readDone = true; return value; });
+  const pantry = { items: [item()], shelfCount: 5 };
+  await storage.writePantryLayout('alice', pantry);
+  assert.deepEqual(await storage.readPantryLayout('alice'), pantry);
+  assert.equal(readDone, false);
+  assert.equal(gates.length, 1);
+  gates[0]();
+  await first;
+  await new Promise(setImmediate);
+  gates[1]();
+  await second;
+  assert.deepEqual(await remounted, moved);
+});
+
+test('a corrupt fridge does not prevent reading the cupboard and failed saves can be retried', async () => {
+  const pantry = { items: [item()], shelfCount: 3 };
+  const saved = new Map([['@pantry_layout:v1:alice', layout.encodePantryLayout(pantry)], ['@fridge_layout:v1:alice', 'broken']]);
+  let fail = true;
+  const storage = load('lib/pantryStorage', {
+    './pantryLayout': layout,
+    '@react-native-async-storage/async-storage': {
+      getItem: async (key) => saved.get(key) ?? null,
+      setItem: async (key, value) => { if (fail) throw new Error('disk full'); saved.set(key, value); },
+    },
+  });
+  await assert.rejects(storage.readPantryLayout('alice', 'fridge'));
+  assert.deepEqual(await storage.readPantryLayout('alice'), pantry);
+  const fridge = { items: [item({ ...layout.pantrySlotPlacement(2, 1) })], shelfCount: 3 };
+  await assert.rejects(storage.writePantryLayout('alice', fridge, 'fridge'));
+  fail = false;
+  await storage.writePantryLayout('alice', fridge, 'fridge');
+  assert.deepEqual(await storage.readPantryLayout('alice', 'fridge'), fridge);
+  assert.deepEqual(await storage.readPantryLayout('alice'), pantry);
+});
+
+test('editable stock and notes survive storage without migrating legacy entries or merging copies', () => {
+  const original = item();
+  const edited = item({ instanceId: 'milk-2', ...layout.defaultPantryPlacement(3), quantity: 7, notes: 'Abierto\nReservar para mañana' });
+  const saved = { shelfCount: 3, items: [original, edited] };
+  assert.deepEqual(layout.decodePantryLayout(layout.encodePantryLayout(saved)), saved);
+  assert.equal(layout.pantryQuantity(original.quantity), 1);
+  assert.equal('quantity' in layout.decodePantryLayout(layout.encodePantryLayout(saved)).items[0], false);
+  const malformed = JSON.stringify({ version: 1, items: [{ ...edited, quantity: -4, notes: 'a'.repeat(600) }] });
+  const recovered = layout.decodePantryLayout(malformed).items[0];
+  assert.equal(recovered.quantity, 1);
+  assert.equal(recovered.notes.length, layout.PANTRY_MAX_NOTES_LENGTH);
+  for (const [input, expected] of [[NaN, 1], [Infinity, 1], [2.5, 2], [1000, 999], ['8', 1]]) {
+    assert.equal(layout.pantryQuantity(input), expected);
+  }
+});
+
+
+test('Lidl products and legacy Mercadona copies survive persistence without confusing their store', () => {
+  const lidl = item({ instanceId: 'lidl-copy', product: { ...product, id: '8806215264107_ES', store: 'lidl' },
+    ...layout.defaultPantryPlacement(1) });
+  const legacy = item({ ...layout.defaultPantryPlacement(0) });
+  const explicitMercadona = item({ instanceId: 'mercadona-copy', product: { ...product, store: 'mercadona' },
+    ...layout.defaultPantryPlacement(2) });
+  assert.deepEqual(decodeItems(encodeItems([legacy, lidl, explicitMercadona])), [legacy, lidl, explicitMercadona]);
+  for (const invalid of [{ ...product, store: 'carrefour' }, { ...product, id: '8806215264107_ES' },
+    { ...product, id: '../bad', store: 'lidl' }]) {
+    assert.deepEqual(decodeItems(JSON.stringify({ version: 1, items: [item({ product: invalid })] })), []);
+  }
 });
