@@ -21,9 +21,11 @@
   Las páginas se incorporan solo después de validar toda la categoría.
 - Si falla una categoría/zona, se actualiza el resto y se conserva la categoría
   completa en todas las zonas, incluidos productos compartidos ya guardados.
-  Sin markStale global; `catalog_sync_status` queda en el último éxito completo.
+  Sin markStale global; `catalog_sync_status` avanza tras guardar los productos
+  y categorías validados, también en publicaciones parciales, antes de la descarga
+  larga de fichas. El estado remoto se alineó con la publicación del 19/10/2026.
 - El runner puede completar el comparador tras `OK PARCIAL`/exit 0. Sin cambios
-  de app/esquema/tarea Windows, sin sync real ni publicación remota en este ajuste.
+  de app/esquema/tarea Windows ni ejecución de un sync real en este ajuste.
 - 37 pruebas focalizadas y TypeScript correctos; validación real de solo lectura
   de las URLs y de la protección de IDs (284, REST/SQL coincidentes).
 - Ver `scripts/README-carrefour-sync.md` y las regresiones
