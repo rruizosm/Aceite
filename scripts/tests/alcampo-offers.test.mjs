@@ -99,6 +99,56 @@ test('a campaign failure can resume without repeating validated directories and 
   assert.equal(saves, 1);
 });
 
+const missing = () => new Response(JSON.stringify({ httpStatus: 404, code: 'CC-001' }),
+  { status: 404, headers: { 'content-type': 'application/json' } });
+const offerInput = (fetchImpl, campaigns, completed, extra = {}) => ({
+  api: new AlcampoApi({ delayMs: 0, fetchImpl }), regionId: 'region', promotionTasks: [],
+  campaigns, completed, ingest: () => {}, persist: async () => {}, warn: () => {}, ...extra,
+});
+const campaignMap = (...ids) => new Map(ids.map(id => [id, { id }]));
+
+test('a campaign retired after discovery is recorded and the remaining campaigns continue', async () => {
+  const completed = new Set();
+  const warnings = [];
+  let saves = 0;
+  const ingested = [];
+  await runAlcampoOffers(offerInput(async url => (url.endsWith('/retailer-id/gone') ? missing()
+    : json({ retailerPromotionId: 'y', description: 'Y', promotionGroups: [{ products: [product('a')] }] })),
+  campaignMap('gone', 'y'), completed, {
+    warn: message => warnings.push(message), persist: async () => { saves++; },
+    ingest: (_, source) => ingested.push(source.sourcePromotionId),
+  }));
+  assert.deepEqual([...completed], ['api:offer-missing:gone', 'api:offer:gone', 'api:offer:y']);
+  assert.deepEqual(ingested, ['y']);
+  assert.equal(saves, 2);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /gone.*404/);
+});
+
+test('a 404 outside the backend JSON contract still aborts the run', async () => {
+  const completed = new Set();
+  const html404 = async () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/html' } });
+  await assert.rejects(runAlcampoOffers(offerInput(html404, campaignMap('x'), completed)), /404/);
+  assert.equal(completed.size, 0);
+});
+
+test('too many missing campaigns abort, also counting those from a resumed checkpoint', async () => {
+  const ids = Array.from({ length: 12 }, (_, index) => `c${index}`);
+  const completed = new Set(ids.slice(0, 10).flatMap(id => [`api:offer-missing:${id}`, `api:offer:${id}`]));
+  await assert.rejects(runAlcampoOffers(offerInput(async () => missing(), campaignMap(...ids), completed)),
+    /demasiadas campañas sin detalle \(11 de 12, límite 10\)/);
+  assert.equal(completed.has('api:offer:c10'), false);
+  assert.equal(completed.has('api:offer-missing:c10'), false);
+});
+
+test('the missing campaign limit scales with large runs', async () => {
+  const ids = Array.from({ length: 534 }, (_, index) => `c${index}`);
+  const completed = new Set();
+  await assert.rejects(runAlcampoOffers(offerInput(async () => missing(), campaignMap(...ids), completed)),
+    /\(28 de 534, límite 27\)/);
+  assert.equal([...completed].filter(key => key.startsWith('api:offer-missing:')).length, 27);
+});
+
 test('old browser promotion checkpoints cannot skip the new API traversal', () => {
   const input = { catalogTasks: [{ key: 'catalog:a', leaf: { n1: 'root', n2: 'child' } }],
     promotionTasks: [{ key: 'promotion:all' }], catName: new Map(), catParent: new Map() };

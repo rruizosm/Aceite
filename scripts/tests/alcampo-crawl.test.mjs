@@ -72,25 +72,63 @@ test('V3 con firma antigua coincidente migra sin repetir páginas', () => {
   assert.equal(restored.completed.size, 1);
 });
 
-test('cambiar límites o reclasificar páginas revalida y no publica vistos de otro alcance', () => {
+const twoCategoryInput = () => ({
+  catalogTasks: [['a', 'child'], ['b', 'child'], ['c', 'other']].map(([id, n2]) => ({ key: `catalog:${id}`, leaf: { n1: 'root', n2 } })),
+  promotionTasks: [{ key: 'api:promotion:all' }, { key: 'api:promotion:x' }],
+  catName: new Map([['root', 'Frescos'], ['child', 'Frutas'], ['other', 'Verduras']]),
+  catParent: new Map([['child', 'root'], ['other', 'root']]),
+});
+
+const resumeAfter = (change) => {
+  const input = twoCategoryInput();
+  const before = describeTraversal(input);
+  const checkpoint = { version: CHECKPOINT_VERSION, traversalId: before.id, traversalManifest: before.manifest,
+    completed: ['catalog:a', 'catalog:b', 'catalog:c', 'api:promotion:x', 'api:offer:promo-a'],
+    seenProductIds: ['a', 'c'],
+    products: [{ ...row(product('a')), category_id: 'child' }, { ...row(product('c')), category_id: 'other' }] };
+  change(input);
+  const after = describeTraversal(input);
+  assert.notEqual(before.id, after.id);
+  const restored = restoreCheckpoint(checkpoint);
+  return { restored, result: reconcileTraversal(checkpoint, restored, after) };
+};
+
+test('cambios que no afectan a lo hecho continúan sin repetir ninguna página', () => {
   for (const change of [
-    (input) => input.catalogTasks.pop(),
-    (input) => { input.catalogTasks[0].leaf.n2 = 'another'; },
-    (input) => input.promotionTasks.push({ key: 'promotion:new' }),
+    (input) => input.catalogTasks.push({ key: 'catalog:new', leaf: { n1: 'root', n2: 'child' } }),
+    (input) => input.promotionTasks.push({ key: 'api:promotion:new' }),
+    (input) => { input.catName.set('child', 'Fruta fresca'); },
   ]) {
-    const input = traversalInput();
-    const before = describeTraversal(input);
-    const checkpoint = { version: CHECKPOINT_VERSION, traversalId: before.id, traversalManifest: before.manifest,
-      completed: ['catalog:a', 'catalog:b'], seenProductIds: ['a'], products: [row(product('a'))] };
-    change(input);
-    const after = describeTraversal(input);
-    assert.notEqual(before.id, after.id);
-    const restored = restoreCheckpoint(checkpoint);
-    assert.equal(reconcileTraversal(checkpoint, restored, after).revalidate, true);
-    assert.equal(restored.products.size, 1);
-    assert.equal(restored.seenProductIds.size, 0);
-    assert.equal(restored.completed.size, 0);
+    const { restored, result } = resumeAfter(change);
+    assert.equal(result.revalidate, false);
+    assert.equal(result.discardedPages, 0);
+    assert.equal(restored.completed.size, 5);
+    assert.equal(restored.seenProductIds.size, 2);
   }
+});
+
+test('retirar o mover una página solo repite su categoría y conserva el resto', () => {
+  for (const change of [
+    (input) => input.catalogTasks.splice(1, 1),
+    (input) => { input.catalogTasks[1].leaf.n2 = 'another'; },
+  ]) {
+    const { restored, result } = resumeAfter(change);
+    assert.equal(result.revalidate, false);
+    assert.equal(result.discardedPages, 2);
+    assert.equal(result.unseenProducts, 1);
+    assert.deepEqual([...restored.completed], ['catalog:c', 'api:promotion:x', 'api:offer:promo-a']);
+    assert.deepEqual([...restored.seenProductIds], ['c']);
+    assert.equal(restored.products.size, 2);
+    assert.equal(restored.campaigns.size, 1);
+  }
+});
+
+test('retirar una promoción solo olvida esa promoción', () => {
+  const { restored, result } = resumeAfter((input) => input.promotionTasks.pop());
+  assert.equal(result.discardedPages, 1);
+  assert.equal(restored.completed.has('api:promotion:x'), false);
+  assert.equal(restored.completed.has('api:offer:promo-a'), true);
+  assert.equal(restored.seenProductIds.size, 2);
 });
 
 test('V1 reconstruye campañas y obliga a verificar páginas saltadas o parciales', () => {
@@ -278,6 +316,18 @@ test('producto alimentario descubierto en promoción se clasifica sin requerir c
   assert.deepEqual(resolveFoodCategory(product('new'), names, parents, roots), { n1: 'root', n2: 'child' });
   assert.equal(resolveFoodCategory({ categoryPath: ['Droguería'] }, names, parents, roots), null);
   assert.throws(() => resolveFoodCategory({}, names, parents, roots), /sin categoría/);
+});
+
+test('rama de bazar dentro de una raíz incluida no entra desde promociones', () => {
+  const names = new Map([['bebe', 'Bebé'], ['panales', 'Pañales y toallitas']]);
+  const parents = new Map([['panales', 'bebe']]);
+  const roots = new Set(['Bebé']);
+  const excluded = new Map([['Bebé', new Set(['Cunas'])]]);
+  assert.equal(resolveFoodCategory({ categoryPath: ['Bebé', 'Cunas', 'Cunas'] }, names, parents, roots, excluded), null);
+  assert.deepEqual(
+    resolveFoodCategory({ categoryPath: ['Bebé', 'Pañales y toallitas'] }, names, parents, roots, excluded),
+    { n1: 'bebe', n2: 'panales' },
+  );
 });
 
 test('checkpoint se reemplaza completo y puede reanudarse por ID', async () => {

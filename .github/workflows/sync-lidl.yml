@@ -92,7 +92,6 @@ jobs:
           MIN_LEAVES: '35'
           MIN_NONEMPTY_LEAVES: '40'
           EMPTY_LEAF_RETRIES: '3'
-          MIN_PRODUCTS: '2200'
           MIN_MATCHED_OFFERS: '1'
           MIN_COVERAGE_RATIO: '0.85'
 

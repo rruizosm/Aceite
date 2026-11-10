@@ -39,6 +39,10 @@ exclusiva online. Requiere aplicar antes la migración
 
 Desde `MercaAppMobile`:
 
+El runner carga `SUPABASE_URL` (o `EXPO_PUBLIC_SUPABASE_URL`) y
+`SUPABASE_SERVICE_ROLE` de `.env.local`. `-Publish` activa las escrituras en
+Supabase; sin esa opción, el recorrido continúa en modo de validación.
+
 ```powershell
 # Piloto seguro: dos hojas de catálogo y dos promocionales por API, sin publicar
 .\scripts\run-alcampo-playwright.ps1 -MaxLeaves 2 -MaxPromotionLeaves 2 -DelayMs 1500
@@ -79,6 +83,14 @@ El runner guarda un checkpoint versionado en
 directorio API completo y detalle de campaña validado. Guarda también la región;
 las cookies y tokens de sesión permanecen en memoria. Los marcadores de ofertas
 son `api:promotion:*` y `api:offer:*`.
+
+Una campaña puede retirarse entre el recorrido del catálogo y la consulta de su
+detalle. Un 404 JSON se registra como aviso con `api:offer-missing:*` y el
+recorrido continúa; el producto conserva el precio y la promoción leídos en el
+catálogo. El proceso aborta si esos casos superan el mayor de 10 o el 5 % de las
+campañas, contando también los de un checkpoint reanudado. Cualquier otro error,
+incluido un 404 HTML, sigue abortando.
+
 Si se cierra accidentalmente la pestaña o se interrumpe el proceso, se puede
 continuar desde el último punto guardado:
 
@@ -101,5 +113,5 @@ de ofertas: directorio de Plátanos y Bananas (2 productos) y sus 2 campañas,
 con 864 productos únicos combinados. En ese piloto se limitó la cola a las
 campañas del directorio; no se expandieron las campañas adicionales descubiertas
 en los detalles. Evidencia en `tmp/alcampo-offers-smoke-20261015.json`.
-No se ha ejecutado el barrido híbrido completo ni publicado en Supabase. La
-migración de promociones continúa siendo un requisito previo al futuro `-Publish`.
+La migración de promociones está aplicada en producción desde el 07-11-2026
+(versión remota `20261107201809`).

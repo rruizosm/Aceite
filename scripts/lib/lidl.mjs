@@ -1,4 +1,5 @@
 import { canonicalPricePerUnit, toNumber } from './price.mjs';
+import { hasGlutenFreeName } from './gluten-free-names.mjs';
 
 const round4 = (value) => Math.round(value * 10000) / 10000;
 
@@ -221,14 +222,52 @@ export function isLidlPlusStoreOffer(offer) {
   return String(offer?.offerType ?? '').trim() === 'StoreSpecialPriceDiscount';
 }
 
-/** Aplica al contrato de BD una oferta ya verificada contra productCodes. */
+const madridDate = (value) => {
+  const timestamp = Date.parse(String(value ?? ''));
+  return Number.isFinite(timestamp)
+    ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(timestamp)
+    : null;
+};
+
+/**
+ * Adapta al contrato del feed la oferta que Lidl incrusta en `price.lidlPlusOffer`
+ * de cada producto. Es específica de la tienda consultada, así que no necesita
+ * casarse con /offers. De las condiciones legales solo se conserva el límite.
+ */
+export function embeddedLidlPlusOffer(offer) {
+  if (!offer || typeof offer !== 'object') return null;
+  const limit = lidlDescriptionText(offer.termsAndConditionsDescription).match(/limitado a [^.]+/i);
+  return {
+    offerType: 'StoreSpecialPriceDiscount',
+    priceBox: {
+      largePartNumeric: offer.largePartNumeric,
+      largePartString: offer.largePartString,
+      smallPartNumeric: offer.smallPartNumeric,
+      smallPartString: offer.smallPartString,
+      discountMessage: offer.discountMessage,
+    },
+    packaging: offer.packaging,
+    characteristicsDescription: limit?.[0] ?? null,
+    startValidityDate: madridDate(offer.startValidityDateUtc),
+    endValidityDate: madridDate(offer.endValidityDateUtc),
+  };
+}
+
+/**
+ * Aplica al contrato de BD una oferta ya verificada. El precio tachado es el
+ * de catálogo de la tienda: la referencia de la oferta es común y puede diferir.
+ * Una oferta que no mejora ese precio no se aplica.
+ */
 export function applyLidlOffer(row, offer) {
   const promoPrice = isLidlMinimumQuantityOffer(offer)
     ? null
     : positiveNumber(offer?.priceBox?.largePartNumeric);
+  const listedPrice = positiveNumber(row?.unit_price);
+  if (promoPrice != null && listedPrice != null && promoPrice >= listedPrice) return { ...row };
   const sourceBasePrice = positiveNumber(offer?.priceBox?.smallPartNumeric);
-  const basePrice = promoPrice != null && sourceBasePrice != null && sourceBasePrice > promoPrice
-    ? sourceBasePrice
+  const referencePrice = listedPrice ?? sourceBasePrice;
+  const basePrice = promoPrice != null && referencePrice != null && referencePrice > promoPrice
+    ? referencePrice
     : null;
   const promoName = lidlOfferLabel(offer);
   const sourcePromoText = lidlOfferConditions(offer);
@@ -267,11 +306,12 @@ export function normalizeLidlProduct(product, category) {
   const displayName = String(product?.title ?? '').trim();
   const symbol = String(rawPrice.symbol ?? '€').trim() || '€';
 
-  return {
+  const row = {
     id,
     retailer_product_id: id || null,
     ean: null,
     display_name: displayName,
+    gluten_free_label: hasGlutenFreeName(displayName),
     brand: String(product?.brand ?? '').trim() || null,
     packaging: String(product?.subtitle ?? '').trim() || parsed.packaging,
     thumbnail: String(product?.imageUrl ?? '').trim() || null,
@@ -299,6 +339,54 @@ export function normalizeLidlProduct(product, category) {
     published: true,
     raw: product,
   };
+  const plusOffer = embeddedLidlPlusOffer(rawPrice.lidlPlusOffer);
+  return plusOffer ? applyLidlOffer(row, plusOffer) : row;
+}
+
+/** Texto plano de la descripción HTML de la ficha de Lidl. */
+export function lidlDescriptionText(description) {
+  return decodeHtmlEntities(String(description ?? '').replace(/<[^>]*>/g, ' '));
+}
+
+/**
+ * Lidl solo declara algunas pastas sin gluten en la descripción de la ficha
+ * («Pasta sin gluten.»), no en el título. Exige esa declaración explícita:
+ * ingredientes y categoría nunca bastan.
+ */
+export function lidlGlutenFreeLabel(title, description) {
+  return hasGlutenFreeName(title, lidlDescriptionText(description));
+}
+
+/**
+ * Completa `gluten_free_label` sin descargar todas las fichas en cada tienda.
+ * La etiqueta es de la ficha, compartida entre tiendas: solo se consulta el
+ * detalle de productos nuevos, sin clasificar (NULL) o ya marcados por su
+ * descripción, para que la señal no se pierda al reescribir el maestro. Un
+ * fallo conserva el valor anterior y nunca bloquea el catálogo.
+ */
+export async function resolveLidlGlutenFreeLabels(rows, {
+  known = new Map(), fetchDetail, maxDetails = 400, concurrency = 4,
+}) {
+  const pending = rows.filter((row) => row.gluten_free_label !== true && known.get(row.id) !== false);
+  const queue = pending.slice(0, maxDetails);
+  const stats = { checked: 0, failed: 0, skipped: pending.length - queue.length, labeled: 0 };
+  for (const row of pending.slice(maxDetails)) row.gluten_free_label = known.get(row.id) ?? null;
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    for (;;) {
+      const row = queue.shift();
+      if (!row) break;
+      try {
+        const detail = await fetchDetail(row.id);
+        row.gluten_free_label = lidlGlutenFreeLabel(row.display_name, detail?.description);
+        stats.checked++;
+        if (row.gluten_free_label) stats.labeled++;
+      } catch {
+        row.gluten_free_label = known.get(row.id) ?? null;
+        stats.failed++;
+      }
+    }
+  }));
+  return stats;
 }
 
 /** Ficha compartida entre tiendas. Nunca conserva campos locales en `raw`. */
@@ -314,6 +402,7 @@ export function lidlProductMasterRow(row) {
     retailer_product_id: row.retailer_product_id,
     ean: row.ean,
     display_name: row.display_name,
+    gluten_free_label: row.gluten_free_label,
     brand: row.brand,
     packaging: row.packaging,
     thumbnail: row.thumbnail,

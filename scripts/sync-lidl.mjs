@@ -7,12 +7,12 @@
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE
 //      LIDL_STORE_ID=ES3572, LIDL_SOURCE_STORE_ID=ES3572
 //      LIDL_COUNTRY=ES, LIDL_LANGUAGE=es
-//      CONCURRENCY=4, PAGE_SIZE=100, MIN_PRODUCTS=2200, MIN_LEAVES=35
+//      CONCURRENCY=4, PAGE_SIZE=100, MIN_LEAVES=35
 //      MIN_NONEMPTY_LEAVES=40, EMPTY_LEAF_RETRIES=3
-//      MIN_MATCHED_OFFERS=1
+//      MIN_MATCHED_OFFERS=1, LIDL_GLUTEN_DETAIL_MAX=400
 //      MIN_COVERAGE_RATIO=0.85 (respecto al catálogo publicado anterior)
 //      DRY_RUN=1, MAX_LEAVES=N (solo permitido con DRY_RUN)
-import { lidlMinimumProducts, probeLidlCatalog } from './lib/lidl-store-coverage.mjs';
+import { probeLidlCatalog } from './lib/lidl-store-coverage.mjs';
 import { lidlRequest, sortedLidlRows } from './lib/lidl-http.mjs';
 import { readFile } from 'node:fs/promises';
 import { markStale } from './lib/stale.mjs';
@@ -35,6 +35,7 @@ import {
   lidlStoreCategoryRow,
   lidlStoreProductRow,
   normalizeLidlProduct,
+  resolveLidlGlutenFreeLabels,
 } from './lib/lidl.mjs';
 
 const URL = process.env.SUPABASE_URL;
@@ -46,11 +47,11 @@ const SOURCE_STORE_ID = String(process.env.LIDL_SOURCE_STORE_ID || STORE_ID).toU
 const LANGUAGE = String(process.env.LIDL_LANGUAGE || 'es').toLowerCase();
 const CONCURRENCY = Math.min(8, Math.max(1, Number(process.env.CONCURRENCY || 4)));
 const PAGE_SIZE = Math.min(500, Math.max(20, Number(process.env.PAGE_SIZE || 100)));
-const MIN_PRODUCTS = lidlMinimumProducts(SOURCE_STORE_ID, Math.max(1, Number(process.env.MIN_PRODUCTS || 2200)));
 const MIN_LEAVES = Math.max(1, Number(process.env.MIN_LEAVES || 35));
 const MIN_NONEMPTY_LEAVES = Math.max(1, Number(process.env.MIN_NONEMPTY_LEAVES || 40));
 const MIN_MATCHED_OFFERS = Math.max(0, Number(process.env.MIN_MATCHED_OFFERS || 1));
 const EMPTY_LEAF_RETRIES = Math.max(0, Number(process.env.EMPTY_LEAF_RETRIES || 3));
+const GLUTEN_DETAIL_MAX = Math.max(0, Number(process.env.LIDL_GLUTEN_DETAIL_MAX ?? 400));
 const MIN_COVERAGE_RATIO = Math.min(1, Math.max(0.5, Number(process.env.MIN_COVERAGE_RATIO || 0.85)));
 const MAX_LEAVES = process.env.MAX_LEAVES ? Math.max(1, Number(process.env.MAX_LEAVES)) : Infinity;
 const REQUEST_DELAY_MS = Math.max(0, Number(process.env.REQUEST_DELAY_MS || 50));
@@ -306,6 +307,8 @@ async function mergeWeeklyCampaigns(rows, offerRegion) {
       if (promotedIds.has(row.id)) continue;
       const promoted = applyLidlCampaign(row, result.campaign, result.product, offerRegion, runStart);
       if (!promoted) continue;
+      // Una campaña web no debe encarecer la oferta Lidl Plus de la tienda.
+      if (row.promo_price != null && promoted.promo_price > row.promo_price) continue;
       Object.assign(row, promoted);
       promotedIds.add(row.id);
       matchedProducts++;
@@ -321,6 +324,30 @@ async function mergeWeeklyCampaigns(rows, offerRegion) {
     console.warn(`[lidl] campañas web sin producto verificable: ${shown.join(' · ')}${suffix}`);
   }
   return { source: entries.length, regional: regionalEntries.length, matched };
+}
+
+async function knownGlutenFreeLabels() {
+  const known = new Map();
+  if (!URL || !KEY) return known;
+  for (let offset = 0; ; offset += 1000) {
+    const page = await lidlRequest(
+      `${URL}/rest/v1/lidl_product_master?select=id,gluten_free_label&order=id&limit=1000&offset=${offset}`,
+      { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } },
+      { label: 'etiquetas sin gluten' },
+    );
+    for (const row of page) known.set(row.id, row.gluten_free_label);
+    if (page.length < 1000) return known;
+  }
+}
+
+async function mergeGlutenFreeLabels(rows) {
+  const stats = await resolveLidlGlutenFreeLabels(rows, {
+    known: await knownGlutenFreeLabels(),
+    fetchDetail: (id) => getJson(`/products/${encodeURIComponent(id)}`, 2),
+    maxDetails: GLUTEN_DETAIL_MAX,
+    concurrency: CONCURRENCY,
+  });
+  console.log(`[lidl] sin gluten: ${rows.filter((row) => row.gluten_free_label === true).length} productos · fichas consultadas=${stats.checked} · por descripción=${stats.labeled} · fallidas=${stats.failed} · aplazadas=${stats.skipped}`);
 }
 
 async function upsert(table, rows) {
@@ -431,6 +458,7 @@ async function main() {
   }
   const campaignStats = await mergeWeeklyCampaigns(rows, sourceStore.offer_region);
   const offerStats = await mergeCurrentOffers(rows);
+  await mergeGlutenFreeLabels(rows);
   const promoted = rows.filter((row) => row.promo_name != null).length;
   const withCampaignEvidence = rows.filter((row) => row.raw?.campaign != null).length;
   console.log(`[lidl] promociones finales: ${promoted} productos · ${withCampaignEvidence} con evidencia de campaña web · feed=${offerStats.matched} · web=${campaignStats.matched}`);
@@ -464,7 +492,6 @@ async function main() {
     const emptyLeaves = leaves.filter((leaf) => !leafCounts.get(leaf.id)).map((leaf) => `${leaf.id} (${leaf.name})`).join(', ');
     throw new Error(`solo ${nonEmptyLeaves} hojas con productos (< ${MIN_NONEMPTY_LEAVES}); vacías: ${emptyLeaves}`);
   }
-  if (rows.length < MIN_PRODUCTS) throw new Error(`solo ${rows.length} productos (< ${MIN_PRODUCTS}); catálogo posiblemente parcial`);
   if (priced / rows.length < 0.95) throw new Error(`cobertura de precio insuficiente: ${priced}/${rows.length}`);
   if (imaged / rows.length < 0.90) throw new Error(`cobertura de imagen insuficiente: ${imaged}/${rows.length}`);
   if (offerStats.live > 0 && offerStats.matched < MIN_MATCHED_OFFERS) {

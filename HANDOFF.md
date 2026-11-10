@@ -1,5 +1,33 @@
 # HANDOFF.md — Estado en vuelo (traspaso a Codex)
 
+## Lidl: precios Lidl Plus (local, 2026-11-07)
+
+- Local sin commit en `scripts/lib/lidl.mjs`, `scripts/sync-lidl.mjs` y sus pruebas:
+  el precio Lidl Plus sale de `price.lidlPlusOffer`. Detalle en `CONTEXTO.md`.
+- `-Recover` del 07-11 hecho: 702 tiendas `succeeded`, 20 `dead`; ES2086 verificada
+  (Patata 1,79, Plus 1,19). Las actualizadas antes del arreglo reciben el precio el
+  lunes. Sin validar en la app.
+- Comparador: índice `20261013144834_lidl_comparator_product_store_index.sql` aplicado
+  el 07-11 (versión remota `20261107202813`, válido, 76 MB); el 57014 ya no aparece.
+  El run `95e0e68a-0a4a-40f6-8a22-28b1c191f534` quedó bloqueado por el guardarraíl:
+  774 embeddings previstos sobre 3.582 productos (21,6 %, límite 10 %), sin escrituras.
+  Última materialización: 07-09. Pendiente decidir `EMBEDDING_ANOMALY_OVERRIDE=1`.
+
+## Lidl: penne Combino sin gluten (local, 2026-11-06)
+
+- Causa: `8814560716651_ES` «Macarrones de guisantes» es el penne Combino (envase
+  PENNE con sello SIN GLUTEN). La declaración de Lidl está solo en la descripción
+  de la ficha, que el sync no leía. Afecta también a Fusilli de garbanzos y
+  Rollini de lentejas. Detalle completo en `CONTEXTO.md`.
+- Local sin commit: `scripts/sync-lidl.mjs`, `scripts/lib/lidl.mjs`, sus pruebas,
+  `scripts/lib/gluten-free-names*.mjs` (copiados de `origin/main`), README y
+  migración `20261106120000_lidl_description_gluten_free_labels.sql`, **sin aplicar**.
+- Para que aparezcan: revisar y aplicar la migración. La tarea de Windows del lunes
+  09-11 usará este checkout, cambios sin commit incluidos.
+- Retirado también `MIN_PRODUCTS` (local, sin commit): las 14 tiendas que caían por
+  ese mínimo podrán publicarse en el próximo barrido o recuperación.
+- Pendientes aparte: integrar `origin/main` en esta rama e investigar los productos con ficha fuera del árbol.
+
 ## Windows: actualizado con main (2026-10-21)
 
 - Integrado `origin/main` (`bd8206a`) en `codex/windows-local-20261021`.
