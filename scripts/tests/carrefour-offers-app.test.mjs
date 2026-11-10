@@ -119,12 +119,20 @@ function catalogWithRows(rows, rpcResult = { data: null, error: { code: 'PGRST20
   vm.runInNewContext(ts.transpileModule(offerTypeSource, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText, { module: offerTypeModule, exports: offerTypeModule.exports });
+  const sortModule = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../../src/lib/sort.ts', import.meta.url), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, {
+    module: sortModule, exports: sortModule.exports,
+    require: (path) => (path === '../i18n' ? { getLanguage: () => 'es' } : {}),
+  });
   vm.runInNewContext(catalogOutput, {
     module: catalogModule, exports: catalogModule.exports,
     require(path) {
       if (path === '../lib/supabase') return { supabase };
       if (path === '../lib/carrefourOffers') return module.exports;
       if (path === '../lib/offerTypes') return offerTypeModule.exports;
+      if (path === '../lib/sort') return sortModule.exports;
       if (path === '../constants/regions') return {
         REGION_ALL: 'all', REGION_MERCADONA_NAME: { 'ES-CT': 'Cataluña' },
       };

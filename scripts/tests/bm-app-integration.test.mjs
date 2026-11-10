@@ -18,7 +18,7 @@ const catalogApi = read('src/api/catalog.ts');
 const catalogScreen = read('src/screens/CatalogScreen.tsx');
 const browse = read('src/api/catalogBrowse.ts');
 const adapters = read('src/lib/productAdapters.ts');
-const navigation = read('src/navigation/index.tsx');
+const navigation = read('src/navigation/CatalogBrowserStack.tsx');
 const routes = read('src/types.ts');
 const profile = read('src/api/profile.ts');
 const comparator = read('src/components/SimilarProductsSection.tsx');
@@ -90,7 +90,7 @@ test('el catálogo BM resuelve la ubicación provincial y cubre todas sus superf
 
 test('BM tiene navegación y UI propias y participa en la comparativa v7', () => {
   assert.match(catalogScreen, /store === 'bm' && tab === 'categorias'/);
-  assert.match(catalogScreen, /store === 'bm' && tab === 'productos'/);
+  assert.match(catalogScreen, /case 'bm': return renderProductsTab\(bmSearch, bmLoading, bmError, bmResults\.map\(bmToUI\)\)/);
   assert.match(navigation, /name="BmProducts"/);
   assert.match(routes, /BmProducts: \{/);
   assert.doesNotMatch(comparator, /excludeStore === 'bm'/);

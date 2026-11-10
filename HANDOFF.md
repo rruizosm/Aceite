@@ -2134,6 +2134,34 @@ cada sección; la cuarta abre Plus. Sin SQL ni publicación.
 
 # HANDOFF.md — Estado en vuelo (traspaso a Codex)
 
+## Lidl: precios Lidl Plus (local, 2026-11-07)
+
+- Local sin commit en `scripts/lib/lidl.mjs`, `scripts/sync-lidl.mjs` y sus pruebas:
+  el precio Lidl Plus sale de `price.lidlPlusOffer`. Detalle en `CONTEXTO.md`.
+- `-Recover` del 07-11 hecho: 702 tiendas `succeeded`, 20 `dead`; ES2086 verificada
+  (Patata 1,79, Plus 1,19). Las actualizadas antes del arreglo reciben el precio el
+  lunes. Sin validar en la app.
+- Comparador: índice `20261013144834_lidl_comparator_product_store_index.sql` aplicado
+  el 07-11 (versión remota `20261107202813`, válido, 76 MB); el 57014 ya no aparece.
+  El run `95e0e68a-0a4a-40f6-8a22-28b1c191f534` quedó bloqueado por el guardarraíl:
+  774 embeddings previstos sobre 3.582 productos (21,6 %, límite 10 %), sin escrituras.
+  Última materialización: 07-09. Pendiente decidir `EMBEDDING_ANOMALY_OVERRIDE=1`.
+
+## Lidl: penne Combino sin gluten (local, 2026-11-06)
+
+- Causa: `8814560716651_ES` «Macarrones de guisantes» es el penne Combino (envase
+  PENNE con sello SIN GLUTEN). La declaración de Lidl está solo en la descripción
+  de la ficha, que el sync no leía. Afecta también a Fusilli de garbanzos y
+  Rollini de lentejas. Detalle completo en `CONTEXTO.md`.
+- Local sin commit: `scripts/sync-lidl.mjs`, `scripts/lib/lidl.mjs`, sus pruebas,
+  `scripts/lib/gluten-free-names*.mjs` (copiados de `origin/main`), README y
+  migración `20261106120000_lidl_description_gluten_free_labels.sql`, **sin aplicar**.
+- Para que aparezcan: revisar y aplicar la migración. La tarea de Windows del lunes
+  09-11 usará este checkout, cambios sin commit incluidos.
+- Retirado también `MIN_PRODUCTS` (local, sin commit): las 14 tiendas que caían por
+  ese mínimo podrán publicarse en el próximo barrido o recuperación.
+- Pendientes aparte: integrar `origin/main` en esta rama e investigar los productos con ficha fuera del árbol.
+
 ## BonÀrea: catálogo activo completado con fotos sin fondo (producción, 2026-10-26)
 
 - Completados **135 productos**: 90 alimentos/bebidas con referencia `03*`
@@ -3485,9 +3513,11 @@ Sin reanudación automática. Los 876 anteriores y 124 pendientes conservan su e
   Las páginas se incorporan solo después de validar toda la categoría.
 - Si falla una categoría/zona, se actualiza el resto y se conserva la categoría
   completa en todas las zonas, incluidos productos compartidos ya guardados.
-  Sin markStale global; `catalog_sync_status` queda en el último éxito completo.
+  Sin markStale global; `catalog_sync_status` avanza tras guardar los productos
+  y categorías validados, también en publicaciones parciales, antes de la descarga
+  larga de fichas. El estado remoto se alineó con la publicación del 19/10/2026.
 - El runner puede completar el comparador tras `OK PARCIAL`/exit 0. Sin cambios
-  de app/esquema/tarea Windows, sin sync real ni publicación remota en este ajuste.
+  de app/esquema/tarea Windows ni ejecución de un sync real en este ajuste.
 - 37 pruebas focalizadas y TypeScript correctos; validación real de solo lectura
   de las URLs y de la protección de IDs (284, REST/SQL coincidentes).
 - Ver `scripts/README-carrefour-sync.md` y las regresiones
@@ -8364,4 +8394,3 @@ dashboard privado `rruizosm/QueFalta-Datos` (`QueFaltaDatos/`, Astro SSR + servi
 - `.easignore` excluye `assets/product-cutouts/` (2,4 GB locales), que contiene
   fuentes, recortes y evidencias ajenas al build. Se conservan los lotes en curso;
   las imágenes publicadas se cargan por URL. No se ha lanzado un build remoto.
-

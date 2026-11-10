@@ -86,7 +86,7 @@ async function withRestMock(read, work) {
   try { await work(calls); } finally { globalThis.fetch = originalFetch; }
 }
 
-test('one failed regional category still publishes healthy products while protecting previous shared products', async () => {
+test('one failed regional category publishes healthy products, protects previous shared products, and records the partial publication', async () => {
   const galicia = { werks: 'galicia', name: 'Galicia', cp: '15001', ccaas: new Set(['Galicia']) };
   await withRestMock((url) => {
     assert.equal(url.searchParams.get('or'), '(category_ids.ov.{cat1},category_id.in.(cat1))');
@@ -108,7 +108,9 @@ test('one failed regional category still publishes healthy products while protec
     assert.deepEqual(writes.find((c) => c.url.pathname.endsWith('/carrefour_categories')).body.map((r) => r.id), ['cat99', 'cat2']);
     assert.ok(calls.every((c) => c.method !== 'PATCH' && c.method !== 'DELETE'));
     assert.ok(calls.every((c) => !c.url.searchParams.has('synced_at'))); // Sin limpieza global de ausentes.
-    assert.ok(calls.every((c) => !c.url.pathname.endsWith('/catalog_sync_status'))); // Sin fingir un éxito completo.
+    const status = calls.find((c) => c.url.pathname.endsWith('/catalog_sync_status'));
+    assert.equal(status.method, 'POST');
+    assert.equal(status.body.store, 'carrefour'); // Registra la publicación aunque el barrido sea parcial.
     assert.equal(writes.find((c) => c.url.pathname.endsWith('/carrefour_products')).body[0].raw.quefalta_offers.version, 1);
   });
 });

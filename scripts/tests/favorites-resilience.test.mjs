@@ -40,6 +40,6 @@ test('la lista de productos favoritos recibe los gestos de scroll directamente',
 test('las filas favoritas conservan sus esquinas redondeadas al deslizar', () => {
   const favoritesProductList = favoritesScreen.match(/<StoreProductList[\s\S]+?\/>/)?.[0] ?? '';
   assert.match(favoritesProductList, /roundedCards/);
-  assert.match(productList, /containerStyle=\{roundedCards \? styles\.swipeRounded : undefined\}/);
+  assert.match(productList, /style=\{roundedCards \? styles\.swipeRounded : undefined\}/);
   assert.match(productList, /swipeRounded: \{ borderRadius: 18 \}/);
 });

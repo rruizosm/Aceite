@@ -13,7 +13,7 @@ import { useTranslation } from '../context/LanguageContext';
 import { useProfile } from '../context/ProfileContext';
 import { useHeaderTopPadding } from '../hooks/useHeaderTopPadding';
 import { createMultiStorePager, type MultiStorePager } from '../lib/multiStorePager';
-import { relevanceScore } from '../lib/sort';
+import { compareNameBase, relevanceScore } from '../lib/sort';
 import {
   fetchStoreOffers, fetchOfferCategories, offerTypesForStore, OFFER_STORES,
   type BrowseCursor, type StoreOffer, type OfferFilters, type OfferType,
@@ -62,11 +62,11 @@ function compareOffers(sort: PriceSort | null, pricePerUnitSort: PriceSort | nul
         - relevanceScore(a.product.name, query);
       if (relevanceDifference !== 0) return relevanceDifference;
     }
-    const nameDiff = a.product.name.localeCompare(b.product.name, 'es', { sensitivity: 'base' });
+    const nameDiff = compareNameBase(a.product.name, b.product.name);
     if (nameDiff !== 0) return nameDiff;
     const storeDiff = CATALOG_STORE_KEYS.indexOf(a.product.store)
       - CATALOG_STORE_KEYS.indexOf(b.product.store);
-    return storeDiff !== 0 ? storeDiff : a.product.id.localeCompare(b.product.id);
+    return storeDiff !== 0 ? storeDiff : a.product.id < b.product.id ? -1 : a.product.id > b.product.id ? 1 : 0;
   };
 }
 

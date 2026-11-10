@@ -1,3 +1,54 @@
+## Integración Mac y Windows (2026-11-10)
+
+- Integrados los cambios de Mac y los syncs de Windows para Carrefour, Alcampo
+  y Lidl. Se conserva el runner de El Jamón de main y se usa el checkpoint de
+  Alcampo de Windows, referenciado mediante Git LFS.
+- Sin nuevos lotes de recortes en Git. Las migraciones incluidas se versionan
+  junto con el código; esta integración no las aplica ni lanza una OTA.
+
+## Novedades, Ofertas y Cambios: carga más rápida (local, 2026-11-10)
+
+- Medido en emulador Android (desarrollo), «Todos» con 7 supers, en frío: la
+  red tarda 0,25–0,6 s por súper en paralelo (Carrefour Ofertas ~2,2 s), pero
+  Novedades y Cambios pasaban 1,2–1,3 s más en JS tras recibir los datos.
+- Causa: `localeCompare(x, 'es')` en Hermes/Android cruza a Intl nativo en cada
+  comparación. Ordenar las categorías del filtro (`categories` y
+  `categoryGroups`) costaba 936 ms con ~320 productos y se repetía en cada
+  carga y página. Mismo patrón en desempates de Ofertas, Cambios y
+  `fetchOfferCategories`/`fetchLocationPriceChanges`.
+- Corrección: `lib/sort.ts` añade `sortNames` (clave normalizada una vez) y
+  `compareNameBase` (sin acentos ni mayúsculas, equivale a `sensitivity: 'base'`),
+  coherentes con `compareByName`. El tramo de categorías baja de 936 a 3 ms.
+  Del toque a ver productos: Cambios 2,26 → 1,07 s; Novedades 2,0–3,3 → 1,0 s;
+  tras la red, de 1,2–1,3 s a 0,12–0,25 s. Ofertas ya estaba en ~1,5 s,
+  limitada por la red.
+- El orden de las categorías puede variar ligeramente respecto al del Intl de
+  Hermes (p. ej. la ñ se ordena como n), igual que en el resto del catálogo.
+- Pruebas: `sort-names.test.mjs` nueva; `bonarea-offers` y
+  `carrefour-offers-app` cargan ahora el `lib/sort` real (su stub devolvía `{}`).
+  163/168 de la batería relacionada; los 5 fallos (catalog-browse-resilience,
+  catalog-request-cache, catalog-tab-retention y dos de group-delete) ya
+  fallaban antes. Sin commit. Pendiente medir en build release y en iOS.
+- Queda en desarrollo ~1 s antes de lanzar las peticiones al elegir «Todos»:
+  se desmonta la lista anterior y las peticiones esperan a los renders
+  síncronos del `useLayoutEffect`. No investigado a fondo.
+
+## Catálogo: parpadeo de imágenes al ver una pestaña (local, 2026-11-10)
+
+- Causa: `PagerGestureBoundary` publica el gesto del pager solo en la pestaña
+  enfocada (`enabled: index === state.index`), y los envoltorios de
+  `PagerNativeScroll` devolvían `list` sin él y `<GestureDetector>{list}` con él.
+  Al enfocar o abandonar una pestaña cambiaba el tipo del padre y React remontaba
+  la lista: en Android, 38 `ProductImage` se desmontaban ~1,4 s después de tocar
+  Catálogo y la fila se veía un fotograma sin foto. Se repetía al volver.
+- Corrección: el `GestureDetector` está siempre presente y, sin pager, lleva
+  `Gesture.Native()` sin relaciones. Afecta a ScrollView, FlatList, FlashList y
+  SectionList del pager. Tras el cambio, Inicio → Catálogo → Inicio → Catálogo
+  da 0 desmontajes y 0 recargas, sin fotogramas en blanco. Scroll vertical y
+  deslizamiento entre pestañas comprobados en emulador Android (Pixel 10 Pro).
+- TypeScript, ESLint y 117 pruebas (pager, render de listas, despensa) correctos.
+  Pendiente comprobar en iOS. Solo JS: no requiere build nativo. Sin commit.
+
 ## Android: transición al cerrar fichas de producto (local, 2026-11-10)
 
 - En Despensa y Nevera, la ficha amplía la imagen desde la balda y la devuelve
@@ -1495,6 +1546,105 @@ el mismo cupo que la pantalla. Los inventarios nuevos siguen partiendo de dos.
   Pendiente QA visual en dispositivo. Sin SQL ni publicación.
 
 # QuéFalta — Contexto del proyecto
+
+## Alcampo: surtido no alimentario en el sync (local, 2026-11-09)
+
+- `FOOD_ROOTS` de `sync-alcampo-playwright.mjs` y `sync-alcampo.mjs` suma
+  Mascotas, Droguería, Parafarmacia y Bebé: 14 raíces. Antes no se descargaban
+  comida de animales ni alimentación infantil. Perfumeria (~6k, maquillaje y
+  colonias) queda fuera a petición del usuario.
+- `EXCLUDED_CHILDREN` deja fuera el bazar de Bebé (Cunas, Tronas, Puericultura,
+  Paseo, Equipamiento, Entretenimiento, Bebé a bordo); `resolveFoodCategory`
+  aplica la misma exclusión a productos descubiertos en promociones.
+- Unos 6k productos más; el barrido Playwright tardará más.
+  Un checkpoint previo se reanuda añadiendo solo las páginas nuevas.
+- Pruebas de Alcampo 34/35 (el fallo es el preexistente de checkpoints) y árbol
+  real comprobado. Sin sync ejecutado ni commit.
+
+## Alcampo: campañas retiradas durante el sync (local, 2026-11-07)
+
+- El sync abortó con 404 JSON (`CC-001`) en el detalle de `promo-ui-7799f90…`,
+  «Stock Fuera (Unidades Limitadas)», vista en el catálogo y ya ausente del
+  directorio. Otra pendiente daba lo mismo. Sin escrituras en Supabase.
+- `runAlcampoOffers` registra ese 404 con `api:offer-missing:*` y continúa. Aborta
+  por encima del mayor de 10 o el 5 % de las campañas, también al reanudar. Un 404
+  HTML y cualquier otro error siguen abortando. El producto conserva precio y
+  promoción del catálogo, sin confirmación del detalle.
+- Validación: TypeScript y comprobación real en memoria con los dos 404 y una
+  campaña viva. Pruebas 15/16: falla «old browser promotion checkpoints…» por los
+  cambios locales previos de `alcampo-crawl.mjs` (`revalidate=false`). Con el
+  `alcampo-crawl.mjs` de HEAD pasan 9/9.
+- Barrido completado: 534 campañas, 2 retiradas. La publicación falló con PGRST204
+  porque faltaba `20260924072152_alcampo_complete_promotions.sql`; solo se
+  escribieron las categorías. Migración aplicada en producción como
+  `20261107201809`: 1.541 filas con `promo_details`, 52 online, cero eventos de
+  alerta nuevos y columnas visibles por REST. Falta `-Resume -Publish`.
+
+## Lidl: precios Lidl Plus desde el producto (sync local, 2026-11-07)
+
+- Caso: Patata granel en Badalona, 1,19 € con Lidl Plus y 1,69 € en la app. Lidl
+  incluye la oferta en `price.lidlPlusOffer` del listado, pero el sync solo guardaba
+  la marca. Dependía de casar con `/offers` por código de imagen o por título y
+  precio exactos: con las imágenes `mam.cdn.schwarz` y referencias distintas del
+  catálogo (1,75 frente a 1,79), DRY_RUN de ES2086: 6 enlazadas y 50 sin enlace.
+- `normalizeLidlProduct` aplica ahora esa oferta con `embeddedLidlPlusOffer`, por
+  tienda. Fechas en Europe/Madrid y límite de unidades como condición, sin el texto
+  legal. El tachado es el precio de catálogo de la tienda, no la referencia común.
+- Sin precio directo: lotes (3x1,49 €), «-50% 2a ud», «Desde 0,63 €» y descuentos
+  sin importe; conservan su etiqueta y el precio normal. Una oferta que no baja del
+  catálogo no se aplica (Lentejas 0,69 frente a 0,65). Una campaña web no sustituye
+  a un precio Lidl Plus más bajo. Los datos llegan con el siguiente sync de cada tienda.
+- Validación: 85 pruebas Lidl, TypeScript y DRY_RUN de ES2086 correctos. Con el
+  listado real, 29 precios directos en cada tienda de Badalona y 0 incoherentes.
+- El barrido del 06-11 se cortó a las 23:15: 392 tiendas `pending`, ES2086 incluida
+  con precios del 04-11. `synced_at` de `lidl_product_stores` viene del maestro; la
+  fecha real de la tienda está en `lidl_store_products`.
+- Índice del comparador aplicado el 07-11 (remota `20261107202813`): la lectura de
+  `lidl_comparator_products` ya no da 57014. El comparador sigue sin materializar:
+  el guardarraíl bloquea 774 embeddings (21,6 % de 3.582; límite 10 %) tras dos meses
+  sin refresco (último `embedded_at`, 07-09). Requiere revisión y override expreso.
+
+## Lidl: penne Combino sin gluten (diagnóstico y sync local, 2026-11-06)
+
+- El producto existe y ya estaba en Supabase: `8814560716651_ES`, «Macarrones de
+  guisantes», 1,65 €, 250 g. Su envase pone PENNE y lleva sello SIN GLUTEN. Lidl
+  lo titula «Macarrones» y solo declara «Pasta sin gluten.» en `description` de
+  `/products/{id}`. Disponible en ES2086; ES0290 responde 204. Lidl lo sirve en
+  436 tiendas. Por eso buscar «penne» en `display_name` no daba resultados y
+  `gluten_free_label` queda en `false`.
+- Misma causa: `8814560683883_ES` Fusilli de garbanzos y `8814560749419_ES` Rollini
+  de lentejas. Revisadas 3.201 fichas legibles de 3.704; ninguna otra declara
+  estar sin gluten solo en la descripción. Otras 503 no se pudieron leer.
+- Corrección local: `lidlGlutenFreeLabel` usa el detector compartido sobre título
+  y descripción. `resolveLidlGlutenFreeLabels` consulta la ficha solo de productos
+  nuevos, en NULL o ya marcados por descripción (máximo 400 por tienda) y conserva
+  el valor anterior si falla. Pruebas 24/24, `npx tsc --noEmit` correcto y DRY_RUN
+  de ES2086 con 4 etiquetados (Magdalenas y las tres pastas). Sin commit.
+- **Pendiente de revisar y aplicar:** `20261106120000_lidl_description_gluten_free_labels.sql`
+  marca los tres IDs. Hasta entonces siguen fuera del filtro; el sync no revisa
+  productos ya guardados con `false`.
+- Esta torre iba por detrás de `origin/main` y su fleet no escribía la bandera:
+  154 productos publicados tienen NULL desde el 27-10. Se copia aquí
+  `gluten-free-names.mjs` de main; el próximo fleet clasificará esos NULL.
+- ES0290 no se actualiza desde el 29-09: la cola lo deja en `dead` por 2.178
+  productos (< 2.200). Son 34 tiendas `dead`: 14 bajo mínimo y 20 canarias.
+  `catalog_sync_status` del 04-11 es global y no prueba datos de cada tienda.
+- Sin resolver: 126 productos en ES2086 y 110 en ES0290 tienen ficha 200 pero no
+  están en el árbol de categorías (leches, bebidas vegetales, zumos, suplementos),
+  así que el sync los retira. Sin categorías ocultas en los IDs probados y sin
+  señal sin gluten explícita en ellos. En ES0290 superarían el mínimo de 2.200.
+- Revisado el 07-11 con «Leche entera» (ES2086): Lidl cambió el árbol tras el 21-09
+  (IDs `60:41` → `1004:1001`) y dejó fuera leches UHT, bebidas vegetales, zumos y
+  suplementos. Siguen vendiéndose: `/products/{id}` y `/search` los devuelven, pero
+  no hay categoría oculta (raíces 1001–1030, hijas 1001–1012) y `/search` se limita
+  a 40 resultados sin paginar. El sync los despublica. Corrección sin decidir.
+- La búsqueda de la app seguirá sin encontrar «penne»: solo cambiaría el filtro.
+- **Mínimo de productos retirado** a petición del usuario: `MIN_PRODUCTS` y las
+  excepciones por tienda ya no existen en sync, runner ni workflow. Siguen los
+  controles de hojas, precio/imagen, ofertas y 85 % frente al catálogo previo.
+  Una tienda sin catálogo previo no tiene este último control. `-Recover` no
+  reabre tiendas `dead`: para eso está `--retry-dead-only` con
+  `LIDL_FLEET_STORE_IDS` explícitos.
 
 ## EAS iOS / Xcode 27: inicializadores de RevenueCat (2026-10-29)
 
@@ -3971,8 +4121,11 @@ Sin reanudación automática. Los 876 anteriores y 124 pendientes conservan su e
 - El sync valida HTTP/URL final y acumula cada categoría solo tras validarla.
   Una categoría fallida ya no cancela las restantes: publicación `OK PARCIAL`,
   conservando sus filas y productos compartidos en todas las zonas. Sin limpieza
-  global ni avance de `catalog_sync_status` hasta un barrido completo.
-- Cambio local de scripts y documentación; sin sync real ni escrituras remotas.
+  global en parciales. `catalog_sync_status` refleja cada publicación de catálogo
+  exitosa, también parcial; se escribe tras los upserts, antes de la ficha larga.
+- Cambio local de scripts, regresión y documentación (2026-10-21). El estado remoto
+  de Carrefour se alineó con la última publicación parcial: 2026-10-19 06:00:02 UTC.
+  Sin ejecutar un sync real.
   37 pruebas focalizadas y TypeScript correctos. Lecturas reales confirman las
   redirecciones y los 284 IDs protegidos (REST coincide con SQL).
   Contrato, límites y pruebas en `scripts/README-carrefour-sync.md`.
@@ -9374,4 +9527,3 @@ con el límite de cestas activado se verifica el acceso antes de mostrar datos.
   acompaña a «Repetir compra». Traducciones en español y catalán.
 - Pendiente aplicar `supabase/pending_delete_purchases.sql` en Supabase antes de
   que funcione el borrado. No se ha aplicado en remoto; validar RLS y cascada.
-

@@ -88,6 +88,22 @@ El cliente 1.3.3 ya recibe esos datos. La excepción se incluye en la entrega
 GitHub del 13-10 para que la use el próximo barrido semanal. Evidencia verificable:
 [`lidl-langreo-recovery-20261013.json`](../docs/lidl-langreo-recovery-20261013.json).
 
+### Precio Lidl Plus
+
+Cada producto del listado incluye su oferta en `price.lidlPlusOffer`, ya específica
+de la tienda. `normalizeLidlProduct` usa `largePartNumeric` como `promo_price` si
+baja del precio de catálogo. Lotes, «-50% 2a ud» y «Desde X €» no tienen precio
+directo: conservan etiqueta y precio normal. `/offers` añade después las condiciones
+de las ofertas que consiga enlazar, pero ya no es necesario para mostrar el precio.
+
+### Etiqueta sin gluten
+
+Lidl no publica esta señal en el listado. `gluten_free_label` se obtiene de una
+declaración explícita en el título o en `description` de `/products/{id}`; nunca
+de ingredientes o categoría. Cada tienda consulta solo fichas de productos nuevos,
+en NULL o ya marcados por descripción. Un producto guardado con `false` no se
+revisa: si Lidl añade la declaración después, necesita una corrección explícita.
+
 ### Sincronizador
 
 `sync-lidl.mjs` replica el catálogo público de Lidl Plus para una tienda
@@ -250,9 +266,10 @@ Prueba SQL local con datos ficticios (módulo PGlite temporal externo al proyect
 | `LIDL_COUNTRY=ES`, `LIDL_LANGUAGE=es` | país e idioma de la API |
 | `DRY_RUN=1` | descarga y valida sin escribir |
 | `MAX_LEAVES=N` | limita ramas solo en DRY_RUN |
-| `MIN_PRODUCTS=2200`, `MIN_LEAVES=35` | guardarraíles absolutos contra catálogos parciales |
+| `MIN_LEAVES=35` | guardarraíl absoluto contra árboles de categorías incompletos |
 | `MIN_NONEMPTY_LEAVES=40`, `EMPTY_LEAF_RETRIES=3` | reintenta y bloquea la publicación si una rama desaparece temporalmente |
 | `MIN_MATCHED_OFFERS=1` | si hay ofertas vigentes, bloquea la publicación si no se confirma ningún producto |
+| `LIDL_GLUTEN_DETAIL_MAX=400` | fichas por tienda para clasificar sin gluten; las restantes conservan su valor y se reintentan en otra pasada |
 | `MIN_COVERAGE_RATIO=0.85` | exige al menos el 85 % del catálogo publicado anterior |
 | `CONCURRENCY=4`, `PAGE_SIZE=100` | ritmo de descarga |
 
@@ -275,6 +292,11 @@ obtener HTTP 200 y `totalProducts=0`; ES2106, que había dado 403, volvió a
 responder con 144 y 111 productos en esas ramas. No se usan precios peninsulares
 como sustituto y no se rebajan los controles de las tiendas vacías.
 
+**Desde el 2026-11-06 no existe mínimo absoluto de productos.** La tabla siguiente y
+las menciones a 2.200 son históricas. Un catálogo pequeño se publica si supera
+los demás controles: hojas, precio e imagen, ofertas enlazadas y 85 % frente al
+catálogo previo. Una tienda sin catálogo previo no tiene este último control.
+
 Estas tiendas pequeñas repitieron exactamente sus recuentos en tres
 observaciones completas (intentos del fleet y DRY_RUN secuenciales):
 
@@ -288,9 +310,7 @@ observaciones completas (intentos del fleet y DRY_RUN secuenciales):
 | ES0848 | 2146 | 2103 |
 
 Todas completaron las 40 hojas, con 100 % de precio e imagen y ofertas
-verificadas. `lib/lidl-store-coverage.mjs` limita las excepciones a estos IDs;
-se mantiene además la cobertura del 85 % frente al catálogo previo. El resto
-conserva el mínimo de 2.200. Las tiendas totalmente vacías se detectan con tres
+verificadas. Las tiendas totalmente vacías se detectan con tres
 ramas alimentarias antes de barrer las restantes; no se publica nada.
 
 - Las escrituras ordenan las claves antes de dividir en lotes de 250 y

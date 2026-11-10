@@ -14,7 +14,7 @@ import type { CatalogStore } from '../constants/stores';
 import { REGION_ALL, REGION_MERCADONA_NAME, type RegionValue } from '../constants/regions';
 import { bmReferencePostalCode, consumZoneFromPostalCode, plusfrescCenterFromPostalCode } from '../constants/retailerZones';
 import { fetchNewArrivals, resolveWarehouseForPostalCode } from './mercadona';
-import { sortByRelevance } from '../lib/sort';
+import { compareNameBase, sortByRelevance, sortNames } from '../lib/sort';
 // Solo type-only en sentido inverso (productAdapters importa los tipos de este
 // fichero con `import type`), así que este import NO crea un ciclo en runtime.
 import {
@@ -3640,7 +3640,7 @@ async function fetchLocationPriceChanges(
         if (priceA != null && priceB == null) return -1;
         const priceDiff = (priceA ?? 0) - (priceB ?? 0);
         if (priceDiff !== 0) return pricePerUnitSort === 'asc' ? priceDiff : -priceDiff;
-        return a.product.name.localeCompare(b.product.name, 'es', { sensitivity: 'base' });
+        return compareNameBase(a.product.name, b.product.name);
       });
     return {
       items: sortedItems.slice(offset, offset + limit),
@@ -3776,6 +3776,9 @@ async function fetchPriceChangesUncached(
     nextOffset: (data ?? []).length === limit ? offset + limit : null,
   };
 }
+
+/** Desempate estable por id sin localeCompare (lento en Hermes/Android). */
+const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 // ─── Ofertas (acceso del Home) ───────────────────────────────────────────────
 // Cada retailer entra únicamente con una señal explícita de promoción del feed:
@@ -3935,7 +3938,7 @@ export async function fetchOfferCategories(
   try {
     if (store === 'carrefour') {
       const result = await carrefourOfferPageRPC(null, region, 50, undefined, true);
-      if (result) return result.categories.sort((a, b) => a.localeCompare(b, 'es'));
+      if (result) return sortNames(result.categories);
       const categories = new Set<string>();
       let cursor: BrowseCursor | null = null;
       do {
@@ -3945,7 +3948,7 @@ export async function fetchOfferCategories(
         }
         cursor = page.nextCursor;
       } while (cursor);
-      return [...categories].sort((a, b) => a.localeCompare(b, 'es'));
+      return sortNames(categories);
     }
     const bmLocationId = store === 'bm' ? await resolveBmLocationId(postalCode) : null;
     const buildQuery = () => {
@@ -4061,7 +4064,7 @@ export async function fetchOfferCategories(
       }
       if (rows.length < pageSize) break;
     }
-    return [...categories].sort((a, b) => a.localeCompare(b, 'es'));
+    return sortNames(categories);
   } catch {
     return [];
   }
@@ -4178,9 +4181,9 @@ async function fetchCarrefourOffersLegacy(
         items.sort((a, b) => {
           const left = unit ? a.product.pricePerUnit : a.product.unitPrice;
           const right = unit ? b.product.pricePerUnit : b.product.unitPrice;
-          if (left == null) return right == null ? a.product.id.localeCompare(b.product.id) : 1;
+          if (left == null) return right == null ? compareIds(a.product.id, b.product.id) : 1;
           if (right == null) return -1;
-          return (direction === 'desc' ? right - left : left - right) || a.product.id.localeCompare(b.product.id);
+          return (direction === 'desc' ? right - left : left - right) || compareIds(a.product.id, b.product.id);
         });
         if (sortedKey) {
           if (carrefourSortedOffers.size > 12) carrefourSortedOffers.clear();
