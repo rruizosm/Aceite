@@ -17,7 +17,10 @@ export const startupKeys = {
   groups: (userId: string) => key(userId, 'groups'),
   lastPurchase: (userId: string) => key(userId, 'lastPurchase'),
   listItems: (userId: string, listId: string) => key(userId, `listItems:${listId}`),
+  groupedListItems: (userId: string, listId: string) => key(userId, `groupedListItems:${listId}`),
   groupMembers: (userId: string, groupId: string) => key(userId, `groupMembers:${groupId}`),
+  groupCart: (userId: string, groupId: string) => key(userId, `groupedGroupCart:${groupId}`),
+  legacyGroupCart: (userId: string, groupId: string) => key(userId, `groupCart:${groupId}`),
 };
 
 export function peekStartupCache<T>(cacheKey: string): T | null {
@@ -63,6 +66,7 @@ export async function primeTabCaches(
   if (activeCart) {
     keys.push(
       startupKeys.listItems(userId, activeCart.listId),
+      startupKeys.groupedListItems(userId, activeCart.listId),
       startupKeys.groupMembers(userId, activeCart.groupId),
     );
   }

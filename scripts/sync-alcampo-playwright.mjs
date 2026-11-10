@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { canonicalPricePerUnit } from './lib/price.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
+import { hasGlutenFreeName } from './lib/gluten-free-names.mjs';
 import { normalizeAlcampoOffer } from './lib/retailer-offers.mjs';
 import { AlcampoApi } from './lib/alcampo-api.mjs';
 import { assertAlcampoRegion, runAlcampoOffers } from './lib/alcampo-offers.mjs';
@@ -24,6 +25,17 @@ const FOOD_ROOTS = new Set([
   'Frescos', 'Leche, Huevos, Lácteos, Yogures y Bebidas vegetales', 'Alimentación',
   'Desayuno y Merienda', 'Congelados', 'Comida Preparada', 'Supermercado Ecológico',
   'Bebidas', 'Sin Gluten / Sin Lactosa, Nutrición deportiva y Funcional', 'Veganos',
+  // Comida, higiene y accesorios de animales (como Mascotas en Mercadona).
+  'Mascotas',
+  // Surtido de súper no alimentario, como Hiperdino/Hipercor/Bonpreu/El Jamón.
+  'Droguería', 'Parafarmacia', 'Bebé',
+]);
+// Hijos de raíz que son bazar (muebles, sillas, carritos…) y no surtido de súper.
+const EXCLUDED_CHILDREN = new Map([
+  ['Bebé', new Set([
+    'Cunas', 'Tronas y sillas elevadoras', 'Puericultura', 'Paseo del bebé',
+    'Equipamiento del bebé', 'Entretenimiento del bebé', 'Bebé a bordo',
+  ])],
 ]);
 const DRY_RUN = process.env.DRY_RUN !== '0';
 const MAX_LEAVES = Number(process.env.MAX_LEAVES || 0);
@@ -96,7 +108,7 @@ async function buildFoodTree() {
     catName.set(n1, root.name);
     for (const child of root.childCategories || []) {
       const n2 = child.retailerCategoryId;
-      if (!n2) continue;
+      if (!n2 || EXCLUDED_CHILDREN.get(root.name)?.has(child.name)) continue;
       catName.set(n2, child.name); catParent.set(n2, n1); walkLeaves(child, n1, n2, leaves, [root.name, child.name]);
     }
   }
@@ -182,6 +194,7 @@ function normalizeEntity(entity, id, leaf, catName) {
     price_per_unit: ppu?.value ?? null, price_per_unit_unit: ppu?.unit ?? null,
     available: entity.available !== false,
     published: true,
+    gluten_free_label: leaf.n2 === 'OC101204' || hasGlutenFreeName(entity.name, entity.displayName),
     raw: entity,
     synced_at: runStart,
   };
@@ -244,11 +257,16 @@ async function main() {
       const checkpoint = JSON.parse(await readFile(RESUME_FILE, 'utf8'));
       if (checkpoint.regionId) assertAlcampoRegion(regionId, checkpoint.regionId);
       const restored = restoreCheckpoint(checkpoint);
+      if ([...restored.products.values()].some((row) => typeof row.gluten_free_label !== 'boolean')) {
+        throw new Error('checkpoint anterior a la clasificación sin gluten; inicia un recorrido completo sin RESUME');
+      }
       const reconciliation = reconcileTraversal(checkpoint, restored, traversal, legacyTraversalId);
       ({ products, campaigns, completed, seenProductIds } = restored);
       if (reconciliation.revalidate) {
         campaigns.clear();
         console.warn(`[alcampo-pw] ${reconciliation.reason}; se conservan los productos, se redescubren las campañas y se revalidan las páginas (${reconciliation.discardedPages} marcas anteriores)`);
+      } else if (reconciliation.reason) {
+        console.warn(`[alcampo-pw] ${reconciliation.reason}; se continúa donde se dejó y solo se repiten ${reconciliation.discardedPages} páginas de las categorías afectadas (${reconciliation.unseenProducts} productos por revalidar)`);
       }
       console.log(`[alcampo-pw] ${products.size} productos · ${campaigns.size} campañas recuperadas · ${completed.size} páginas verificadas`);
     } catch (error) { throw new Error(`no se pudo cargar el checkpoint ${RESUME_FILE}: ${error.message}`); }
@@ -262,7 +280,7 @@ async function main() {
   });
   const ingest = (entities, source, catalogLeaf = null) => {
     const resolved = Object.entries(entities).map(([id, entity]) => {
-      const leaf = catalogLeaf ?? (products.has(id) ? null : resolveFoodCategory(entity, catName, catParent, FOOD_ROOTS));
+      const leaf = catalogLeaf ?? (products.has(id) ? null : resolveFoodCategory(entity, catName, catParent, FOOD_ROOTS, EXCLUDED_CHILDREN));
       return { id, entity, leaf };
     });
     for (const { id, entity, leaf } of resolved) {
@@ -274,6 +292,7 @@ async function main() {
         row = normalizeEntity(entity, id, category, catName);
         products.set(id, row);
       }
+      if (leaf?.n2 === 'OC101204' || hasGlutenFreeName(entity.name, entity.displayName)) row.gluten_free_label = true;
       enrichProductPromotion(row, entity, source);
       seenProductIds.add(id);
     }

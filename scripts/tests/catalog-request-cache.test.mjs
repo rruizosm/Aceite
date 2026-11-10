@@ -71,6 +71,20 @@ test('Lidl shares the long-cached rendition across list, grid and detail', () =>
   }
 });
 
+test('Dia list thumbnails use the verified CDN rendition; detail retains the original', () => {
+  const original = 'https://www.dia.es/product_images/37776/37776_ISO_0_ES.jpg';
+  assert.equal(productImageSource(original, true), `${original}?imwidth=384`);
+  assert.equal(productImageSource(original), original);
+  assert.equal(productImageSource(`${original}?imwidth=960&v=2`, true), `${original}?imwidth=384&v=2`);
+  assert.equal(productImageSource(`${original}?imwidth=192`, true), `${original}?imwidth=192`);
+  assert.equal(productImageSource(productImageSource(original, true), true), `${original}?imwidth=384`);
+  for (const uri of ['invalid', 'http://www.dia.es/product_images/37776/photo.jpg',
+    'https://other.com/product_images/37776/photo.jpg', 'https://www.dia.es/logo.jpg',
+    'https://www.dia.es/product_images/37776/file.svg']) {
+    assert.equal(productImageSource(uri, true), uri);
+  }
+});
+
 test('cancelling a screen prevents late page insertion without cancelling other readers', async () => {
   clearCatalogRequests();
   let finish;

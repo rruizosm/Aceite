@@ -21,25 +21,58 @@ export function describeTraversal({ catalogTasks, promotionTasks, catName, catPa
   return { id, manifest };
 }
 
+const groupPages = (catalog) => {
+  const pages = new Map();
+  for (const [key, n1, n2] of catalog) pages.set(key, [...(pages.get(key) ?? []), [n1, n2]]);
+  return pages;
+};
+
+// El árbol de Alcampo cambia entre ejecuciones: reanudar nunca vuelve a empezar.
+// Solo se repite lo que dejó de ser cierto. Una fila guarda su categoría pero no
+// su página, así que al retirar o mover una página se revalida su categoría
+// entera: nada de una rama retirada se publica sin volver a verse.
+function reconcilePages(previous, restored, traversal) {
+  const before = groupPages(previous.catalog);
+  const after = groupPages(traversal.manifest.catalog);
+  const categoriesOf = (key) => (before.get(key) ?? []).map(([n1, n2]) => n2 ?? n1);
+  const staleCategories = new Set();
+  for (const key of restored.completed) {
+    if (before.has(key) && JSON.stringify(before.get(key)) !== JSON.stringify(after.get(key))) {
+      for (const category of categoriesOf(key)) staleCategories.add(category);
+    }
+  }
+  const currentPromotions = new Set(traversal.manifest.promotions);
+  const retiredPromotions = new Set(previous.promotions.filter((key) => !currentPromotions.has(key)));
+  let discardedPages = 0;
+  for (const key of [...restored.completed]) {
+    if (retiredPromotions.has(key) || categoriesOf(key).some((category) => staleCategories.has(category))) {
+      restored.completed.delete(key);
+      discardedPages++;
+    }
+  }
+  let unseenProducts = 0;
+  for (const id of [...restored.seenProductIds]) {
+    if (staleCategories.has(restored.products.get(id)?.category_id)) {
+      restored.seenProductIds.delete(id);
+      unseenProducts++;
+    }
+  }
+  return { revalidate: false, discardedPages, unseenProducts, reason: 'cambió la organización de las páginas' };
+}
+
 export function reconcileTraversal(checkpoint, restored, traversal, legacyId) {
   if (checkpoint.version !== CHECKPOINT_VERSION) return { revalidate: true, discardedPages: 0, reason: 'checkpoint anterior a V3' };
-  const compatible = checkpoint.traversalManifest?.version === 1
-    ? checkpoint.traversalId === traversal.id
-    : Boolean(legacyId && checkpoint.traversalId === legacyId);
-  if (compatible) return { revalidate: false, discardedPages: 0, reason: null };
+  const previous = checkpoint.traversalManifest;
+  if (previous?.version === 1) {
+    if (checkpoint.traversalId === traversal.id) return { revalidate: false, discardedPages: 0, reason: null };
+    return reconcilePages(previous, restored, traversal);
+  }
+  if (legacyId && checkpoint.traversalId === legacyId) return { revalidate: false, discardedPages: 0, reason: null };
+  // Formato sin manifiesto: no se sabe qué cambió ni a qué páginas afecta.
   const discardedPages = restored.completed.size;
-  // No hay procedencia por página para cada producto guardado. Con otro
-  // alcance no se pueden conservar vistos y páginas completas por separado:
-  // podrían publicarse productos de una rama retirada. Conservar los datos,
-  // pero exigir que vuelvan a verse en el recorrido actual.
   restored.completed.clear();
   restored.seenProductIds.clear();
-  return {
-    revalidate: true, discardedPages,
-    reason: checkpoint.traversalManifest
-      ? 'cambió la selección o clasificación de las páginas'
-      : 'la firma antigua no coincide y no guarda el detalle del recorrido',
-  };
+  return { revalidate: true, discardedPages, reason: 'la firma antigua no coincide y no guarda el detalle del recorrido' };
 }
 
 export function applyOffer(row, offer) {
@@ -261,11 +294,13 @@ export async function completeListing(initial, { kind, categoryId, requestJson, 
   throw new Error('límite de páginas alcanzado; cobertura incompleta');
 }
 
-export function resolveFoodCategory(entity, catName, catParent, rootNames) {
+export function resolveFoodCategory(entity, catName, catParent, rootNames, excludedChildren = new Map()) {
   const path = entity.categoryPath;
   if (!Array.isArray(path) || !path.length) throw new Error('producto promocional sin categoría verificable');
   const rootName = path[0];
   if (!rootNames.has(rootName)) return null;
+  // Rama de bazar dentro de una raíz incluida (p. ej. Bebé > Cunas): fuera.
+  if (excludedChildren.get(rootName)?.has(path[1])) return null;
   const roots = [...catName].filter(([id, name]) => name === rootName && !catParent.has(id));
   if (roots.length !== 1) throw new Error(`raíz alimentaria ambigua: ${rootName}`);
   const n1 = roots[0][0];

@@ -1,23 +1,15 @@
 import { peekLidlDetail } from '../lib/productDetailLoading';
 import type { UIProduct } from '../lib/productAdapters';
-import ProductLoadingPreview from './ProductLoadingPreview';
-import { cacheCatalogRequest, catalogRequestKey, peekCatalogRequest } from '../lib/catalogRequestCache';
-import { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import ProductDetailPresentation from './ProductDetailPresentation';
+import { peekCatalogRequest } from '../lib/catalogRequestCache';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Modal, Platform, View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
-import {
-  fetchBonpreuProduct, fetchCarrefourProduct, fetchBonareaProduct, fetchConsumProduct, fetchDiaProduct, fetchSorliProduct,
-  fetchEroskiProduct, fetchCapraboProduct, fetchCondisProduct, fetchAmetllerProduct, fetchAldiProduct, fetchLidlProduct, fetchGadisProduct, fetchFroizProduct, fetchAhorramasProduct, fetchHiperdinoProduct, fetchAlcampoProduct,
-  fetchPlusfrescProduct,
-  fetchBmProduct,
-  fetchEljamonProduct,
-  type BonpreuProduct, type CarrefourProduct, type BonareaProduct, type ConsumProduct, type DiaProduct, type SorliProduct,
-  type CondisProduct, type AmetllerProduct, type AldiProduct, type LidlProduct, type BmProduct, type EljamonProduct, type GadisProduct, type FroizProduct, type AhorramasProduct, type HiperdinoProduct, type AlcampoProduct, type PlusfrescProduct, type TapestryProduct,
-} from '../api/catalog';
+import { fetchProductPriceChange, productPriceChangeKey, type ProductPriceChange } from '../api/catalog';
+import { fetchMirrorDetail, mirrorDetailKey, type MirrorProduct } from '../api/productDetail';
 import type { CatalogStore } from '../constants/stores';
-import type { RegionValue } from '../constants/regions';
 import { useThemedStyles } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 import { useProfile } from '../context/ProfileContext';
@@ -47,57 +39,13 @@ interface Props {
   fallbackToGlobalCatalog?: boolean;
 }
 
-type MirrorProduct = BonpreuProduct | CarrefourProduct | BonareaProduct | ConsumProduct
-  | DiaProduct | SorliProduct | CondisProduct | AmetllerProduct | AldiProduct
-  | LidlProduct
-  | BmProduct
-  | EljamonProduct
-  | GadisProduct | FroizProduct | AhorramasProduct | HiperdinoProduct
-  | AlcampoProduct | PlusfrescProduct | TapestryProduct;
-
-const LOCATION_FILTERED_STORES = new Set<CatalogStore>(['carrefour', 'consum', 'dia', 'plusfresc', 'bm']);
-
-function fetchMirrorProduct(
-  store: Exclude<CatalogStore, 'mercadona'>,
-  id: string,
-  region: RegionValue | null,
-  postalCode: string | null,
-  ignoreLocation = false,
-  lidlStoreId: string | null = null,
-): Promise<MirrorProduct | null> {
-  const activeRegion = ignoreLocation ? null : region;
-  const activePostalCode = ignoreLocation ? null : postalCode;
-  const fetcher =
-    store === 'esclat' ? fetchBonpreuProduct
-    : store === 'carrefour' ? (productId: string) => fetchCarrefourProduct(productId, activeRegion)
-    : store === 'consum' ? (productId: string) => fetchConsumProduct(productId, activeRegion, activePostalCode)
-    : store === 'dia' ? (productId: string) => fetchDiaProduct(productId, activeRegion)
-    : store === 'sorli' ? fetchSorliProduct
-    : store === 'eroski' ? fetchEroskiProduct
-    : store === 'caprabo' ? fetchCapraboProduct
-    : store === 'condis' ? fetchCondisProduct
-    : store === 'ametller' ? fetchAmetllerProduct
-    : store === 'aldi' ? fetchAldiProduct
-    : store === 'lidl' ? (productId: string) => fetchLidlProduct(productId, lidlStoreId)
-    : store === 'bm' ? (productId: string) => fetchBmProduct(productId, activePostalCode)
-    : store === 'eljamon' ? fetchEljamonProduct
-    : store === 'gadis' ? fetchGadisProduct
-    : store === 'froiz' ? fetchFroizProduct
-    : store === 'ahorramas' ? fetchAhorramasProduct
-    : store === 'hiperdino' ? fetchHiperdinoProduct
-    : store === 'alcampo' ? fetchAlcampoProduct
-    : store === 'plusfresc' ? (productId: string) => fetchPlusfrescProduct(productId, activePostalCode)
-    : fetchBonareaProduct;
-  return fetcher(id);
-}
-
 /** Abre el detalle de un producto de CUALQUIER súper encima del modal actual
  *  (RN Modal → se apila sobre el detalle abierto y al cerrarse se vuelve a él).
  *  Mercadona delega en ProductDetailModal (que ya hace su propio fetch); para los
  *  espejos se carga el producto por id y se pinta su modal correspondiente. */
 export default function StoreProductModal({
   target,
-  onClose,
+  onClose: dismiss,
   fullScreen = false,
   roundedTop = false,
   badgeLabel,
@@ -105,6 +53,7 @@ export default function StoreProductModal({
 }: Props) {
   const styles = useThemedStyles(themedStyles);
   const reducedMotion = useReducedMotion();
+  const { height: windowHeight } = useWindowDimensions();
   const fullScreenTop = useHeaderTopPadding(56);
   const sheetTop = useHeaderTopPadding(56);
   const { t, lang } = useTranslation();
@@ -114,37 +63,68 @@ export default function StoreProductModal({
   const lidlStoreId = profile?.lidlStoreId ?? null;
   const targetStore = target?.store;
   const targetId = target?.id;
+  // Keep the content mounted through the Android exit. A native window slide
+  // can reveal the list before the content of the dialog has moved out.
+  const animateContent = Platform.OS === 'android' && targetStore === 'mercadona' && !reducedMotion;
+  const slide = useRef(new Animated.Value(1)).current;
+  const closing = useRef(false);
+  useEffect(() => {
+    if (!animateContent) return;
+    return () => {
+      slide.stopAnimation();
+      slide.setValue(1);
+      closing.current = false;
+    };
+  }, [animateContent, slide, targetId]);
+  const onShow = () => {
+    if (!animateContent || closing.current) return;
+    Animated.timing(slide, { toValue: 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  };
+  const onClose = () => {
+    if (!animateContent) { dismiss(); return; }
+    if (closing.current) return;
+    closing.current = true;
+    Animated.timing(slide, { toValue: 1, duration: 220, easing: Easing.inOut(Easing.cubic), useNativeDriver: true })
+      .start(({ finished }) => { if (finished) dismiss(); });
+  };
   const [reloadToken, setReloadToken] = useState(0);
-  const requestKey = targetStore && targetId
-    ? [targetStore, targetId, region ?? '', postalCode ?? '', lidlStoreId ?? '', lang, fallbackToGlobalCatalog, reloadToken].join('\u001f')
+  const detailCacheKey = targetStore && targetId
+    ? mirrorDetailKey(targetStore, targetId, region, postalCode, lidlStoreId, lang, fallbackToGlobalCatalog)
     : null;
+  const requestKey = detailCacheKey && JSON.stringify([detailCacheKey, reloadToken]);
   const [mirrorResult, setMirrorResult] = useState<{ key: string; product: MirrorProduct } | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
-  const detailCacheKey = catalogRequestKey('mirrorDetail', requestKey);
   const lidlSnapshot = targetStore === 'lidl'
     ? peekLidlDetail(target?.preview?.lidlDetail, targetId, lidlStoreId) : null;
   const mirror = requestKey && mirrorResult?.key === requestKey
-    ? mirrorResult.product : peekCatalogRequest<MirrorProduct | null>(detailCacheKey) ?? lidlSnapshot;
+    ? mirrorResult.product
+    : (detailCacheKey ? peekCatalogRequest<MirrorProduct>(detailCacheKey) : undefined) ?? lidlSnapshot;
   const loadError = requestKey != null && errorKey === requestKey;
+  const changeKey = targetStore && targetId
+    ? productPriceChangeKey(targetStore, targetId, postalCode, lidlStoreId) : null;
+  const [settledChangeKey, setSettledChangeKey] = useState<string | null>(null);
+  const priceReady = changeKey != null && (settledChangeKey === changeKey
+    || peekCatalogRequest<ProductPriceChange | null>(changeKey) !== undefined);
+  useEffect(() => {
+    if (!targetStore || !targetId || !changeKey) return;
+    let active = true;
+    void fetchProductPriceChange(targetStore, targetId, postalCode, lidlStoreId)
+      .catch(() => null)
+      .finally(() => { if (active) setSettledChangeKey(changeKey); });
+    return () => { active = false; };
+  }, [changeKey, targetStore, targetId, postalCode, lidlStoreId]);
 
   useEffect(() => {
     setErrorKey(null);
-    if (!targetStore || !targetId || targetStore === 'mercadona' || !requestKey) return;
+    if (!targetStore || !targetId || targetStore === 'mercadona' || !requestKey || !detailCacheKey) return;
     if (lidlSnapshot) { setMirrorResult({ key: requestKey, product: lidlSnapshot }); return; }
     let cancelled = false;
     (async () => {
       try {
-        const store = targetStore as Exclude<CatalogStore, 'mercadona'>;
-        const product = await cacheCatalogRequest(detailCacheKey, async () => {
-          let product = await fetchMirrorProduct(store, targetId, region, postalCode, false, lidlStoreId);
-          if (!product && fallbackToGlobalCatalog && LOCATION_FILTERED_STORES.has(store)) {
-            product = await fetchMirrorProduct(store, targetId, region, postalCode, true);
-          }
-          return product;
-        });
-        if (cancelled) return;
-        if (product) setMirrorResult({ key: requestKey, product });
-        else setErrorKey(requestKey);
+        const product = await fetchMirrorDetail(
+          detailCacheKey, targetStore, targetId, region, postalCode, lidlStoreId, fallbackToGlobalCatalog,
+        );
+        if (!cancelled) setMirrorResult({ key: requestKey, product });
       } catch {
         if (!cancelled) setErrorKey(requestKey);
       }
@@ -161,10 +141,10 @@ export default function StoreProductModal({
 
   // Los modales se cargan con require() EN render para romper el ciclo de módulos:
   // cada modal importa SimilarProductsSection, que importa este dispatcher.
-  let content;
+  let content = null;
   if (target.store === 'mercadona') {
     const ProductDetailModal = require('./ProductDetailModal').default;
-    content = <ProductDetailModal key={requestKey} preview={target.preview} productId={target.id} onClose={onClose} topInset={topInset} badgeLabel={badgeLabel} />;
+    content = <ProductDetailModal productId={target.id} onClose={onClose} topInset={topInset} badgeLabel={badgeLabel} />;
   } else if (loadError) {
     content = (
       <View style={styles.loadState}>
@@ -196,18 +176,7 @@ export default function StoreProductModal({
       </View>
     );
   } else if (!mirror) {
-    content = (
-      <View style={styles.loadState}>
-        <View style={[styles.loadHeader, { paddingTop: topInset }]}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color={colors.ink} />
-          </TouchableOpacity>
-          <Text style={styles.loadHeaderTitle}>{t('product.detailTitle')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
-        <ProductLoadingPreview product={target.preview} />
-      </View>
-    );
+    // The presentation keeps the loading indicator visible until a detail mounts.
   } else if (target.store === 'esclat') {
     const BonpreuProductModal = require('./BonpreuProductModal').default;
     content = <BonpreuProductModal product={mirror} onClose={onClose} topInset={topInset} badgeLabel={badgeLabel} />;
@@ -268,12 +237,52 @@ export default function StoreProductModal({
     content = <BonareaProductModal product={mirror} onClose={onClose} topInset={topInset} badgeLabel={badgeLabel} />;
   }
 
+  const loading = <ProductDetailLoading onClose={onClose} topInset={topInset} />;
+
+  const sheetStyle = fullScreen ? styles.sheetFull : [styles.sheet, { top: sheetTop }, roundedTop && styles.roundedSheet];
   return (
-    <Modal visible transparent animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={onClose}>
+    <Modal visible transparent animationType={animateContent || reducedMotion ? 'none' : 'slide'}
+      onShow={onShow} onRequestClose={onClose}>
       {/* fullScreen (cesta) cubre toda la pantalla. El detalle anidado conserva
           el formato de hoja y despeja la barra de estado. */}
-      <View style={fullScreen ? styles.sheetFull : [styles.sheet, { top: sheetTop }, roundedTop && styles.roundedSheet]}>{content}</View>
+      <Animated.View style={[sheetStyle, animateContent && { transform: [{ translateY: slide.interpolate({
+        inputRange: [0, 1], outputRange: [0, windowHeight],
+      }) }] }]}>
+        <ProductDetailPresentation key={requestKey} loading={loading} priceReady={priceReady} failed={loadError}>
+          {content}
+        </ProductDetailPresentation>
+      </Animated.View>
     </Modal>
+  );
+}
+
+const DETAIL_INDICATOR_DELAY_MS = 150;
+
+function ProductDetailLoading({ onClose, topInset }: { onClose: () => void; topInset: number }) {
+  const styles = useThemedStyles(themedStyles);
+  const { t } = useTranslation();
+  const [showIndicator, setShowIndicator] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowIndicator(true), DETAIL_INDICATOR_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <View style={styles.loadState}>
+      <View style={[styles.loadHeader, { paddingTop: topInset }]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onClose} style={styles.closeButton}>
+          <Ionicons name="close" size={24} color={colors.ink} />
+        </TouchableOpacity>
+        <Text style={styles.loadHeaderTitle}>{t('product.detailTitle')}</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+      {showIndicator ? (
+        <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel={t('common.loading')}>
+          <ActivityIndicator color={colors.accent} />
+        </View>
+      ) : null}
+    </View>
   );
 }
 

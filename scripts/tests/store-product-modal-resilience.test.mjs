@@ -6,6 +6,7 @@ const modal = readFileSync(new URL(
   '../../src/components/StoreProductModal.tsx',
   import.meta.url,
 ), 'utf8');
+const detail = readFileSync(new URL('../../src/api/productDetail.ts', import.meta.url), 'utf8');
 const comparator = readFileSync(new URL(
   '../../src/components/SimilarProductsSection.tsx',
   import.meta.url,
@@ -13,8 +14,9 @@ const comparator = readFileSync(new URL(
 
 test('los resultados del comparador pueden recuperar una ficha fuera del filtro local', () => {
   assert.match(comparator, /<StoreProductModal[\s\S]*fallbackToGlobalCatalog/);
-  assert.match(modal, /LOCATION_FILTERED_STORES\.has\(store\)/);
-  assert.match(modal, /fetchMirrorProduct\(store, targetId, region, postalCode, true\)/);
+  assert.match(modal, /fetchMirrorDetail\([\s\S]*?fallbackToGlobalCatalog/);
+  assert.match(detail, /fallbackToGlobalCatalog && LOCATION_FILTERED_STORES\.has\(store\)/);
+  assert.match(detail, /fetchMirrorProduct\(store, id, region, postalCode, true\)/);
 });
 
 test('un fallo de detalle permanece visible y permite reintentar sin autocerrar la hoja', () => {

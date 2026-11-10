@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-04",
+  "initial_five_preserved": true,
+  "new_published": 4,
+  "products": [
+    {
+      "id": "10009",
+      "name": "Salsa alioli Ametller Origen 180g",
+      "url": "https://auth.quefalta.es/storage/v1/object/public/product-illustrations/ametller/cutouts-20261104-batch/10009-3a893f3e3bbd666e.png",
+      "source_url": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dwf6b7928e/images/products/10009/10009_1.jpg",
+      "source_sha256": "ab7caad12cdc3ede84cf8923c2c2964cff19469efdea52db4f8dd26c9b66922b",
+      "mask_sha256": "de0fe7cb0a776f4526894c6031ff097a6bd7a8033b91feff4a164ebe3a012383",
+      "sha256": "3a893f3e3bbd666e27a6bef337fbe5d5d80e1b46352360d5f5ae27ca42b41ab1",
+      "bytes": 1534696,
+      "batch": "9001",
+      "published_at": "2026-11-04T17:15:47.582Z",
+      "visually_reviewed": true,
+      "resized": false
+    },
+    {
+      "id": "1000",
+      "name": "Bagel integral Ametller Origen 110g",
+      "url": "https://auth.quefalta.es/storage/v1/object/public/product-illustrations/ametller/cutouts-20261104-batch/1000-11d6df8fb1236f97.png",
+      "source_url": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dwf211d596/images/products/1000/1000_1.jpg",
+      "source_sha256": "c97d1faf7029bc068bf615b48bc4d72c0c579f747aa8fc392db5478bf6054be0",
+      "mask_sha256": "94cebfd4d18dada118fffadb929e873531140ed0fd15e747a24aae8dfc92c7c7",
+      "sha256": "11d6df8fb1236f9758e84d3c1d4528677a5a978d6a909e729032623bc31dcc0a",
+      "bytes": 1036004,
+      "batch": "9001",
+      "published_at": "2026-11-04T17:15:47.146Z",
+      "visually_reviewed": true,
+      "resized": false
+    },
+    {
+      "id": "10010",
+      "name": "Salsa kétchup Ametller Origen 230 g",
+      "url": "https://auth.quefalta.es/storage/v1/object/public/product-illustrations/ametller/cutouts-20261104-batch/10010-1266d42a3a59cc50.png",
+      "source_url": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dw388669bd/images/products/10010/10010_1.jpg",
+      "source_sha256": "ff3627d09f532722807f2cd33743a5ff820b7b59c0cfa844a3673f2ec21fe9c9",
+      "mask_sha256": "83f1a256bbd433384223896de3b49f7196df658771c987ab8da4eaf77f65e18c",
+      "sha256": "1266d42a3a59cc50e3288a5663ae19049ec1d31c66cd9e3d54f7b3a196dc947e",
+      "bytes": 1653367,
+      "batch": "9001",
+      "published_at": "2026-11-04T17:15:47.142Z",
+      "visually_reviewed": true,
+      "resized": false
+    },
+    {
+      "id": "1001",
+      "name": "Chusco Ametller Origen 480g",
+      "url": "https://auth.quefalta.es/storage/v1/object/public/product-illustrations/ametller/cutouts-20261104-batch/1001-deedfe3696d9ca8a.png",
+      "source_url": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dw71287b4e/images/products/1001/1001_1.jpg",
+      "source_sha256": "3e1493e830ad0ad05f67c4b1587e09671a981aa21045b77cf74a628000267c05",
+      "mask_sha256": "864d65c5885c87e294d59d6c14aa39d28b85df25f8b685b180114fded6976a5e",
+      "sha256": "deedfe3696d9ca8a06fdb96abe359cd8908a3f88d48cf4644d8c502b0eb5cac6",
+      "bytes": 672651,
+      "batch": "9001",
+      "published_at": "2026-11-04T17:15:47.192Z",
+      "visually_reviewed": true,
+      "resized": false
+    }
+  ]
+}

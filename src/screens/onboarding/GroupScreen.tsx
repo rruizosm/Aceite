@@ -13,7 +13,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -28,7 +27,6 @@ import { createGroup, createGroupRequestKey } from '../../api/groups';
 import { completeOnboarding } from '../../api/profile';
 import AmbientBubbleBackdrop from '../../components/AmbientBubbleBackdrop';
 
-const GROUP_MASCOT = require('../../../assets/mascot/berenjena-grupo.png');
 const APP_BLUE = colors.blue;
 
 export default function GroupScreen() {
@@ -101,12 +99,6 @@ export default function GroupScreen() {
 
   const shellWidth = Math.min(width - 40, 560);
   const compactHeight = height < 700;
-  const mascotWidth = Math.min(
-    width - 100,
-    width >= 620 ? 220 : compactHeight ? 150 : 185,
-    height < 560 ? 118 : 220,
-  );
-  const mascotHeight = mascotWidth * 1.23;
 
   return (
     <View style={styles.screen}>
@@ -137,14 +129,6 @@ export default function GroupScreen() {
           {t('onboarding.groupTitle')}
         </Text>
         <Text style={styles.subtitle}>{t('onboarding.groupSubtitle')}</Text>
-        <Image
-          source={GROUP_MASCOT}
-          style={{ width: mascotWidth, height: mascotHeight }}
-          contentFit="cover"
-          contentPosition="center"
-          transition={0}
-          accessible={false}
-        />
       </View>
 
       <KeyboardAvoidingView
@@ -253,6 +237,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
     alignItems: 'center',
     paddingHorizontal: 12,
+    paddingBottom: 18,
   },
   title: {
     color: '#ffffff',

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
   StyleSheet, StatusBar, ActivityIndicator, Modal, Pressable, Platform,
@@ -31,6 +31,8 @@ import UserAvatar from '../components/UserAvatar';
 import VerifiedBadge from '../components/VerifiedBadge';
 import NameInputSheet from '../components/NameInputSheet';
 import GlassSurface, { glassAvailable } from '../components/GlassSurface';
+import { peekStartupCache, startupKeys } from '../lib/startupCache';
+import { recordDeletedGroup } from '../lib/deletedGroups';
 
 type MembersRouteProp = RouteProp<GroupsStackParamList, 'GroupMembers'>;
 type PendingMemberAction = { type: 'promote' | 'demote' | 'remove'; member: GroupMember };
@@ -51,8 +53,12 @@ export default function GroupMembersScreen() {
   const toast = useToast();
   const userId = session?.user.id ?? '';
 
-  const [group, setGroup] = useState<GroupSummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cachedGroup = userId
+    ? peekStartupCache<GroupSummary[]>(startupKeys.groups(userId))?.find((item) => item.id === groupId) ?? null
+    : null;
+  const [group, setGroup] = useState<GroupSummary | null>(cachedGroup);
+  const [loading, setLoading] = useState(!cachedGroup);
+  const loadVersion = useRef(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionMember, setActionMember] = useState<GroupMember | null>(null);
   const [pendingMemberAction, setPendingMemberAction] = useState<PendingMemberAction | null>(null);
@@ -64,13 +70,17 @@ export default function GroupMembersScreen() {
   const [headerHeight, setHeaderHeight] = useState(0);
 
   const load = useCallback(() => {
+    const version = ++loadVersion.current;
     fetchGroupDetail(groupId)
-      .then(setGroup)
-      .catch(() => setGroup(null))
-      .finally(() => setLoading(false));
+      .then((next) => { if (version === loadVersion.current) setGroup(next); })
+      .catch(() => {})
+      .finally(() => { if (version === loadVersion.current) setLoading(false); });
   }, [groupId]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    load();
+    return () => { loadVersion.current += 1; };
+  }, [load]));
 
   const isCreator = group?.createdBy === userId;
   const isAdmin = group?.members.some((member) => member.id === userId && member.isAdmin) ?? false;
@@ -141,8 +151,11 @@ export default function GroupMembersScreen() {
     setDeleting(true);
     try {
       await deleteGroup(groupId);
+      recordDeletedGroup(userId, groupId);
       // Limpiar referencias locales al grupo borrado.
-      if (activeCart?.groupId === groupId) await deactivateCart();
+      if (activeCart?.groupId === groupId) {
+        void deactivateCart().catch(() => toast.show(t('banner.deactivateError'), 'error'));
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show(t('group.deleted'));
       navigation.navigate('GroupsHome');
@@ -447,7 +460,7 @@ export default function GroupMembersScreen() {
         title={t('group.deleteTitle')}
         message={t('group.deleteMessage', { name: group?.name ?? '' })}
         confirmLabel={t('group.deleteConfirm')}
-        destructive
+        rounded="all"
         onConfirm={confirmDelete}
         onCancel={() => setDeleteVisible(false)}
       />

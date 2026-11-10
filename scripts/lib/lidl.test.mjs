@@ -7,6 +7,8 @@ import {
   isLidlPlusStoreOffer,
   isLiveLidlStoreOffer,
   lidlCategoryId,
+  lidlDescriptionText,
+  lidlGlutenFreeLabel,
   lidlOfferConditions,
   lidlOfferMatchesDetail,
   lidlProductMasterRow,
@@ -14,6 +16,7 @@ import {
   lidlStoreProductRow,
   normalizeLidlProduct,
   parseLidlPrice,
+  resolveLidlGlutenFreeLabels,
 } from './lidl.mjs';
 
 test('normaliza el precio por kg y el envase de la butifarra', () => {
@@ -225,4 +228,113 @@ test('registra la procedencia solo cuando una tienda usa el catálogo maestro', 
   const row = { id: 'p1', category_ids: [], raw: {}, synced_at: 'now' };
   assert.equal(lidlStoreProductRow(row, 'ES0951', 'ES3572').raw.fallbackSourceStoreId, 'ES3572');
   assert.equal('fallbackSourceStoreId' in lidlStoreProductRow(row, 'ES3572').raw, false);
+});
+
+test('la etiqueta sin gluten exige una declaración explícita en el título o la descripción', () => {
+  assert.equal(lidlDescriptionText('<ul><li>Pasta sin gluten.</li></ul>'), 'Pasta sin gluten.');
+  assert.equal(lidlGlutenFreeLabel('Macarrones de guisantes', '<ul><li>Pasta sin gluten.</li></ul>'), true);
+  assert.equal(lidlGlutenFreeLabel('Magdalenas sin gluten', '<ul><li>4 unidades.</li></ul>'), true);
+  for (const description of [
+    '<ul><li>Pasta de guisantes.</li></ul>',
+    'INGREDIENTES: Harina de trigo, gluten de trigo.',
+    'Puede contener trazas de los siguientes alérgenos: Cereales que contienen gluten.',
+    null,
+  ]) assert.equal(lidlGlutenFreeLabel('Macarrón', description), false);
+});
+
+test('el detalle solo se consulta para productos sin clasificar o marcados por descripción', async () => {
+  const product = (id, title) => normalizeLidlProduct({ id, title, price: { price: 1 } }, { id: 'c1', name: 'Pasta' });
+  const rows = [
+    product('nuevo', 'Macarrones de guisantes'),
+    product('pendiente', 'Macarrón'),
+    product('descripcion', 'Fusilli de garbanzos'),
+    product('falso', 'Spaghetti'),
+    product('titulo', 'Magdalenas sin gluten'),
+  ];
+  const requested = [];
+  const stats = await resolveLidlGlutenFreeLabels(rows, {
+    known: new Map([['pendiente', null], ['descripcion', true], ['falso', false], ['titulo', true]]),
+    fetchDetail: async (id) => {
+      requested.push(id);
+      return { description: id === 'pendiente' ? 'Pasta de trigo.' : '<ul><li>Pasta sin gluten.</li></ul>' };
+    },
+  });
+  assert.deepEqual(requested.sort(), ['descripcion', 'nuevo', 'pendiente']);
+  assert.deepEqual(rows.map((row) => row.gluten_free_label), [true, false, true, false, true]);
+  assert.deepEqual(stats, { checked: 3, failed: 0, skipped: 0, labeled: 2 });
+  assert.equal(lidlProductMasterRow(rows[0]).gluten_free_label, true);
+});
+
+test('un fallo o el límite de fichas conservan el valor anterior sin bloquear el catálogo', async () => {
+  const product = (id) => normalizeLidlProduct({ id, title: 'Pasta', price: { price: 1 } }, { id: 'c1', name: 'Pasta' });
+  const rows = ['marcado', 'nuevo', 'aplazado'].map(product);
+  const stats = await resolveLidlGlutenFreeLabels(rows, {
+    known: new Map([['marcado', true]]),
+    fetchDetail: async () => { throw new Error('HTTP 503'); },
+    maxDetails: 2,
+    concurrency: 1,
+  });
+  assert.deepEqual(rows.map((row) => row.gluten_free_label), [true, null, null]);
+  assert.deepEqual(stats, { checked: 0, failed: 2, skipped: 1, labeled: 0 });
+});
+
+const embeddedOffer = (overrides = {}) => ({
+  largePartNumeric: 1.19,
+  smallPartNumeric: 1.75,
+  largePartString: null,
+  smallPartString: null,
+  priceSymbol: '€/kg',
+  discountMessage: '-32%',
+  packaging: null,
+  startValidityDateUtc: '2026-11-01T23:00:01Z',
+  endValidityDateUtc: '2026-11-08T22:59:59Z',
+  termsAndConditionsDescription: '<p>Promoción válida del 02/11/2026 al 08/11/2026. Limitado a 4 unidad/es o kg (en artículos de peso variable). Oferta sujeta a disponibilidad.</p>',
+  ...overrides,
+});
+const listedProduct = (price, lidlPlusOffer) => normalizeLidlProduct({
+  id: '8800478701419_ES',
+  title: 'Patata granel',
+  imageUrl: 'https://mam.cdn.schwarz/m/6422697_m.png',
+  price: { price, priceWithoutDeposit: price, symbol: '€', annotations: ['1kg'], lidlPlusOffer },
+}, { id: '1001:1001', rootId: '1001', name: 'Verduras' });
+
+test('toma el precio Lidl Plus del producto aunque la referencia difiera del catálogo', () => {
+  const row = listedProduct(1.79, embeddedOffer());
+  assert.equal(row.unit_price, 1.79);
+  assert.equal(row.promo_price, 1.19);
+  assert.equal(row.promo_base_price, 1.79);
+  assert.equal(row.promo_name, '-32%');
+  assert.equal(row.promo_text, 'Limitado a 4 unidad/es o kg (en artículos de peso variable)');
+  assert.equal(row.promo_start, '2026-11-02');
+  assert.equal(row.promo_end, '2026-11-08');
+  assert.equal(row.is_lidl_plus_offer, true);
+});
+
+test('los lotes y descuentos sin precio directo conservan la etiqueta y el precio normal', () => {
+  for (const [offer, label] of [
+    [{ largePartNumeric: null, smallPartNumeric: null, largePartString: 'Oferta', discountMessage: '3x1,49€' }, '3x1,49€'],
+    [{ largePartNumeric: 0.49, smallPartNumeric: 0.65, discountMessage: '3x1,49€' }, '3x1,49€'],
+    [{ largePartNumeric: null, smallPartNumeric: null, largePartString: '-20%', discountMessage: 'Desde 0,63€' }, '-20% · Desde 0,63€'],
+  ]) {
+    const row = listedProduct(0.79, embeddedOffer(offer));
+    assert.equal(row.promo_price, null);
+    assert.equal(row.promo_base_price, null);
+    assert.equal(row.promo_name, label);
+    assert.equal(row.is_lidl_plus_offer, true);
+  }
+});
+
+test('una oferta que no baja del precio de catálogo no cambia el producto', () => {
+  const row = listedProduct(0.65, embeddedOffer({ largePartNumeric: 0.69, smallPartNumeric: 0.85, discountMessage: '-18%' }));
+  assert.equal(row.promo_name, 'Lidl Plus');
+  assert.equal(row.promo_price, null);
+  assert.equal(row.promo_base_price, null);
+  assert.equal(row.is_lidl_plus_offer, true);
+});
+
+test('sin oferta incrustada el producto no recibe promoción', () => {
+  const row = listedProduct(1.79, null);
+  assert.equal(row.promo_name, null);
+  assert.equal(row.promo_price, null);
+  assert.equal(row.is_lidl_plus_offer, false);
 });

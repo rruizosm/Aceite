@@ -1,7 +1,22 @@
+import { AlcampoApiError } from './alcampo-api.mjs';
 import { extractAlcampoPromotionDetails } from './retailer-offers.mjs';
 import { runPending } from './alcampo-crawl.mjs';
 
 const PROMOTIONS_PATH = '/api/product-listing-pages/v1/pages/promotions';
+// Se guarda en `completed` para que el recuento sobreviva a una reanudación.
+const MISSING_CAMPAIGN_PREFIX = 'api:offer-missing:';
+
+// Una campaña puede retirarse entre el recorrido del catálogo y la consulta de su
+// detalle. El backend lo indica con un 404 JSON; un 404 HTML sería un cambio de ruta.
+function isMissingCampaign(error) {
+  return error instanceof AlcampoApiError && error.status === 404
+    && Boolean(error.contentType?.includes('application/json'));
+}
+
+// Unas pocas retiradas son normales; muchas apuntan a un cambio en la API.
+function missingCampaignLimit(total) {
+  return Math.max(10, Math.ceil(total * 0.05));
+}
 
 export function assertAlcampoRegion(expected, actual) {
   if (!expected || actual !== expected) {
@@ -11,7 +26,7 @@ export function assertAlcampoRegion(expected, actual) {
 
 export async function runAlcampoOffers({
   api, regionId, promotionTasks, campaigns, completed, ingest, persist,
-  pause = async () => {}, maxPages = 200,
+  pause = async () => {}, maxPages = 200, warn = console.warn,
 }) {
   await runPending(() => promotionTasks, completed, async (task) => {
     const entities = {};
@@ -33,7 +48,21 @@ export async function runAlcampoOffers({
   await runPending(() => [...campaigns.values()].map(campaign => ({
     key: `api:offer:${campaign.id}`, campaign,
   })), completed, async ({ campaign }) => {
-    const detail = await api.promotion(campaign.id);
+    let detail;
+    try {
+      detail = await api.promotion(campaign.id);
+    } catch (error) {
+      if (!isMissingCampaign(error)) throw error;
+      const missing = [...completed].filter(key => key.startsWith(MISSING_CAMPAIGN_PREFIX)).length + 1;
+      const limit = missingCampaignLimit(campaigns.size);
+      if (missing > limit) {
+        throw new Error(`demasiadas campañas sin detalle (${missing} de ${campaigns.size}, límite ${limit}); posible cambio en la API`, { cause: error });
+      }
+      completed.add(`${MISSING_CAMPAIGN_PREFIX}${campaign.id}`);
+      warn(`[alcampo-pw] campaña ${campaign.id} retirada (404, ${missing}/${limit}); el producto conserva los datos del catálogo`);
+      await pause();
+      return;
+    }
     const offer = {
       retailerPromotionId: detail.retailerPromotionId,
       description: detail.description,

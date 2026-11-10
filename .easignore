@@ -72,6 +72,8 @@ supabase/experiments/comparator-embedding-pilot-vectors.jsonl.tmp
 # Originales, prompts e informes de generación; la app carga las ilustraciones
 # publicadas mediante illustration_url. Conservar el resto de assets/.
 /assets/product-illustrations/
+# Lotes de recortes, fuentes y revisiones: no forman parte de la app.
+/assets/product-cutouts/
 
 # Documentación, resultados de QA y temporales locales; no se usan en el build.
 /docs/

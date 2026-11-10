@@ -57,6 +57,7 @@
 //      SKIP_DETAIL=1        (no tocar la ficha; preserva la existente)
 //      DETAIL_CONCURRENCY=4 · DETAIL_TTL_DAYS=30 · DETAIL_MAX=N (tope de fichas/run)
 //      UPSERT_BATCH_SIZE=50  (lote pequeño para no exceder statement_timeout)
+import { hasGlutenFreeName } from './lib/gluten-free-names.mjs';
 import { canonicalPricePerUnit } from './lib/price.mjs';
 import { normalizeAlcampoOffer } from './lib/retailer-offers.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
@@ -102,6 +103,17 @@ const FOOD_ROOTS = new Set([
   'Bebidas',
   'Sin Gluten / Sin Lactosa, Nutrición deportiva y Funcional',
   'Veganos',
+  // Comida, higiene y accesorios de animales (como Mascotas en Mercadona).
+  'Mascotas',
+  // Surtido de súper no alimentario, como Hiperdino/Hipercor/Bonpreu/El Jamón.
+  'Droguería', 'Parafarmacia', 'Bebé',
+]);
+// Hijos de raíz que son bazar (muebles, sillas, carritos…) y no surtido de súper.
+const EXCLUDED_CHILDREN = new Map([
+  ['Bebé', new Set([
+    'Cunas', 'Tronas y sillas elevadoras', 'Puericultura', 'Paseo del bebé',
+    'Equipamiento del bebé', 'Entretenimiento del bebé', 'Bebé a bordo',
+  ])],
 ]);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -155,7 +167,7 @@ async function getJson(path, { tries = 4 } = {}) {
 }
 
 // ── Árbol de categorías ──────────────────────────────────────────────────────
-// Recorre las 10 raíces de alimentación y devuelve:
+// Recorre las raíces de FOOD_ROOTS (alimentación + surtido de súper) y devuelve:
 //   leaves: [{ rid, n1, n2 }]  hojas a paginar, con su raíz (N1) y su hijo-de-raíz (N2)
 //   catName: rid → nombre visible          (para N1 y N2; el resto no se expone)
 //   catParent: N2 rid → N1 rid
@@ -192,7 +204,7 @@ async function buildFoodTree() {
     // recorre su subárbol; toda hoja hereda ese N2 (y el N1).
     for (const child of root.childCategories || []) {
       const n2 = child.retailerCategoryId;
-      if (!n2) continue;
+      if (!n2 || EXCLUDED_CHILDREN.get(root.name)?.has(child.name)) continue;
       catName.set(n2, child.name);
       catParent.set(n2, n1);
       walkLeaves(child, n1, n2, leaves);
@@ -266,6 +278,7 @@ function normalize(p, { n1, n2 }, catName) {
     price_per_unit_unit: ppu?.unit ?? null,
     available: p.available !== false,
     published: true,
+    gluten_free_label: n2 === 'OC101204' || hasGlutenFreeName(p.name),
     raw: p,
     synced_at: runStart,
   };
@@ -472,6 +485,8 @@ async function main() {
         if (!products.has(id)) {
           products.set(id, normalize(p, leaf, catName));
           for (const c of [leaf.n1, leaf.n2]) if (c) catCount.set(c, (catCount.get(c) ?? 0) + 1);
+        } else if (leaf.n2 === 'OC101204' || hasGlutenFreeName(p.name)) {
+          products.get(id).gluten_free_label = true;
         }
       }
       if (++done % 50 === 0) console.log(`[alcampo] ${done}/${leaves.length} hojas · ${products.size} productos`);

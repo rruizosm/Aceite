@@ -153,8 +153,10 @@ function useSharedPantry(userId: string | null, groupId: string | null, section:
       controller = request;
       const requested = current.current.items;
       const contents = new Map<string, string | null>();
-      void fetchPantryImageUrls(requested.map(item => item.product), request.signal, contents).then(urls => {
-        if (!request.signal.aborted && alive.current) update(items => refreshPantryItemImages(items, requested, urls, contents));
+      const originals = new Map<string, string>();
+      const eligibility = new Map<string, boolean>();
+      void fetchPantryImageUrls(requested.map(item => item.product), request.signal, contents, originals, eligibility).then(urls => {
+        if (!request.signal.aborted && alive.current) update(items => refreshPantryItemImages(items, requested, urls, contents, originals, eligibility));
       }).catch(() => { /* Keep saved images and retry at the next focus/foreground. */ });
     };
     refreshImages();

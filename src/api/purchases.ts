@@ -176,3 +176,10 @@ export async function fetchPurchases(): Promise<Purchase[]> {
     completedAt: p.completed_at,
   }));
 }
+
+/** Delete a shared purchase and its items; RLS checks group membership. */
+export async function deletePurchase(id: string): Promise<void> {
+  const { data, error } = await supabase.from('purchases').delete().eq('id', id).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Purchase was not deleted');
+}

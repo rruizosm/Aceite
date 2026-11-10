@@ -31,10 +31,11 @@ function harness() {
   const dependencies = {
     react, 'react/jsx-runtime': { jsx, jsxs },
     '../hooks/useReducedMotion': { useReducedMotion: () => reduced },
-    'react-native': { Animated: { Value, View: 'AnimatedView', timing(value, config) {
+    'react-native': { Animated: { Value, add: (a, b) => ({ a, b }), multiply: (a, b) => ({ get value() { return a.value * b.value; } }), View: 'AnimatedView', timing(value, config) {
       const animation = { config, stopped: false,
         start(callback) { this.callback = callback; },
         stop() { this.stopped = true; this.callback?.({ finished: false }); },
+        advance(next) { value.setValue(next); },
         finish() { value.setValue(config.toValue); this.callback?.({ finished: true }); },
       };
       animations.push(animation); return animation;
@@ -45,8 +46,8 @@ function harness() {
   }, module, module.exports);
   return {
     animations, reduce: value => { reduced = value; },
-    render(open) { cursor = 0;
-      const tree = module.exports.default({ open, testID: 'panel', style: {}, children: 'products' });
+    render(open, hidden = false) { cursor = 0;
+      const tree = module.exports.default({ open, hidden, testID: 'panel', style: {}, children: 'products' });
       effects.splice(0).forEach(fn => fn()); return tree;
     },
     unmount() { cleanups.forEach(fn => fn?.()); },
@@ -90,5 +91,59 @@ test('Reduce Motion skips animation and immediately releases closed content', ()
   assert.equal(panel.props.style[1].opacity.value, 1);
   h.render(false);
   assert.equal(h.render(false), null);
+  assert.equal(h.animations.length, 0);
+});
+
+
+test('holding a pending product hides through the native opacity graph and restores the mounted panel', () => {
+  const h = harness();
+  h.render(true); h.animations.at(-1).finish();
+  assert.equal(h.render(true).props.style[1].opacity.value, 1);
+  const dragging = h.render(true, true);
+  assert.equal(dragging.props.style[1].opacity.value, 1, 'starts fading from the current opacity');
+  assert.equal(h.animations.at(-1).config.duration, 160);
+  assert.equal(h.animations.at(-1).config.useNativeDriver, true);
+  h.animations.at(-1).finish();
+  assert.equal(dragging.props.style[1].opacity.value, 0);
+  assert.equal(dragging.props.children, 'products', 'keep the active gesture mounted');
+  assert.equal(dragging.props.accessibilityElementsHidden, true);
+  assert.equal(h.animations.length, 2, 'hiding animates visibility without restarting opening');
+  const restored = h.render(true, false);
+  assert.equal(restored.props.style[1].opacity.value, 0, 'reappearance starts from the hidden position');
+  assert.equal(h.animations.at(-1).config.duration, 240);
+  h.animations.at(-1).finish();
+  assert.equal(restored.props.style[1].opacity.value, 1);
+  assert.equal(restored.props.accessibilityElementsHidden, false);
+});
+
+
+test('fast release reverses a partial fade without resetting opacity or unmounting the gesture', () => {
+  const h = harness(); h.render(true); h.animations.at(-1).finish();
+  h.render(true, true);
+  const hiding = h.animations.at(-1);
+  hiding.advance(0.4);
+  const restored = h.render(true, false);
+  assert.equal(hiding.stopped, true);
+  assert.equal(restored.props.style[1].opacity.value, 0.4);
+  assert.equal(restored.props.children, 'products');
+  h.animations.at(-1).finish();
+  assert.equal(restored.props.style[1].opacity.value, 1);
+});
+
+test('placing the last product closes without starting a reappearance animation', () => {
+  const h = harness(); h.render(true); h.animations.at(-1).finish();
+  h.render(true, true); h.animations.at(-1).finish();
+  const before = h.animations.length;
+  const closing = h.render(false, false);
+  assert.equal(h.animations.length, before + 1, 'only the closing animation starts');
+  assert.equal(closing.props.style[1].opacity.value, 0);
+  h.animations.at(-1).finish();
+  assert.equal(h.render(false), null);
+});
+
+test('Reduce Motion hides and restores the tray without movement', () => {
+  const h = harness(); h.reduce(true);
+  assert.equal(h.render(true, true).props.style[1].opacity.value, 0);
+  assert.equal(h.render(true, false).props.style[1].opacity.value, 1);
   assert.equal(h.animations.length, 0);
 });

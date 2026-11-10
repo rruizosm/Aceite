@@ -473,9 +473,9 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={priceAlertsLabel}
           >
-            <Ionicons name="notifications-outline" size={19} color={colors.blue} />
+            <Ionicons name="notifications-outline" size={19} color={colors.accent} />
             <Text style={styles.priceAlertButtonText}>{priceAlertsLabel}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.blue} />
+            <Ionicons name="chevron-forward" size={18} color={colors.accent} />
           </TouchableOpacity>
         ) : null}
 
@@ -700,8 +700,8 @@ const themedStyles = () => StyleSheet.create({
     alignSelf: 'stretch', minHeight: 56,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
     paddingHorizontal: 15, marginTop: -8, marginBottom: 20,
-    borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(47,108,181,0.5)',
-    borderRadius: 16, backgroundColor: 'rgba(47,108,181,0.09)',
+    borderWidth: 1.5, borderStyle: 'dashed', borderColor: `${colors.accent}80`,
+    borderRadius: 16, backgroundColor: `${colors.accent}17`,
   },
   priceAlertButtonText: { flex: 1, fontSize: 14, fontFamily: fonts.bold, color: colors.ink },
 

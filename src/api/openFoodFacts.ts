@@ -29,7 +29,29 @@ const OFF_BASE_URL = 'https://world.openfoodfacts.org/api/v2/product';
 // Cambiar la versión invalida resultados calculados con una fórmula anterior
 // durante Fast Refresh o una sesión que ya hubiera precargado el producto.
 const INDEX_CALCULATION_VERSION = '4';
-const OFF_CACHE = new Map<string, Promise<OpenFoodFactsNutrition | null>>();
+interface NutritionCacheEntry {
+  request: Promise<OpenFoodFactsNutrition | null>;
+  result?: OpenFoodFactsNutrition | null;
+}
+const OFF_CACHE = new Map<string, NutritionCacheEntry>();
+const SPECULATIVE_NUTRITION_INTERVAL_MS = 15_000;
+let lastSpeculativeLookup = -Infinity;
+
+const nutritionCacheKey = (code: string) => `${INDEX_CALCULATION_VERSION}:${code}`;
+
+export function peekOpenFoodFactsNutrition(ean: string): OpenFoodFactsNutrition | null | undefined {
+  return OFF_CACHE.get(nutritionCacheKey(ean.replace(/\D/g, '')))?.result;
+}
+
+/** Warm one visible product at most per interval; opening a detail has priority. */
+export function prefetchOpenFoodFactsNutrition(ean: string | null | undefined): void {
+  const code = ean?.replace(/\D/g, '');
+  if (!code || OFF_CACHE.has(nutritionCacheKey(code))) return;
+  const now = Date.now();
+  if (now - lastSpeculativeLookup < SPECULATIVE_NUTRITION_INTERVAL_MS) return;
+  lastSpeculativeLookup = now;
+  void fetchOpenFoodFactsNutrition(code).catch(() => {});
+}
 const OFF_FIELDS = [
   'product_name',
   'nutriscore_grade',
@@ -87,9 +109,9 @@ const additives = (value: unknown, ingredients: unknown): OpenFoodFactsAdditive[
 export function fetchOpenFoodFactsNutrition(ean: string): Promise<OpenFoodFactsNutrition | null> {
   const code = ean.replace(/\D/g, '');
   if (!code) return Promise.resolve(null);
-  const cacheKey = `${INDEX_CALCULATION_VERSION}:${code}`;
+  const cacheKey = nutritionCacheKey(code);
   const cached = OFF_CACHE.get(cacheKey);
-  if (cached) return cached;
+  if (cached) return cached.request;
 
   const request = (async () => {
     const url =
@@ -145,7 +167,11 @@ export function fetchOpenFoodFactsNutrition(ean: string): Promise<OpenFoodFactsN
     };
   })();
 
-  OFF_CACHE.set(cacheKey, request);
-  request.catch(() => OFF_CACHE.delete(cacheKey));
+  const entry: NutritionCacheEntry = { request };
+  OFF_CACHE.set(cacheKey, entry);
+  void request.then(
+    (result) => { entry.result = result; },
+    () => { OFF_CACHE.delete(cacheKey); },
+  );
   return request;
 }

@@ -1,0 +1,563 @@
+{
+  "completed_date": "2026-11-04",
+  "project": "gkffvigcnsesbaihycay",
+  "table": "public.aldi_products",
+  "column": "illustration_url",
+  "migration": "20261104083814_aldi_transparent_illustrations",
+  "method": "Official WebP-alpha, decoded alpha and exterior transparency verified; no pixel edits.",
+  "total_products": 3859,
+  "transparent_linked": 3783,
+  "opaque": 74,
+  "unreadable": 2,
+  "conflicts": 0,
+  "active_products": 2740,
+  "active_illustrated": 2675,
+  "all_3859_rows_verified": true,
+  "public_sample_ids": [
+    "644102",
+    "293100"
+  ],
+  "thumbnail_digest_before_and_after": "c37a04421518f983d7ddb0ecf6fa01f5",
+  "price_and_sync_digest_before_and_after": "d825a15ba568ca5ccaa7a7c0565bde3c",
+  "mapping_sha256": "a879591e90ab8b3bb26261457acfe7f98ba26c7b264dda639177c66b6cde3dd8",
+  "audit_sha256": "3d3a6d5a95a7414915ae76e806ebb46fededcb3e62795b8259d484bee99bd182",
+  "audit_local_path": "/private/tmp/quefalta-aldi-alpha-audit.json",
+  "typecheck": "npx tsc --noEmit: exit 0",
+  "workflow": "Prepared locally; requires commit/push to activate in GitHub Actions.",
+  "pending": [
+    {
+      "id": "131803",
+      "display_name": "Dentífrico original",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/1318_pack_1_0_es_es_dentifrico_colgate_total_original_2025_cw07?wid=400&fmt=webp"
+    },
+    {
+      "id": "235600",
+      "display_name": "Tartar de salmón ahumado",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/2356_pack_0_0_es_es_tartar_de_salmon_ahumado_2021_cw03?wid=400&fmt=webp"
+    },
+    {
+      "id": "257001",
+      "display_name": "Pastillas de caldo de pollo",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/2570_pack_1_0_es_es_pastillas_de_caldo_de_pollo_2021_cw01?wid=400&fmt=webp"
+    },
+    {
+      "id": "257002",
+      "display_name": "Pastillas de caldo de pescado",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/2570_pack_2_0_es_es_pastillas_de_caldo_de_pescado_2021_cw01?wid=400&fmt=webp"
+    },
+    {
+      "id": "257003",
+      "display_name": "Pastillas de caldo de verduras",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/2570_pack_3_0_es_es_pastillas_de_caldo_de_verduras_2021_cw01?wid=400&fmt=webp"
+    },
+    {
+      "id": "257004",
+      "display_name": "Pastillas de caldo de carne",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/2570_pack_4_0_es_es_pastillas_de_caldo_de_carne_2021_cw01?wid=400&fmt=webp"
+    },
+    {
+      "id": "27301",
+      "display_name": "Tofu ecológico",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/273_pack_1_0_es_es_eco_tofu_natural_2025_cw22-1?wid=400&fmt=webp"
+    },
+    {
+      "id": "27302",
+      "display_name": "Tofu ahumado ecológico",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/273_pack_2_0_es_es_eco_tofu_ahumado_2025_cw22?wid=400&fmt=webp"
+    },
+    {
+      "id": "444301",
+      "display_name": "Torreznos de cerdo sabor original",
+      "active": false,
+      "status": "error",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/4443_pack_1_0_es_es_torreznos_de_cerdo_sabor_original_2024_cw18 ID?wid=400&fmt=webp",
+      "error": "HTTPError: HTTP Error 403: Forbidden"
+    },
+    {
+      "id": "472706",
+      "display_name": "Tableta de chocolate rellena de mousse de cherry chili",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/4727_pack_1_0_es_es_moser_roth_chocolate_mousse_cherry_2025_cw07?wid=400&fmt=webp"
+    },
+    {
+      "id": "51201",
+      "display_name": "Pizza masa fina de jamón y queso",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/512_pack_1_0_es_es_pizza_masa_fina_jamon_queso_2026_cw07?wid=400&fmt=webp"
+    },
+    {
+      "id": "51202",
+      "display_name": "Pizza masa fina 4 quesos",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/512_pack_2_0_es_es_pizza_masa_fina_4_quesos_2026_cw07?wid=400&fmt=webp"
+    },
+    {
+      "id": "566700",
+      "display_name": "Comida de madera",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/5667_43-2026_wooden-meal-sets_pizza?wid=400&fmt=webp"
+    },
+    {
+      "id": "600153200",
+      "display_name": "Panel de luz LED A3",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6001532_set_04?wid=400&fmt=webp"
+    },
+    {
+      "id": "600281700",
+      "display_name": "Chuletas de aguja de cerdo",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6002817_pack_0_0_es_es_chuletas_de_aguja_de_cerdo_2025_cw09?wid=400&fmt=webp"
+    },
+    {
+      "id": "600327300",
+      "display_name": "Panel sensorial Montessori",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6003273_45_2026_wooden_montessori_sensory_panal?wid=400&fmt=webp"
+    },
+    {
+      "id": "600328100",
+      "display_name": "Juego de mesa",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6003281_set?wid=400&fmt=webp"
+    },
+    {
+      "id": "600485901",
+      "display_name": "Difusor eléctrico + recambio Midnight blue",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6004859_pack_1_0_es_es_difusor_electrico_recambio_2023_cw08?wid=400&fmt=webp"
+    },
+    {
+      "id": "600485902",
+      "display_name": "Difusor eléctrico + recambio Tiare blossom",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6004859_pack_2_0_es_es_difusor_electrico_recambio_2023_cw08?wid=400&fmt=webp"
+    },
+    {
+      "id": "600485903",
+      "display_name": "Difusor eléctrico + recambio Peony dream",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6004859_pack_3_0_es_es_difusor_electrico_recambio_2023_cw08?wid=400&fmt=webp"
+    },
+    {
+      "id": "600485904",
+      "display_name": "Difusor eléctrico + recambio Sunny citrus",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6004859_pack_4_0_es_es_difusor_electrico_recambio_2023_cw08?wid=400&fmt=webp"
+    },
+    {
+      "id": "600486001",
+      "display_name": "Recambio difusor eléctrico Midnight blue",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6004860_pack_1_0_es_es_recambios_difusor_electrico_2023_cw08?wid=400&fmt=webp"
+    },
+    {
+      "id": "600486002",
+      "display_name": "Recambio difusor eléctrico Tiare blossom",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6004860_pack_2_0_es_es_recambios_difusor_electrico_2023_cw08?wid=400&fmt=webp"
+    },
+    {
+      "id": "600486003",
+      "display_name": "Recambio difusor eléctrico Peony dream",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6004860_pack_3_0_es_es_recambios_difusor_electrico_2023_cw08?wid=400&fmt=webp"
+    },
+    {
+      "id": "600486004",
+      "display_name": "Recambio difusor eléctrico Sunny citrus",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6004860_pack_4_0_es_es_recambios_difusor_electrico_2023_cw08?wid=400&fmt=webp"
+    },
+    {
+      "id": "600536900",
+      "display_name": "Sardinillas en aceite de girasol",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6005369_pack_0_0_es_es_sardinillas_en_aceite_de_girasol_2022_cw07?wid=400&fmt=webp"
+    },
+    {
+      "id": "600686501",
+      "display_name": "Pizza mozzarella sin gluten Dr. Oetker",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6006865_pack_1_0_es_es_pizza_mozzarella_sin_gluten_dr_oetker_2022_cw12?wid=400&fmt=webp"
+    },
+    {
+      "id": "600686502",
+      "display_name": "Pizza de jamón y queso sin gluten",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6006865_pack_2_0_es_es_pizza_de_jamon_y_queso_sin_gluten_2024_cw02?wid=400&fmt=webp"
+    },
+    {
+      "id": "600704300",
+      "display_name": "Libro sensorial de fieltro",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6007043_46-2026_felt_montessori_sensory_case?wid=400&fmt=webp"
+    },
+    {
+      "id": "600713700",
+      "display_name": "Tableros educativos",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6007137_44-2026_montessori-boards_main-visual-2_1?wid=400&fmt=webp"
+    },
+    {
+      "id": "600741200",
+      "display_name": "Anchoas en AOVE",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6007412_pack_0_0_es_es_anchoas_en_aove_2022_cw41?wid=400&fmt=webp"
+    },
+    {
+      "id": "600953900",
+      "display_name": "Mesa sensorial 2 en 1",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6009539_set_0_0_es_es_mesa_sensorial_2026_cw36?wid=400&fmt=webp"
+    },
+    {
+      "id": "601033102",
+      "display_name": "Regalices sabor fresa",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6010331_set_0_2_es_es_2025_cw13?wid=400&fmt=webp"
+    },
+    {
+      "id": "601033103",
+      "display_name": "Regalices sabor manzana",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6010331_set_0_3_es_es_2025_cw13?wid=400&fmt=webp"
+    },
+    {
+      "id": "601033104",
+      "display_name": "Regalices sabor frambuesa",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6010331_set_0_4_es_es_2025_cw13?wid=400&fmt=webp"
+    },
+    {
+      "id": "601058500",
+      "display_name": "Cápsulas de café Colombia",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6010585_pack_0_0_es_es_capsulas_de_cafe_colombia_2023_cw23?wid=400&fmt=webp"
+    },
+    {
+      "id": "601058802",
+      "display_name": "Aceite micelar",
+      "active": true,
+      "status": "error",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6010588_pack_2_0_es_es_aceite_micelar_2023_cw29 ID?wid=400&fmt=webp",
+      "error": "HTTPError: HTTP Error 403: Forbidden"
+    },
+    {
+      "id": "601248800",
+      "display_name": "Vestido de tul licencia infantil",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6012488_pack_0_0_es_es_vestido_tul_infantil_2026_cw36?wid=400&fmt=webp"
+    },
+    {
+      "id": "601302403",
+      "display_name": "Turrón de coco y almendra",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6013024_pack_3_1_es_es_turron_coco_almendras_2026_cw30?wid=400&fmt=webp"
+    },
+    {
+      "id": "601372100",
+      "display_name": "Tabla de quesos internacionales",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6013721_pack_0_0_es_es_tabla_quesos_2024_cw40?wid=400&fmt=webp"
+    },
+    {
+      "id": "601406100",
+      "display_name": "Turrón de pistacho",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6014061_pack_0_0_es_es_turron_pistacho_2026_cw38?wid=400&fmt=webp"
+    },
+    {
+      "id": "601406301",
+      "display_name": "Turrón de crema de avellana",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6014063_pack_1_0_es_es_turron_crema_avellana_2026_cw31?wid=400&fmt=webp"
+    },
+    {
+      "id": "601406304",
+      "display_name": "Turrón de chocolate con galleta Speculoos",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6014063_pack_5_1_es_es_turron_speculos_2026_cw30?wid=400&fmt=webp"
+    },
+    {
+      "id": "601474101",
+      "display_name": "Pizza de pollo barbacoa con borde relleno",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6014741_pack_1_0_es_es_pizza_borde_relleno_bbq_pollo_2026_cw41?wid=400&fmt=webp"
+    },
+    {
+      "id": "601474102",
+      "display_name": "Pizza de 4 quesos con borde relleno",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6014741_pack_2_0_es_es_pizza_borde_relleno_queso_2026_cw41?wid=400&fmt=webp"
+    },
+    {
+      "id": "601507302",
+      "display_name": "Barritas de nueces pecanas",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6015073_02?wid=400&fmt=webp"
+    },
+    {
+      "id": "601542900",
+      "display_name": "Torre multifunción con pizarra",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6015429_43-2026_montessori-furniture-assortment-montessori-standing-tablelearning-tower_details-3?wid=400&fmt=webp"
+    },
+    {
+      "id": "601558701",
+      "display_name": "Mochi mango",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6015587_pack_1_0_es_es_mochis_mango_2025_cw16?wid=400&fmt=webp"
+    },
+    {
+      "id": "601558702",
+      "display_name": "Mochi coco",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6015587_pack_2_0_es_es_mochis_coco_2025_cw16?wid=400&fmt=webp"
+    },
+    {
+      "id": "601560400",
+      "display_name": "Barritas de chocolate rellenas de crema",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6015604_pack_0_0_es_es_kinder_chocolate_2025_cw51?wid=400&fmt=webp"
+    },
+    {
+      "id": "601682300",
+      "display_name": "Dentífrico protección profesional",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6016823_pack_0_0_es_es_oral-b_pro_expert_dentifrico_75ml_2025_cw15?wid=400&fmt=webp"
+    },
+    {
+      "id": "601709400",
+      "display_name": "Minisalami Saletti XXL",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6017094_aldi_as724964_2023_landbeck_saletti_10er_kette_klassik_ecirgb_300dpi?wid=400&fmt=webp"
+    },
+    {
+      "id": "601771300",
+      "display_name": "Queso mantequilla en lonchas XXL",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6017713_aldi_2025_milsani?wid=400&fmt=webp"
+    },
+    {
+      "id": "601874600",
+      "display_name": "Cola de langostino pelada",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6018746_pack_0_0_es_es_cola_de_langostino_pelado_2026_cw18?wid=400&fmt=webp"
+    },
+    {
+      "id": "601924303",
+      "display_name": "Caja de bombones de avellana, almendra, caramelo",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6019243_caja_roja_creations_leche_191g_frontal?wid=400&fmt=webp"
+    },
+    {
+      "id": "601924304",
+      "display_name": "Caja de bombones de chocolate negro",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6019243_dark_sublime_145g_frontal?wid=400&fmt=webp"
+    },
+    {
+      "id": "601984500",
+      "display_name": "Peluche para el hombro",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6019845_42-2026_shoulder-plush-assortment_minnie2?wid=400&fmt=webp"
+    },
+    {
+      "id": "601984900",
+      "display_name": "Sudadera licencia infantil",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6019849_pack_0_7_es_es_sudadera_licencia_2026_cw36?wid=400&fmt=webp"
+    },
+    {
+      "id": "602009700",
+      "display_name": "Bolígrafo 3D",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6020097_48-2026_3D PEN INCL. STARTER KIT_AI-1?wid=400&fmt=webp"
+    },
+    {
+      "id": "602010600",
+      "display_name": "Mini juguete musical",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6020106_45-2026_musical-fidget-book_detail2?wid=400&fmt=webp"
+    },
+    {
+      "id": "602041000",
+      "display_name": "Mono licencia junior",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6020410_50-2026_c-onesie-plush-lic_detail1?wid=400&fmt=webp"
+    },
+    {
+      "id": "602169200",
+      "display_name": "Papada ibérica",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6021692_pack_0_0_es_es_papada_iberica_adobada_2026_cw33?wid=400&fmt=webp"
+    },
+    {
+      "id": "602195102",
+      "display_name": "Pasteles de yema",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6021951_pack_2_1_es_es_pastel_yema_2026_cw30?wid=400&fmt=webp"
+    },
+    {
+      "id": "699301",
+      "display_name": "Pizza de masa fina con atún",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6993_pack_1_0_es_es_pizza_de_masa_fina_con_atun_2020_cw41?wid=400&fmt=webp"
+    },
+    {
+      "id": "699302",
+      "display_name": "Pizza de masa fina especial",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6993_pack_2_0_es_es_pizza_especial_2020_cw41?wid=400&fmt=webp"
+    },
+    {
+      "id": "743100",
+      "display_name": "Librería infantil",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/7431_set_0_0_es_es_estanteria_infantil_2026_cw36?wid=400&fmt=webp"
+    },
+    {
+      "id": "747300",
+      "display_name": "Jamoncitos de pollo",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/7473_pack_0_0_es_es_jamoncitos_pollo_blanco_2026_cw7?wid=400&fmt=webp"
+    },
+    {
+      "id": "752300",
+      "display_name": "Bloc de foie-gras de pato con un 30% de trozos",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/7523_pack_3_1_es_es_tronco_foie_2024_cw44?wid=400&fmt=webp"
+    },
+    {
+      "id": "826102",
+      "display_name": "Pizza barbacoa",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/8261_pack_2_0_es_es_pizza_barbacoa_2021_cw16?wid=400&fmt=webp"
+    },
+    {
+      "id": "826103",
+      "display_name": "Pizza mozzarella",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/8261_pack_3_0_es_es_pizza_mozzarella_2021_cw16?wid=400&fmt=webp"
+    },
+    {
+      "id": "861200",
+      "display_name": "Lomo de salmón ahumado",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/8612_pack_0_0_es_es_lomo_de_salmon_ahumado_2023_cw45?wid=400&fmt=webp"
+    },
+    {
+      "id": "927903",
+      "display_name": "Pizza de masa crujiente vegetal",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/9279_pack_3_0_es_es_pizza_vegetal_2021_cw18?wid=400&fmt=webp"
+    },
+    {
+      "id": "928401",
+      "display_name": "Pizza de masa crujiente de queso de cabra",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/9284_pack_1_0_es_es_pizza_queso_de_cabra_2021_cw16?wid=400&fmt=webp"
+    },
+    {
+      "id": "928402",
+      "display_name": "Pizza de masa crujiente carbonara",
+      "active": true,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/9284_pack_2_0_es_es_pizza_carbonara_2021_cw18?wid=400&fmt=webp"
+    },
+    {
+      "id": "983200",
+      "display_name": "Nectarinas",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/261_emplatado_0_1_bandeja_melocoton_nactarina_2025_cw18?wid=400&fmt=webp"
+    },
+    {
+      "id": "983900",
+      "display_name": "Nectarina",
+      "active": false,
+      "status": "opaque",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/261_emplatado_0_1_bandeja_melocoton_nactarina_2025_cw18?wid=400&fmt=webp"
+    }
+  ]
+}

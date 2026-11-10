@@ -36,6 +36,8 @@ export interface UIProduct {
   /** Tipo de oferta ("3x2", "2ª ud. -70%"…) para resaltar ARRIBA del nombre en
    *  rojo (pantalla de Ofertas). Opcional: solo lo aporta OffersScreen. */
   offerTag?: string | null;
+  /** Precio anterior de una rebaja inmediata confirmada por el retailer. */
+  promotionPreviousPrice?: number | null;
   /** Cambio de precio (pantalla Cambios de precios): la fila sustituye la línea
    *  de precio por "anterior tachado · actual en verde/rojo · (%)". Opcional:
    *  solo lo aporta PriceChangesScreen. */
@@ -77,10 +79,15 @@ export function mercadonaToUI(
 }
 
 export function bonpreuToUI(p: BonpreuProduct): UIProduct {
+  const current = p.promoPrice ?? p.unitPrice;
+  const reduced = /rebaj|rebaix/i.test(p.promoName ?? '') && p.promoBasePrice != null
+    && current != null && p.promoBasePrice > current;
   return {
     glutenFreeByTag: p.glutenFreeByTag,
     id: p.id, store: 'esclat', name: p.displayName, imageUrl: p.thumbnail,
-    priceLabel: euro(p.unitPrice), unitPrice: p.unitPrice,
+    priceLabel: euro(reduced ? current : p.unitPrice), unitPrice: reduced ? current : p.unitPrice,
+    offerTag: p.promoName,
+    promotionPreviousPrice: reduced ? p.promoBasePrice : null,
     pricePerUnit: numericPricePerUnit(p.pricePerUnit),
     metaLabel: p.packaging ?? null, pricePerUnitLabel: p.pricePerUnit,
     categoryName: p.categoryName,
@@ -265,7 +272,7 @@ export function hiperdinoToUI(p: HiperdinoProduct): UIProduct {
 // como Consum/Aldi, y €/unidad en columna.
 export function alcampoToUI(p: AlcampoProduct): UIProduct {
   return {
-    id: p.id, store: 'alcampo', name: p.displayName, imageUrl: p.thumbnail,
+    glutenFreeByTag: p.glutenFreeByTag, id: p.id, store: 'alcampo', name: p.displayName, imageUrl: p.thumbnail,
     priceLabel: p.priceFormat ?? euro(p.unitPrice), unitPrice: p.unitPrice,
     pricePerUnit: numericPricePerUnit(p.pricePerUnit),
     metaLabel: p.packaging ?? null, pricePerUnitLabel: p.pricePerUnit, categoryName: p.categoryName,

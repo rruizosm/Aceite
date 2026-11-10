@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/colors';
@@ -30,7 +30,10 @@ export default function CatalogFilterSheet({ visible, onClose, glutenOnly, onGlu
   const [selected, setSelected] = useState(glutenOnly);
   const selectedRef = useRef(glutenOnly);
   const pendingSelection = useRef<boolean | null>(null);
-  const sheetHeight = height * SHEET_HEIGHT_FRACTION;
+  const bottomPadding = Platform.OS === 'android' ? insets.bottom + 16 : insets.bottom;
+  const sheetHeight = Platform.OS === 'android'
+    ? Math.max(height * SHEET_HEIGHT_FRACTION, HEADER_HEIGHT + OPTION_HEIGHT + bottomPadding + 1)
+    : height * SHEET_HEIGHT_FRACTION;
   const [presented, setPresented] = useState(visible);
   const transition = useRef(new Animated.Value(0)).current;
 
@@ -103,14 +106,14 @@ export default function CatalogFilterSheet({ visible, onClose, glutenOnly, onGlu
         </Animated.View>
         <Animated.View
           style={[styles.sheet, {
-            height: sheetHeight, paddingBottom: insets.bottom,
+            height: sheetHeight, paddingBottom: bottomPadding,
             transform: [{ translateY: transition.interpolate({
-              inputRange: [0, 1], outputRange: [sheetHeight, 0],
+              inputRange: [0, 1], outputRange: [sheetHeight, Platform.OS === 'android' ? 0 : 10],
             }) }],
           }]}
           accessibilityViewIsModal
         >
-          {sheetHeight - insets.bottom < HEADER_HEIGHT + OPTION_HEIGHT
+          {sheetHeight - bottomPadding < HEADER_HEIGHT + OPTION_HEIGHT
             ? <ScrollView showsVerticalScrollIndicator={false}>{content}</ScrollView>
             : <View>{content}</View>}
         </Animated.View>
@@ -128,6 +131,8 @@ const themedStyles = () => StyleSheet.create({
   sheet: {
     backgroundColor: colors.paper,
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.55)',
     overflow: 'hidden', paddingHorizontal: 16,
   },
   header: { height: HEADER_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 10 },

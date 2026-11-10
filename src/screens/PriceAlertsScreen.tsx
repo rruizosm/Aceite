@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -34,6 +35,7 @@ import { useTabBarBottomPadding } from '../hooks/useTabBarBottomPadding';
 import ProfileSubscreenHeader from '../components/ProfileSubscreenHeader';
 import PriceAlertEditorModal from '../components/PriceAlertEditorModal';
 import PaywallModal from '../components/PaywallModal';
+import { glassAvailable } from '../components/GlassSurface';
 
 export default function PriceAlertsScreen() {
   const styles = useThemedStyles(themedStyles);
@@ -138,7 +140,7 @@ export default function PriceAlertsScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingTop: headerTop + 66, paddingBottom: bottomPad }]}
+        contentContainerStyle={[styles.content, { paddingTop: glassAvailable ? headerTop + 66 : 18, paddingBottom: bottomPad }]}
       >
         <Text style={styles.intro}>{t('priceAlerts.intro')}</Text>
 
@@ -175,9 +177,10 @@ export default function PriceAlertsScreen() {
                       <Text style={styles.ruleTitle} numberOfLines={2}>{rule.label}</Text>
                       {(rule.kind === 'keyword' || rule.kind === 'new_arrival') && rule.query ? <Text style={styles.queryText}>“{rule.query}”</Text> : null}
                     </View>
-                    {busyId === rule.id ? <ActivityIndicator size="small" color={colors.accent} /> : (
+                    {busyId === rule.id && Platform.OS !== 'android' ? <ActivityIndicator size="small" color={colors.accent} /> : (
                       <Switch
                         value={active}
+                        disabled={busyId === rule.id}
                         onValueChange={(value) => toggle(rule, value)}
                         onTouchEnd={(event) => event.stopPropagation()}
                         trackColor={{ false: colors.border, true: colors.accent }}

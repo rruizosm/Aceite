@@ -40,7 +40,7 @@ const dependencies = {
   },
   'react-native-reanimated': {
     __esModule: true, default: { View: 'Animated.View' },
-    Easing: { inOut: fn => fn, cubic: value => value }, withTiming: value => value,
+    Easing: { inOut: fn => fn, out: fn => fn, cubic: value => value, quad: value => value }, withTiming: value => value, withSequence: (...values) => values.at(-1), cancelAnimation() {},
     runOnJS: (fn) => fn, useAnimatedStyle: (fn) => ({ ...fn(), evaluate: fn }), useSharedValue: (value) => ({ value }),
   },
   '../hooks/useReducedMotion': { useReducedMotion: () => false },
@@ -48,6 +48,7 @@ const dependencies = {
   '../context/LanguageContext': { useTranslation: () => ({ t: (key) => key }) },
   '../context/ThemeContext': { useThemedStyles: (factory) => factory(), useTheme: () => ({ scheme: 'light' }) },
   '../lib/pantryLayout': layout,
+  './PantrySnowCap': 'PantrySnowCap',
   './PantryShelfLabel': 'PantryShelfLabel',
   './PantryNoteButton': 'PantryNoteButton',
   './PantryExpiryAlarm': 'PantryExpiryAlarm',
@@ -876,7 +877,7 @@ test('long-press release keeps a deliberate gap on pantry and fridge shelves', (
 });
 
 
-test('sign names accept only native-measured prefixes that fit with the emoji and editing buttons', () => {
+test('sign names cap editing at 25 characters, fit in read mode and retain their emoji', () => {
   let cursor = 0;
   const state = [];
   const writes = [];
@@ -903,43 +904,108 @@ test('sign names accept only native-measured prefixes that fit with the emoji an
       onChange: (_, next) => { writes.push(next); label = next; } });
   };
   const find = (tree, id) => nodes(tree).find(node => node.props.testID === id);
-  render().props.onLayout({ nativeEvent: { layout: { width: 370 } } });
   const input = () => find(render(), 'pantry-label-name-0');
-  input().props.onChangeText('Aceite de oliva virgen extra');
-  assert.equal(writes.length, 0, 'never persist an overflowing candidate before measuring');
-  assert.equal(input().props.value, 'Aceite de oliva virgen extra',
-    'keep native typing visible while its asynchronous measurement is pending');
-  assert.ok(nodes(render()).some(node => node.type === 'Text'
-    && node.props.children === 'Aceite de oliva virgen extra'),
-  'size the input from the same draft so new characters are not clipped');
-  let probe = find(render(), 'pantry-label-fit-0');
-  const prefixes = probe.props.children.split('\n');
-  assert.equal(prefixes.at(-1), '🫒  Aceite de oliva virgen extra');
-  // 370 * .76 - padding 36 - buttons 68 - safety 2 = 175.2 pt.
-  probe.props.onTextLayout({ nativeEvent: { lines: prefixes.map((_, i) => ({ width: 25 + i * 8 })) } });
-  assert.equal(label.name, 'Aceite de oliva vi');
-  assert.equal(label.emoji, '🫒');
-  input().props.onChangeText('iiiiiiiiiiiiiiiiiiiiiiii');
-  const stale = find(render(), 'pantry-label-fit-0');
-  input().props.onChangeText('WWWWWWWWWWWWWWWWWWWWWWWW');
-  assert.equal(input().props.value, 'WWWWWWWWWWWWWWWWWWWWWWWW');
-  stale.props.onTextLayout({ nativeEvent: { lines: Array.from({ length: 25 }, () => ({ width: 100 })) } });
-  assert.equal(writes.length, 1, 'ignore a measurement superseded by newer typing');
-  assert.equal(input().props.value, 'WWWWWWWWWWWWWWWWWWWWWWWW',
-    'a stale measurement must not rewind the native field');
-  probe = find(render(), 'pantry-label-fit-0');
-  probe.props.onTextLayout({ nativeEvent: { lines: Array.from({ length: 25 }, (_, i) => ({ width: 25 + i * 15 })) } });
-  assert.equal(label.name, 'WWWWWWWWWW', 'wide letters consume more of the available space');
-  assert.equal(input().props.value, label.name, 'show the fitted name once the current measurement completes');
+  const longName = 'Aceite de oliva virgen extra '.repeat(3);
+  input().props.onChangeText(longName);
+  assert.equal(writes.length, 1);
+  assert.equal(label.name, longName.slice(0, 25));
+  assert.equal(input().props.value, label.name);
+  assert.ok(nodes(render()).some(node => node.type === 'Text' &&
+    node.props.children === label.name && node.props.adjustsFontSizeToFit));
   find(render(), 'pantry-label-emoji-0').props.onPress();
   nodes(render()).find(node => node.type === 'GroupIconPickerSheet').props.onSave('🥫');
-  probe = find(render(), 'pantry-label-fit-0');
-  assert.equal(probe.props.children.split('\n')[0], '🥫  ');
-  probe.props.onTextLayout({ nativeEvent: { lines: Array.from({ length: 11 }, (_, i) => ({ width: 35 + i * 15 })) } });
-  assert.equal(label.name, 'WWWWWWWWW');
-  assert.equal(label.emoji, '🥫', 'changing the emoji also validates the remaining space');
-  input().props.onChangeText('iiiiiiiiiiiiiiiiiiiiiiii');
-  probe = find(render(), 'pantry-label-fit-0');
-  probe.props.onTextLayout({ nativeEvent: { lines: Array.from({ length: 25 }, (_, i) => ({ width: 35 + i * 3 })) } });
-  assert.equal(label.name.length, 24, 'narrow letters are allowed to use all available space');
+  assert.deepEqual(label, { name: longName.slice(0, 25), emoji: '🥫' });
+});
+
+test('pending product starts only after a long press, tracks the finger and finalizes once', () => {
+  const PendingProduct = loadComponent('PantryPendingProduct', { './ProductImage': 'ProductImage' }).default;
+  const item = { instanceId: 'queued', product: { id: '123', name: 'Leche', illustrationUrl: 'https://example.com/milk.png' },
+    ...layout.defaultPantryPlacement(0), pendingPlacement: true, awaitingPlacement: true };
+  const calls = [];
+  const tree = nodes(PendingProduct({ item, disabled: false, testID: 'queued',
+    onStart: (...args) => calls.push(['start', ...args]), onMove: (...args) => calls.push(['move', ...args]),
+    onEnd: (...args) => calls.push(['end', ...args]), onSelect: () => calls.push(['select']) }));
+  const pan = tree.find(node => node.type === 'GestureDetector').props.gesture;
+  assert.equal(pan.options.activateAfterLongPress, 350);
+  assert.equal(pan.options.runOnJS, true);
+  pan.handlers.onUpdate({ absoluteX: 10, absoluteY: 20 });
+  assert.equal(calls.length, 0);
+  pan.handlers.onStart({ absoluteX: 10, absoluteY: 20 });
+  pan.handlers.onUpdate({ absoluteX: 50, absoluteY: 70 });
+  pan.handlers.onFinalize({ absoluteX: 50, absoluteY: 70 }, false);
+  pan.handlers.onFinalize({ absoluteX: 50, absoluteY: 70 }, false);
+  assert.deepEqual(calls, [['start', item, 10, 20], ['move', 50, 70, 'queued'], ['end', 50, 70, false, 'queued']]);
+  tree.find(node => node.props.testID === 'queued').props.onAccessibilityTap();
+  assert.deepEqual(calls.at(-1), ['select']);
+  const disabled = nodes(PendingProduct({ item, disabled: true }));
+  assert.equal(disabled.find(node => node.type === 'GestureDetector').props.gesture.options.enabled, false);
+});
+
+test('pending drops use measured canvas coordinates, reject outside drops and ignore stale targets', () => {
+  const Shelf = loadComponent('PantryShelf', { react: { ...dependencies.react, useEffect: fn => { fn(); } } }).default;
+  const pendingDropRef = { current: null };
+  const commits = [];
+  let completed = 0;
+  const item = { instanceId: 'queued', product: { id: '123', name: 'Leche', illustrationUrl: 'https://example.com/milk.png' },
+    ...layout.defaultPantryPlacement(0), pendingPlacement: true, awaitingPlacement: true };
+  const rendered = nodes(Shelf({ items: [], shelfCount: 3, pendingDropRef, selectedId: null,
+    onSelect() {}, onPlace: (...args) => commits.push(args), canAdd: true, scrollGesture: gesture() }));
+  const canvas = rendered.find(node => node.props.testID === 'pantry-canvas');
+  const left = 20, top = 120, width = canvasWidth, height = width / layout.PANTRY_ASPECT_RATIO;
+  canvas.props.ref.current = { measureInWindow: callback => callback(left, top, width, height) };
+  const target = pendingDropRef.current;
+  const x = left + width * .5;
+  const y = top + layout.pantryShelfSurfaceY(1) * height - item.size * width / 2;
+  target(item, x, y, () => completed++);
+  assert.equal(commits.length, 1);
+  assert.equal(commits[0][0], item.instanceId);
+  assert.equal(commits[0][1].shelfIndex, 1);
+  assert.equal(commits[0][1].manualPosition, true);
+  target(item, left - width * 2, y, () => completed++);
+  target(item, x, top - height * 2, () => completed++);
+  assert.equal(commits.length, 1);
+  pendingDropRef.current = null;
+  target(item, x, y, () => completed++);
+  assert.equal(commits.length, 1);
+  assert.equal(completed, 4);
+  assert.equal(item.awaitingPlacement, true, 'only the inventory commit can remove the pending state');
+});
+
+test('pending movement shows fitting spaces, previews neighbours and clears on cancellation', () => {
+  const shared = [];
+  const Shelf = loadComponent('PantryShelf', {
+    react: { ...dependencies.react, useEffect: fn => { fn(); } },
+    'react-native-reanimated': { ...dependencies['react-native-reanimated'], useSharedValue: value => {
+      const handle = { value }; shared.push(handle); return handle;
+    } },
+  }).default;
+  const pendingMoveRef = { current: null };
+  const item = { instanceId: 'queued', product: { id: '123', name: 'Leche', illustrationUrl: 'https://example.com/milk.png' },
+    ...layout.defaultPantryPlacement(0), pendingPlacement: true, awaitingPlacement: true };
+  const neighbour = { ...item, instanceId: 'placed', ...layout.defaultPantryPlacement(1), pendingPlacement: false };
+  let commits = 0;
+  const rendered = nodes(Shelf({ items: [neighbour], shelfCount: 3, pendingMoveRef, selectedId: null,
+    onSelect() {}, onPlace: () => commits++, canAdd: true, scrollGesture: gesture() }));
+  const canvas = rendered.find(node => node.props.testID === 'pantry-canvas');
+  let measured;
+  canvas.props.ref.current = { measureInWindow: callback => { measured = callback; } };
+  const [positions, activeMove, moveSpaces] = shared;
+  pendingMoveRef.current(item);
+  assert.equal(activeMove.value, 'queued');
+  assert.ok(moveSpaces.value.length > 0);
+  const left = 20, top = 120, width = canvasWidth, height = width / layout.PANTRY_ASPECT_RATIO;
+  pendingMoveRef.current(item, left + neighbour.x * width,
+    top + layout.pantryShelfSurfaceY(1) * height - item.size * width / 2);
+  measured(left, top);
+  assert.ok(positions.value.queued, 'preview inserts the held product into the shared row geometry');
+  assert.equal(positions.value.queued.shelfIndex, 1);
+  assert.equal(commits, 0, 'preview never persists stock');
+  pendingMoveRef.current(item, left, top);
+  const staleMeasurement = measured;
+  pendingMoveRef.current(null);
+  staleMeasurement(left, top);
+  assert.equal(activeMove.value, null);
+  assert.deepEqual(moveSpaces.value, []);
+  assert.deepEqual(Object.keys(positions.value), ['placed']);
+  assert.equal(item.awaitingPlacement, true);
 });

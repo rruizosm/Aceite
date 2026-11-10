@@ -29,6 +29,8 @@
 //    (KVArticleNumber), no el código de barras → el comparador casa por nombre.
 //  - Imagen: assets[primary].url es una URL de Scene7 sin extensión; se le añade
 //    ?wid=400&fmt=webp para una miniatura ligera.
+//    illustration_url se verifica/enlaza aparte con sync-aldi-illustrations.mjs;
+//    este upsert no la incluye y conserva los enlaces ya auditados.
 //  - Precios nacionales de península (Aldi avisa aparte de Canarias en el texto).
 //  - GUARDARRAÍL: si el nº de productos únicos cae por debajo de MIN_PRODUCTS
 //    (scrape parcial / soft-block), se ABORTA sin escribir para que markStale no

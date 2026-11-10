@@ -1,3 +1,4 @@
+import type { CatalogStore } from '../constants/stores';
 import type { PantryVisibleBounds } from './pantryVisibleBounds';
 
 /** Stable reference proportions: extra shelves extend below, never rescale art. */
@@ -21,7 +22,7 @@ export const PANTRY_SLOT_COUNT = 5;
 export const PANTRY_MAX_QUANTITY = 999;
 export const PANTRY_MAX_NOTES_LENGTH = 100;
 export const PANTRY_MAX_LOCATION_LENGTH = 60;
-export const PANTRY_MAX_SHELF_NAME_LENGTH = 40;
+export const PANTRY_MAX_SHELF_NAME_LENGTH = 25;
 
 export type PantrySection = 'pantry' | 'fridge';
 
@@ -29,10 +30,14 @@ export interface PantryProduct {
   id: string;
   name: string;
   illustrationUrl: string;
+  /** Original catalogue photo used by the list; shelf artwork stays separate. */
+  originalImageUrl?: string;
   /** Package contents from the catalogue (e.g. 500 g or 1 L), when supplied. */
   metaLabel?: string | null;
   /** Missing in layouts saved before Lidl support: Mercadona. */
-  store?: 'mercadona' | 'lidl' | 'bonarea' | 'carrefour';
+  store?: CatalogStore;
+  /** False when only the original photo exists: retained in lists, excluded from shelves. */
+  shelfEligible?: boolean;
 }
 
 export interface PantryPlacement {
@@ -58,6 +63,8 @@ export interface PantryItem extends PantryPlacement {
   boundsImageUrl?: string;
   /** Saved overflow waits behind the products already placed on each shelf. */
   pendingPlacement?: boolean;
+  /** New stock waits for an explicit user drop, even when shelves have space. */
+  awaitingPlacement?: boolean;
   product: PantryProduct;
   /** Legacy entries represent one unit and have no notes. */
   quantity?: number;
@@ -128,7 +135,7 @@ function normalizePantryShelfLabels(value: unknown, shelfCount: number): Record<
   return Object.fromEntries(Object.entries(value).flatMap(([key, label]) => {
     if (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= shelfCount
       || !label || typeof label !== 'object' || typeof label.name !== 'string') return [];
-    return [[key, { name: label.name.slice(0, PANTRY_MAX_SHELF_NAME_LENGTH),
+    return [[key, { name: label.name.slice(0, 60),
       emoji: typeof label.emoji === 'string' && label.emoji.trim() ? label.emoji.trim().slice(0, 32) : null }]];
   }));
 }
@@ -163,11 +170,11 @@ export function removablePantryShelfIndices(layout: PantryLayout): number[] {
   return Array.from({ length: layout.shelfCount }, (_, index) => index);
 }
 
-/** Remove the shelf and all its stock, including products awaiting placement. */
+/** Remove shelf stock; newly queued products do not belong to any shelf yet. */
 export function removePantryShelf(layout: PantryLayout, index: number): PantryLayout {
   if (!Number.isInteger(index) || !removablePantryShelfIndices(layout).includes(index)) return layout;
   const shelfCount = layout.shelfCount - 1;
-  const items = layout.items.filter(item => pantryShelfIndex(item, layout.shelfCount) !== index).map(item => {
+  const items = layout.items.filter(item => item.awaitingPlacement || (item.product.shelfEligible === false && !item.manualPosition) || pantryShelfIndex(item, layout.shelfCount) !== index).map(item => {
     const previous = pantryShelfIndex(item, layout.shelfCount);
     return previous > index ? { ...item, shelfIndex: previous - 1,
       y: pantryShelfSurfaceY(previous - 1) - item.size * PANTRY_ASPECT_RATIO / 2 } : item;
@@ -600,6 +607,7 @@ export function arrangePantryItems(items: readonly PantryItem[], shelfCount = PA
       placement.x + pantryHorizontalExtents(placement).right + PANTRY_PRODUCT_GAP));
   };
   for (const item of ordered) {
+    if (item.awaitingPlacement || (item.product.shelfEligible === false && !item.manualPosition)) { unplaced.push(item); continue; }
     const shelfIndex = pantryShelfIndex(item, shelfCount);
     const placement = manualShelves.has(shelfIndex)
       ? findPantryPlacement(item, placed, shelfCount)
@@ -654,17 +662,20 @@ export function decodePantryLayout(raw: string | null): PantryLayout {
     const value = item as Partial<PantryItem>;
     if (typeof value.instanceId !== 'string' || !value.instanceId || seen.has(value.instanceId)
       || typeof value.product?.id !== 'string'
-      || (value.product.store === 'lidl' ? !/^\d+(?:_ES)?$/.test(value.product.id)
+      || (value.product.store === 'esclat' ? !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(value.product.id)
+        : value.product.store === 'lidl' ? !/^\d+(?:_ES)?$/.test(value.product.id)
         : value.product.store === 'bonarea' ? !/^\d+\*[A-Za-z0-9]+$/.test(value.product.id)
-          : value.product.store === 'carrefour' ? !/^(?:\d+|f?prod\d+|VC\d+A(?:ECOMM)?-\d+)$/.test(value.product.id)
-          : !/^\d+$/.test(value.product.id))
-      || (value.product.store !== undefined && value.product.store !== 'mercadona' && value.product.store !== 'lidl' && value.product.store !== 'bonarea' && value.product.store !== 'carrefour')
+        : value.product.store === 'carrefour' ? !/^(?:\d+|f?prod\d+|VC\d+A(?:ECOMM)?-\d+)$/.test(value.product.id)
+        : value.product.store === undefined || value.product.store === 'mercadona' || value.product.store === 'ametller'
+          ? !/^\d+$/.test(value.product.id) : !/^[A-Za-z0-9_-]+$/.test(value.product.id))
+      || (value.product.store !== undefined && !['mercadona', 'esclat', 'lidl', 'bonarea', 'carrefour', 'ametller', 'consum', 'dia', 'sorli', 'eroski', 'caprabo', 'condis', 'aldi', 'bm', 'eljamon', 'hiperdino', 'alcampo', 'plusfresc', 'gadis', 'froiz', 'ahorramas'].includes(value.product.store))
       || typeof value.product.name !== 'string' || !value.product.name.trim()
       || !isPantryImageUrl(value.product.illustrationUrl)
       || ![value.x, value.y, value.size].every((n) => typeof n === 'number' && Number.isFinite(n))) return [];
     seen.add(value.instanceId);
     return [{ instanceId: value.instanceId, product: value.product,
       ...(value.pendingPlacement === true ? { pendingPlacement: true } : {}),
+      ...(value.awaitingPlacement === true ? { awaitingPlacement: true } : {}),
       ...(value.quantity !== undefined ? { quantity: pantryQuantity(value.quantity) } : {}),
       ...(typeof value.notes === 'string' ? { notes: value.notes.slice(0, PANTRY_MAX_NOTES_LENGTH) } : {}),
       ...(typeof value.kitchenLocation === 'string' ? { kitchenLocation: value.kitchenLocation.slice(0, PANTRY_MAX_LOCATION_LENGTH) } : {}),

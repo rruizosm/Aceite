@@ -1,16 +1,16 @@
-import Reanimated from 'react-native-reanimated';
+import Reanimated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useTabBarScrollOffsetStyle } from '../hooks/useTabBarScroll';
-import { PagerNativeFlatList as FlatList } from './bottom-tabs-pager/PagerNativeScroll';
+import { PagerNativeFlatList as FlatList, PagerNativeRecyclingList } from './bottom-tabs-pager/PagerNativeScroll';
 import { prepareProductImages } from '../lib/prefetchProductImages';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { prefetchProductDetails } from '../lib/prefetchProductDetails';
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PagerGestureContext } from './bottom-tabs-pager/PagerGestureContext';
 import {
-  View, Text, TouchableOpacity, Pressable, StyleSheet, ActivityIndicator, Alert, Image, useWindowDimensions,
+  View, Text, TouchableOpacity, Pressable, StyleSheet, ActivityIndicator, Alert, Image, Platform, useWindowDimensions, type StyleProp, type ViewStyle,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import type { SwipeableMethods, SwipeableProps } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import type { LegacyPanGesture, PanGesture } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
@@ -36,22 +36,79 @@ import StoreProductModal, { type ProductRef } from './StoreProductModal';
 import ActiveCartIcon from './ActiveCartIcon';
 import GlassSurface from './GlassSurface';
 
-// Each row keeps its own imperative handle. The legacy pager gesture has a
-// native handlerTag, which RNGH 3 uses to resolve requireToFail relationships.
-function FavoriteSwipeable({ pagerGesture, onFavorite, children, ...props }: Omit<SwipeableProps, 'onSwipeableOpen' | 'requireToFail'> & {
-  pagerGesture: LegacyPanGesture | null;
-  onFavorite: () => void;
+const FAVORITE_ACTION_WIDTH = 74;
+const FAVORITE_THRESHOLD = 48;
+const FAVORITE_VELOCITY_PROJECTION = 0.05;
+const swipeStyles = StyleSheet.create({ clip: { overflow: 'hidden' } });
+
+function FavoriteSwipeable({ item, onFavorite, style, action, children }: {
+  item: UIProduct;
+  onFavorite: (item: UIProduct) => void;
+  style?: StyleProp<ViewStyle>;
+  action: ReactNode;
+  children: ReactNode;
 }) {
-  const ref = useRef<SwipeableMethods>(null);
-  return <Swipeable {...props} ref={ref}
-    requireToFail={pagerGesture ? pagerGesture as unknown as PanGesture : undefined}
-    onSwipeableOpen={direction => {
-      if (direction === 'left') { onFavorite(); ref.current?.close(); }
-    }}>{children}</Swipeable>;
+  const pagerGesture = useContext(PagerGestureContext);
+  const productKey = quantityKey(item);
+  const currentProductKey = useRef<string | null>(productKey);
+  const translation = useSharedValue(0);
+  const dragProductKey = useSharedValue<string | null>(null);
+  // FlashList puede reutilizar la fila mientras el gesto o su callback siguen pendientes.
+  useLayoutEffect(() => {
+    currentProductKey.current = productKey;
+    dragProductKey.set(null);
+    translation.set(0);
+    return () => { currentProductKey.current = null; };
+  }, [dragProductKey, productKey, translation]);
+  const commit = useCallback(() => {
+    if (currentProductKey.current === productKey) onFavorite(item);
+  }, [item, onFavorite, productKey]);
+  const gesture = useMemo(() => {
+    // La fila reclama el gesto hacia la derecha. Hacia la izquierda cede al
+    // paginador, y en vertical al scroll de la lista.
+    const pan = Gesture.Pan().activeOffsetX(10).failOffsetX(-10).failOffsetY([-12, 12]).maxPointers(1)
+      .onStart(() => {
+        cancelAnimation(translation);
+        dragProductKey.set(productKey);
+      })
+      .onUpdate(event => {
+        if (dragProductKey.get() === productKey) {
+          translation.set(Math.min(FAVORITE_ACTION_WIDTH, Math.max(0, event.translationX)));
+        }
+      })
+      .onFinalize((event, success) => {
+        if (dragProductKey.get() !== productKey) return;
+        dragProductKey.set(null);
+        translation.set(withTiming(0, { duration: 180 }));
+        const projectedDistance = event.translationX + event.velocityX * FAVORITE_VELOCITY_PROJECTION;
+        if (success && event.translationX > 0 && projectedDistance > FAVORITE_THRESHOLD) {
+          scheduleOnRN(commit);
+        }
+      });
+    if (pagerGesture) pan.blocksExternalGesture(pagerGesture);
+    return pan;
+  }, [commit, dragProductKey, pagerGesture, productKey, translation]);
+  const rowMotion = useAnimatedStyle(() => ({ transform: [{ translateX: translation.get() }] }));
+  return <GestureDetector gesture={gesture}>
+    <View style={[style, swipeStyles.clip]} collapsable={false}>
+      {action}
+      <Reanimated.View style={rowMotion}>{children}</Reanimated.View>
+    </View>
+  </GestureDetector>;
 }
 
 const GRID_GAP = 8;
+const DETAIL_VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 const INITIAL_IMAGE_PREPARE_TIMEOUT_MS = 1200;
+const RECYCLING_SCROLL_POSITION = { disabled: true };
+const quantityKey = (product: UIProduct) => `${product.store}:${product.id}`;
+// Las etiquetas de oferta y los cambios de precio alteran la composición de
+// la fila. Reutilizar celdas de la misma clase evita cambiar esa estructura.
+const productCellType = (product: UIProduct) => `${product.offerTag ? 'offer' : 'product'}:${product.priceChange ? 'change' : 'price'}`;
+
+function ProductSeparator() {
+  return <View style={{ height: 8 }} />;
+}
 
 // Misma normalización que la búsqueda del catálogo (NFD + quitar diacríticos +
 // minúsculas) para que el filtro local sea insensible a acentos y mayúsculas.
@@ -75,6 +132,7 @@ const compareCategoryProducts = (sort: Exclude<CategoryProductSort, 'relevance'>
 /** Selección para otro formulario; no modifica la cesta ni los favoritos. */
 export interface ProductSelection {
   onSelect: (product: UIProduct) => void;
+  canSelect?: (product: UIProduct) => boolean;
   selectedKeys: ReadonlySet<string>;
   allowDeselect?: boolean;
   accessibilityLabel: (product: UIProduct) => string;
@@ -83,7 +141,11 @@ export interface ProductSelection {
   actionAppearance?: 'glass';
 }
 
+export const ProductSelectionContext = createContext<ProductSelection | undefined>(undefined);
+
 interface Props {
+  /** Una lista conservada bajo otra pestaña no pagina ni controla la navegación. */
+  active?: boolean;
   /** Productos ya normalizados (de cualquier súper, mezclables). */
   products: UIProduct[];
   loading?: boolean;
@@ -143,21 +205,185 @@ interface Props {
   compactSelection?: boolean;
 }
 
+interface ProductCellProps {
+  item: UIProduct;
+  grid: boolean;
+  cardWidth: number;
+  qty: number;
+  active: boolean;
+  fav: boolean;
+  emoji?: string;
+  roundedCards: boolean;
+  compactSelection: boolean;
+  badgeLabel?: string;
+  showStoreLogo: boolean;
+  selection?: ProductSelection;
+  onOpen: (item: UIProduct) => void;
+  onIncrement: (item: UIProduct) => void;
+  onDecrement: (item: UIProduct) => void;
+  onFavorite: (item: UIProduct) => void;
+}
+
+// La paginación y los cambios de cantidad no reconstruyen las imágenes,
+// gestos y superficies de las celdas cuyos datos siguen iguales.
+const StoreProductCell = memo(function StoreProductCell({
+  item, grid, cardWidth, qty, active, fav, emoji, roundedCards, compactSelection,
+  badgeLabel, showStoreLogo, selection, onOpen, onIncrement, onDecrement, onFavorite,
+}: ProductCellProps) {
+  const styles = useThemedStyles(themedStyles);
+  const priceChange = item.promotionPreviousPrice != null ? {
+    prevLabel: `${item.promotionPreviousPrice.toFixed(2).replace('.', ',')} €`,
+    direction: 'down' as const, pctLabel: '',
+  } : item.priceChange;
+  if (grid) return (
+    <ProductGridCard
+      width={cardWidth}
+      uri={item.imageUrl}
+      name={item.name}
+      price={item.priceLabel}
+      metaLabel={compactSelection ? item.metaLabel : undefined}
+      priceChange={priceChange ? {
+        prevLabel: priceChange.prevLabel,
+        direction: priceChange.direction,
+      } : null}
+      emoji={emoji}
+      rounded={roundedCards}
+      badgeLabel={badgeLabel}
+      offerTag={item.offerTag}
+      storeLogo={showStoreLogo ? CATALOG_STORES.find((store) => store.key === item.store)?.icon : null}
+      onPress={() => selection ? selection.onSelect(item) : onOpen(item)}
+      selectionState={selection ? active ? 'selected' : 'available' : undefined}
+      selectionActionAppearance={selection?.actionAppearance}
+      selectionAllowDeselect={selection?.allowDeselect}
+      accessibilityLabel={selection?.accessibilityLabel(item)}
+    />
+  );
+  const stepper = (pressed: boolean) => selection?.actionAppearance === 'glass' ? (
+    <ProductSelectionIndicator pressed={pressed} selected={active} />
+  ) : selection ? (
+    <View style={styles.selectionButton}>
+      <Ionicons name={active ? 'checkmark' : 'add'} size={22} color={colors.accent} />
+    </View>
+  ) : (
+    <QuantityStepper
+      vertical
+      value={qty}
+      onIncrement={() => onIncrement(item)}
+      onDecrement={() => onDecrement(item)}
+    />
+  );
+  const rowStyle = [styles.row, compactSelection && styles.rowCompact, roundedCards && styles.rowRounded, active && styles.rowActive];
+  const row = (pressed = false) => {
+    const content = <>
+        {!selection && fav && <View style={styles.favBar} />}
+        {showStoreLogo && (
+          <View style={styles.storeLogoBadge} pointerEvents="none">
+            <Image
+              source={CATALOG_STORES.find((store) => store.key === item.store)?.icon ?? undefined}
+              style={styles.storeLogo}
+              resizeMode="contain"
+            />
+          </View>
+        )}
+        <TouchableOpacity disabled={!!selection} activeOpacity={0.7} onPress={() => onOpen(item)}>
+          {item.imageUrl ? (
+            <ProductImage thumbnail uri={item.imageUrl} style={[styles.thumb, compactSelection && styles.thumbCompact]} />
+          ) : (
+            <View style={[styles.thumb, compactSelection && styles.thumbCompact, styles.thumbPlaceholder]}>
+              {emoji ? <Text style={{ fontSize: 22 }}>{emoji}</Text> : <Ionicons name="image-outline" size={22} color={colors.inkFaint} />}
+            </View>
+          )}
+        </TouchableOpacity>
+        <View style={styles.info}>
+          {badgeLabel ? (
+            <View style={styles.newTag}>
+              <Text style={styles.newTagText}>{badgeLabel}</Text>
+            </View>
+          ) : null}
+          {/* Tipo de oferta resaltado en rojo, ARRIBA del nombre (Ofertas). */}
+          {item.offerTag ? (
+            <View style={styles.offerTag}>
+              <Ionicons name="pricetag" size={10} color={colors.white} />
+              <Text style={styles.offerTagText} numberOfLines={1}>{item.offerTag}</Text>
+            </View>
+          ) : null}
+          <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
+          {/* Precio destacado y, debajo, una línea gris "tamaño · €/unidad". La
+              2ª línea dispone de todo el ancho, así que nada se trunca (a
+              diferencia de tres columnas peleando por el hueco bajo el nombre).
+              Con priceChange (Cambios de precios) la línea de precio pasa a
+              "anterior tachado · actual en verde/rojo · (%)". */}
+          {!compactSelection && priceChange ? (
+            <View style={styles.changeRow}>
+              <Text style={styles.changePrev}>{priceChange.prevLabel}</Text>
+              <Text style={[styles.changePrice, { color: priceChange.direction === 'down' ? colors.ok : colors.red }]}>
+                {item.priceLabel}
+              </Text>
+              {priceChange.pctLabel ? <Text style={[styles.changePct, { color: priceChange.direction === 'down' ? colors.ok : colors.red }]}>
+                ({priceChange.pctLabel})
+              </Text> : null}
+            </View>
+          ) : !compactSelection && item.priceLabel ? <Text style={styles.price}>{item.priceLabel}</Text> : null}
+          {(item.metaLabel || (!compactSelection && item.pricePerUnitLabel)) ? (
+            <Text style={styles.sub} numberOfLines={1}>
+              {[item.metaLabel, !compactSelection && item.pricePerUnitLabel].filter(Boolean).join('  ·  ')}
+            </Text>
+          ) : null}
+        </View>
+        {stepper(pressed)}
+      </>;
+    // El contenido es opaco: un efecto de cristal por fila añade composición
+    // nativa durante todo el scroll, incluso cuando React no vuelve a renderizar.
+    return <View style={rowStyle}>{content}</View>;
+  };
+  if (selection?.actionAppearance === 'glass') {
+    return <Pressable onPress={() => selection.onSelect(item)} disabled={active && !selection.allowDeselect}
+      accessibilityRole="button" accessibilityLabel={selection.accessibilityLabel(item)}
+      accessibilityState={{ selected: active, disabled: active && !selection.allowDeselect }}>
+      {({ pressed }) => row(pressed)}
+    </Pressable>;
+  }
+  if (selection) {
+    return (
+      <TouchableOpacity
+        onPress={() => selection.onSelect(item)}
+        disabled={active && !selection.allowDeselect}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel={selection.accessibilityLabel(item)}
+        accessibilityState={{ selected: active, disabled: active && !selection.allowDeselect }}
+      >
+        {row()}
+      </TouchableOpacity>
+    );
+  }
+  return (
+    <FavoriteSwipeable item={item} style={roundedCards ? styles.swipeRounded : undefined} onFavorite={onFavorite}
+      action={<View style={styles.swipeAction} pointerEvents="none" accessible={false}>
+        <Ionicons name="star" size={22} color={colors.white} />
+      </View>}>
+      {row()}
+    </FavoriteSwipeable>
+  );
+});
+
 /** Lista de productos reutilizable (subcategorías y búsqueda): imagen, stepper +
  *  barra "Añadir", swipe→favorito (consciente del súper) y toggle lista/cuadrícula.
  *  El detalle se delega en StoreProductModal, que abre el modal correcto por súper. */
 export default function StoreProductList({
-  products, loading = false, error = false,
+  products, loading = false, error = false, active = true,
   emptyText, errorText,
   emoji, searchable = false, glutenFreeProductIds, searchQuery,
   hideToolbar = false, viewMode: viewModeProp, onViewModeChange,
   pageSize, onEndReached, loadingMore = false, waitForInitialImages = true, keepOrder = false,
   topInset = 0, roundedCards = false, badgeLabel, onScrollBeginDrag,
-  showStoreLogo = false, selection, compactSelection = false,
+  showStoreLogo = false, selection: selectionProp, compactSelection = false,
 }: Props) {
-  const pagerGesture = useContext(PagerGestureContext);
+  const inheritedSelection = useContext(ProductSelectionContext);
+  const selection = selectionProp ?? inheritedSelection;
+  const canSelect = selection?.canSelect;
   const styles = useThemedStyles(themedStyles);
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   // Se recalcula en rotación, Split View y ventanas Android redimensionables.
   // En pantallas amplias aumenta columnas para evitar tarjetas desproporcionadas.
   const gridColumns = windowWidth >= 840 ? 5 : windowWidth >= 600 ? 4 : 3;
@@ -169,15 +395,16 @@ export default function StoreProductList({
   const tabBarOffset = useTabBarBottomPadding(0);
   const tabBarOffsetStyle = useTabBarScrollOffsetStyle();
   const bottomPad = selection ? selection.bottomInset + 24 : 110 + tabBarOffset;
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const { glutenOnly, setGlutenOnly } = useCatalogStore();
-  const { isPremium, loading: profileLoading } = useProfile();
+  const { isPremium, profile, loading: profileLoading } = useProfile();
   const unitPriceSortLocked = !profileLoading && limitsApply(isPremium);
   const emptyLabel = emptyText ?? t('product.emptyDefault');
   const errorLabel = errorText ?? t('product.errorDefault');
   const { activeCart, addToActiveCart } = useCart();
   const toast = useToast();
-  const { products: favList, isProductFavorite, toggleProductFavorite } = useFavorites();
+  const { products: favList, toggleProductFavorite } = useFavorites();
+  const favoriteKeys = useMemo(() => new Set(favList.map(p => `${p.store}:${p.refId}`)), [favList]);
   // clearOnUnmount: al desmontarse la lista (p. ej. el catálogo cambia a su
   // spinner de carga y NO monta StoreProductList) se quita el ancla, para que el
   // spotlight/chevron no queden en la posición del producto de la lista anterior.
@@ -216,9 +443,10 @@ export default function StoreProductList({
     // Filtro local SOLO del buscador interno (subcategorías/favoritos); el catálogo
     // ya filtra en el servidor, así que ahí `query` está vacío y no recorta nada.
     const words = stripAccents(query).trim().split(/\s+/).filter((w) => w.length >= 2);
+    const selectable = canSelect ? products.filter(canSelect) : products;
     const matchingNames = words.length === 0
-      ? products
-      : products.filter((p) => {
+      ? selectable
+      : selectable.filter((p) => {
           const name = stripAccents(p.name);
           return words.every((w) => name.includes(w));
         });
@@ -239,7 +467,7 @@ export default function StoreProductList({
     return rankQuery.length >= 2
       ? sortByRelevance(filtered, (p) => p.name, rankQuery)
       : sortByName(filtered, (p) => p.name);
-  }, [products, query, searchQuery, keepOrder, searchable, categorySort, glutenOnly, matchingGlutenFreeProductIds]);
+  }, [products, canSelect, query, searchQuery, keepOrder, searchable, categorySort, glutenOnly, matchingGlutenFreeProductIds]);
 
   // La precarga anterior arrancaba después del primer render de FlatList: durante
   // ese frame se veían los placeholders y, acto seguido, las fotos. Esperamos al
@@ -284,9 +512,24 @@ export default function StoreProductList({
   useEffect(() => {
     if (pageSize != null) setVisibleCount(pageSize);
   }, [pageSize, query, searchQuery, products, glutenOnly]);
-  const visible = pageSize != null ? shown.slice(0, visibleCount) : shown;
+  const visible = useMemo(() => pageSize != null ? shown.slice(0, visibleCount) : shown, [pageSize, shown, visibleCount]);
+  const [viewableProducts, setViewableProducts] = useState<UIProduct[]>([]);
+  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: UIProduct }[] }) => {
+    setViewableProducts(viewableItems.map(({ item }) => item));
+  }, []);
+  const region = profile?.region ?? null;
+  const postalCode = profile?.postalCode ?? null;
+  const lidlStoreId = profile?.lidlStoreId ?? null;
+  useEffect(() => {
+    if (!active || selection || detail || loading || error || profileLoading) return;
+    // Before the list mounts, its first rows can warm up alongside their thumbnails.
+    const current = awaitingInitialImages ? visible : viewableProducts.filter((item) => visible.includes(item));
+    if (current.length) return prefetchProductDetails(current, region, postalCode, lidlStoreId, lang);
+  }, [active, selection, detail, loading, error, profileLoading, awaitingInitialImages,
+    viewableProducts, visible, region, postalCode, lidlStoreId, lang]);
 
   const handleEndReached = () => {
+    if (!active || loading || loadingMore) return;
     if (pageSize != null && visibleCount < shown.length) {
       setVisibleCount((c) => c + pageSize); // revela más de lo ya cargado
     } else {
@@ -298,15 +541,17 @@ export default function StoreProductList({
     ? <ActivityIndicator size="small" color={colors.accent} style={{ marginVertical: 16 }} />
     : null;
 
-  const quantityKey = (product: UIProduct) => `${product.store}:${product.id}`;
-  const increment = (product: UIProduct) => {
+  const increment = useCallback((product: UIProduct) => {
     const key = quantityKey(product);
     setQuantities((p) => ({ ...p, [key]: (p[key] ?? 0) + 1 }));
-  };
-  const decrement = (product: UIProduct) => {
+  }, []);
+  const decrement = useCallback((product: UIProduct) => {
     const key = quantityKey(product);
     setQuantities((p) => ({ ...p, [key]: Math.max(0, (p[key] ?? 0) - 1) }));
-  };
+  }, []);
+  const openDetail = useCallback((item: UIProduct) => {
+    setDetail({ store: item.store, id: item.id, preview: item });
+  }, []);
   // Suma solo sobre los productos visibles: en la búsqueda el componente persiste
   // entre consultas, así que ignoramos cantidades stale de resultados anteriores.
   const cartCount = products.reduce((n, p) => n + (quantities[quantityKey(p)] ?? 0), 0);
@@ -347,7 +592,7 @@ export default function StoreProductList({
     }
   };
 
-  const handleSwipeFav = async (p: UIProduct) => {
+  const handleSwipeFav = useCallback(async (p: UIProduct) => {
     try {
       const added = await toggleProductFavorite({
         store: p.store,
@@ -362,157 +607,18 @@ export default function StoreProductList({
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show(t('product.favError'), 'error');
     }
-  };
+  }, [toggleProductFavorite, toast, t]);
 
-  const renderFavAction = () => (
-    <View style={styles.swipeAction}>
-      <Ionicons name="star" size={22} color={colors.white} />
-    </View>
-  );
-
-  const renderGridItem = ({ item }: { item: UIProduct }) => (
-    <ProductGridCard
-      width={cardWidth}
-      uri={item.imageUrl}
-      name={item.name}
-      price={item.priceLabel}
-      metaLabel={compactSelection ? item.metaLabel : undefined}
-      priceChange={item.priceChange ? {
-        prevLabel: item.priceChange.prevLabel,
-        direction: item.priceChange.direction,
-      } : null}
-      emoji={emoji}
-      rounded={roundedCards}
-      badgeLabel={badgeLabel}
-      offerTag={item.offerTag}
-      storeLogo={showStoreLogo ? CATALOG_STORES.find((store) => store.key === item.store)?.icon : null}
-      onPress={() => selection ? selection.onSelect(item) : setDetail({ store: item.store, id: item.id, preview: item })}
-      selectionState={selection ? selection.selectedKeys.has(quantityKey(item)) ? 'selected' : 'available' : undefined}
-      selectionActionAppearance={selection?.actionAppearance}
-      selectionAllowDeselect={selection?.allowDeselect}
-      accessibilityLabel={selection?.accessibilityLabel(item)}
-    />
-  );
-
-  const renderItem = ({ item, index }: { item: UIProduct; index: number }) => {
+  const renderProduct = useCallback(({ item }: { item: UIProduct }) => {
     const qty = quantities[quantityKey(item)] ?? 0;
-    const active = selection ? selection.selectedKeys.has(quantityKey(item)) : qty > 0;
-    const fav = isProductFavorite(item.store, item.id);
-    const stepper = (pressed: boolean) => selection?.actionAppearance === 'glass' ? (
-      <ProductSelectionIndicator pressed={pressed} selected={active} />
-    ) : selection ? (
-      <View style={styles.selectionButton}>
-        <Ionicons name={active ? 'checkmark' : 'add'} size={22} color={colors.accent} />
-      </View>
-    ) : (
-      <QuantityStepper
-        vertical
-        value={qty}
-        onIncrement={() => increment(item)}
-        onDecrement={() => decrement(item)}
-      />
-    );
-    const rowStyle = [styles.row, compactSelection && styles.rowCompact, roundedCards && styles.rowRounded, active && styles.rowActive];
-    const row = (pressed = false) => {
-      const content = <>
-          {!selection && fav && <View style={styles.favBar} />}
-          {showStoreLogo && (
-            <View style={styles.storeLogoBadge} pointerEvents="none">
-              <Image
-                source={CATALOG_STORES.find((store) => store.key === item.store)?.icon ?? undefined}
-                style={styles.storeLogo}
-                resizeMode="contain"
-              />
-            </View>
-          )}
-          <TouchableOpacity disabled={!!selection} activeOpacity={0.7} onPress={() => setDetail({ store: item.store, id: item.id, preview: item })}>
-            {item.imageUrl ? (
-              <ProductImage uri={item.imageUrl} style={[styles.thumb, compactSelection && styles.thumbCompact]} />
-            ) : (
-              <View style={[styles.thumb, compactSelection && styles.thumbCompact, styles.thumbPlaceholder]}>
-                {emoji ? <Text style={{ fontSize: 22 }}>{emoji}</Text> : <Ionicons name="image-outline" size={22} color={colors.inkFaint} />}
-              </View>
-            )}
-          </TouchableOpacity>
-          <View style={styles.info}>
-            {badgeLabel ? (
-              <View style={styles.newTag}>
-                <Text style={styles.newTagText}>{badgeLabel}</Text>
-              </View>
-            ) : null}
-            {/* Tipo de oferta resaltado en rojo, ARRIBA del nombre (Ofertas). */}
-            {item.offerTag ? (
-              <View style={styles.offerTag}>
-                <Ionicons name="pricetag" size={10} color={colors.white} />
-                <Text style={styles.offerTagText} numberOfLines={1}>{item.offerTag}</Text>
-              </View>
-            ) : null}
-            <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
-            {/* Precio destacado y, debajo, una línea gris "tamaño · €/unidad". La
-                2ª línea dispone de todo el ancho, así que nada se trunca (a
-                diferencia de tres columnas peleando por el hueco bajo el nombre).
-                Con priceChange (Cambios de precios) la línea de precio pasa a
-                "anterior tachado · actual en verde/rojo · (%)". */}
-            {!compactSelection && item.priceChange ? (
-              <View style={styles.changeRow}>
-                <Text style={styles.changePrev}>{item.priceChange.prevLabel}</Text>
-                <Text style={[styles.changePrice, { color: item.priceChange.direction === 'down' ? colors.ok : colors.red }]}>
-                  {item.priceLabel}
-                </Text>
-                <Text style={[styles.changePct, { color: item.priceChange.direction === 'down' ? colors.ok : colors.red }]}>
-                  ({item.priceChange.pctLabel})
-                </Text>
-              </View>
-            ) : !compactSelection && item.priceLabel ? <Text style={styles.price}>{item.priceLabel}</Text> : null}
-            {(item.metaLabel || (!compactSelection && item.pricePerUnitLabel)) ? (
-              <Text style={styles.sub} numberOfLines={1}>
-                {[item.metaLabel, !compactSelection && item.pricePerUnitLabel].filter(Boolean).join('  ·  ')}
-              </Text>
-            ) : null}
-          </View>
-          {stepper(pressed)}
-        </>;
-      // Keep the card opaque so the glass add control is never nested in glass.
-      return selection?.actionAppearance === 'glass'
-        ? <View style={rowStyle}>{content}</View>
-        : <GlassSurface style={rowStyle} tintColor={active ? colors.accentLight : undefined}
-            fallbackColor={active ? colors.accentLight : colors.white}>{content}</GlassSurface>;
-    };
-    if (selection?.actionAppearance === 'glass') {
-      return <Pressable onPress={() => selection.onSelect(item)} disabled={active && !selection.allowDeselect}
-        accessibilityRole="button" accessibilityLabel={selection.accessibilityLabel(item)}
-        accessibilityState={{ selected: active, disabled: active && !selection.allowDeselect }}>
-        {({ pressed }) => row(pressed)}
-      </Pressable>;
-    }
-    if (selection) {
-      return (
-        <TouchableOpacity
-          onPress={() => selection.onSelect(item)}
-          disabled={active && !selection.allowDeselect}
-          activeOpacity={0.75}
-          accessibilityRole="button"
-          accessibilityLabel={selection.accessibilityLabel(item)}
-          accessibilityState={{ selected: active, disabled: active && !selection.allowDeselect }}
-        >
-          {row()}
-        </TouchableOpacity>
-      );
-    }
-    return (
-      <FavoriteSwipeable
-        pagerGesture={pagerGesture}
-        containerStyle={roundedCards ? styles.swipeRounded : undefined}
-        friction={1}
-        leftThreshold={48}
-        overshootFriction={8}
-        renderLeftActions={renderFavAction}
-        onFavorite={() => handleSwipeFav(item)}
-      >
-        {row()}
-      </FavoriteSwipeable>
-    );
-  };
+    return <StoreProductCell item={item} grid={viewMode === 'grid'} cardWidth={cardWidth}
+      qty={qty} active={selection ? selection.selectedKeys.has(quantityKey(item)) : qty > 0}
+      fav={favoriteKeys.has(quantityKey(item))} emoji={emoji} roundedCards={roundedCards}
+      compactSelection={compactSelection} badgeLabel={badgeLabel} showStoreLogo={showStoreLogo}
+      selection={selection} onOpen={openDetail} onIncrement={increment} onDecrement={decrement}
+      onFavorite={handleSwipeFav} />;
+  }, [quantities, selection, viewMode, cardWidth, favoriteKeys, emoji, roundedCards,
+    compactSelection, badgeLabel, showStoreLogo, openDetail, increment, decrement, handleSwipeFav]);
 
   const emptyNode = (
     <View style={styles.center}>
@@ -545,12 +651,12 @@ export default function StoreProductList({
       ) : error ? (
         <View style={[styles.center, topInset > 0 && { marginTop: topInset }]}><Text style={styles.emptyText}>{errorLabel}</Text></View>
       ) : viewMode === 'grid' ? (
-        <FlatList tabBarScroll={!selection}
+        <FlatList tabBarScroll={active && !selection} scrollEnabled={active}
           key={`grid-${gridColumns}`}
           data={visible}
           keyExtractor={(item) => `${item.store}:${item.id}`}
           numColumns={gridColumns}
-          renderItem={renderGridItem}
+          renderItem={renderProduct}
           extraData={favList}
           columnWrapperStyle={styles.gridRow}
           contentContainerStyle={[styles.gridContent, { paddingBottom: bottomPad, paddingTop: 4 + topInset }]}
@@ -558,40 +664,48 @@ export default function StoreProductList({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           // El cambio de numColumns obliga a FlatList a reconstruir la lista.
-          // Mantener una ventana pequeña y repartir el trabajo evita bloquear
-          // el hilo JS mientras la píldora del selector termina su animación.
-          removeClippedSubviews
+          // Repartir el trabajo en lotes pequeños; siete pantallas mantienen
+          // margen para flings rápidos sin montar el catálogo entero.
+          // iOS conserva las vistas de la ventana virtualizada para evitar
+          // huecos/reinserciones durante la inercia de vuelta hacia arriba.
+          removeClippedSubviews={Platform.OS === 'android'}
           initialNumToRender={gridColumns * 3}
           maxToRenderPerBatch={gridColumns * 2}
-          updateCellsBatchingPeriod={40}
-          windowSize={5}
-          onScrollBeginDrag={onScrollBeginDrag}
+          updateCellsBatchingPeriod={24}
+          windowSize={7}
+          onScrollBeginDrag={active ? onScrollBeginDrag : undefined}
+          viewabilityConfig={DETAIL_VIEWABILITY}
+          onViewableItemsChanged={onViewableItemsChanged}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.4}
           ListFooterComponent={listFooter ?? undefined}
           ListEmptyComponent={emptyNode}
         />
       ) : (
-        <FlatList tabBarScroll={!selection}
+        <PagerNativeRecyclingList tabBarScroll={active && !selection} scrollEnabled={active}
           key="list"
           data={visible}
           keyExtractor={(item) => `${item.store}:${item.id}`}
-          renderItem={renderItem}
+          getItemType={productCellType}
+          renderItem={renderProduct}
           extraData={favList}
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad, paddingTop: 4 + topInset }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          removeClippedSubviews
-          initialNumToRender={8}
-          maxToRenderPerBatch={6}
-          updateCellsBatchingPeriod={40}
-          windowSize={5}
-          onScrollBeginDrag={onScrollBeginDrag}
+          // El catálogo solo añade páginas por abajo. No corregir el offset
+          // por cambios de altura durante la inercia o al cambiar filtros.
+          maintainVisibleContentPosition={RECYCLING_SCROLL_POSITION}
+          // Preparar las filas antes de que entren en pantalla durante una
+          // inversión rápida; se reutilizan dentro de una ventana acotada.
+          drawDistance={windowHeight * 2}
+          onScrollBeginDrag={active ? onScrollBeginDrag : undefined}
+          viewabilityConfig={DETAIL_VIEWABILITY}
+          onViewableItemsChanged={onViewableItemsChanged}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.4}
           ListFooterComponent={listFooter ?? undefined}
-          ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+          ItemSeparatorComponent={ProductSeparator}
           ListEmptyComponent={emptyNode}
         />
       )}
@@ -611,7 +725,7 @@ export default function StoreProductList({
                 {t(cartCount === 1 ? 'product.selectedOne' : 'product.selectedMany', { n: cartCount })}
               </Text>
               <Text style={styles.cartTarget} numberOfLines={1}>
-                {activeCart ? t('product.toGroup', { group: activeCart.groupName }) : t('product.noCartTitle')}
+                {activeCart ? activeCart.groupName : t('product.noCartTitle')}
               </Text>
             </View>
             <TouchableOpacity
@@ -645,6 +759,18 @@ export default function StoreProductList({
   );
 }
 
+// Bake the existing 12% selection tint into the card surface: a translucent
+// row would otherwise reveal the saturated swipe-to-favorite action behind it.
+function selectedRowColor(): string {
+  const base = colors.white;
+  const accent = colors.accent;
+  const channel = (offset: number) => Math.round(
+    parseInt(base.slice(offset, offset + 2), 16) * 0.88
+      + parseInt(accent.slice(offset, offset + 2), 16) * 0.12,
+  );
+  return `rgb(${channel(1)},${channel(3)},${channel(5)})`;
+}
+
 const themedStyles = () => StyleSheet.create({
   container: { flex: 1 },
   selectionButton: {
@@ -667,7 +793,7 @@ const themedStyles = () => StyleSheet.create({
   },
   // 54 pt de imagen + 20 pt de padding + bordes = 76 pt, frente a 84 pt.
   rowCompact: { padding: 10 },
-  rowActive: { backgroundColor: colors.accentLight, borderColor: colors.accentMid },
+  rowActive: { backgroundColor: selectedRowColor(), borderColor: colors.accentMid },
   rowRounded: { borderRadius: 18, overflow: 'hidden' },
   swipeRounded: { borderRadius: 18 },
   favBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, backgroundColor: colors.accent },
@@ -678,8 +804,8 @@ const themedStyles = () => StyleSheet.create({
   },
   storeLogo: { width: '100%', height: '100%' },
   swipeAction: {
-    flex: 1, backgroundColor: colors.accent,
-    alignItems: 'flex-start', justifyContent: 'center', paddingLeft: 26,
+    position: 'absolute', left: 0, top: 0, bottom: 0, width: FAVORITE_ACTION_WIDTH,
+    backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center',
   },
   thumb: { width: 60, height: 60, flex: 0 },
   thumbCompact: { width: 54, height: 54 },
@@ -745,7 +871,7 @@ const themedStyles = () => StyleSheet.create({
   },
   cartSummary: { flex: 1, minWidth: 0 },
   cartLabel: { fontFamily: fonts.semibold, color: colors.ink, fontSize: 13.5 },
-  cartTarget: { fontFamily: fonts.medium, color: colors.accent, fontSize: 11.5, marginTop: 2 },
+  cartTarget: { fontFamily: fonts.semibold, color: colors.accent, fontSize: 13.8, marginTop: 2 },
   cartBtn: {
     minWidth: 98, minHeight: 44,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,

@@ -30,15 +30,17 @@ profile.onboardedAt + postal_code válido → Tab.Navigator (la app) + CoachMark
 Stack propio (`OnboardingNavigator`). Los cinco pasos comparten un fondo azul
 sin las antiguas líneas horizontales y reutilizan las burbujas ambientales de
 Inicio en una variante clara y translúcida. Los títulos admiten varias líneas y
-los campos/acciones exponen etiquetas y estados para VoiceOver.
+los campos/acciones exponen etiquetas y estados para VoiceOver. No se muestran
+mascotas en ninguno de los pasos ni en la confirmación final; los espacios de
+cabecera se ajustan al contenido.
 `onboarding_step` permite reanudar exactamente el paso pendiente.
 
 | Paso | Pantalla | Tipo | Reutiliza |
 |------|----------|------|-----------|
 | 1 | Username | **Obligatorio** | `isUsernameAvailable` + código postal obligatorio/CCAA + `updateProfile` |
 | 2 | Stores   | **Obligatorio** | toggle de `CatalogStoresScreen` → `updateProfile({catalogStores})` (mín. 1) |
-| 3 | Avatar   | Opcional | `expo-image-picker` + `uploadAvatar`; cabecera con `berenjena-selfie.png` |
-| 4 | Friends  | Opcional | `useUsernameSearch` (typeahead cancelable) + `sendFriendRequest`; cabecera con `berenjena-amigos.png` |
+| 3 | Avatar   | Opcional | `expo-image-picker` + `uploadAvatar` |
+| 4 | Friends  | Opcional | `useUsernameSearch` (typeahead cancelable) + `sendFriendRequest` |
 | 5 | Group    | Opcional | RPC transaccional e idempotente `create_group_with_owner` |
 | — | Done     | — | confirmación visual; su CTA aplica el perfil completo y entra directamente en Inicio |
 

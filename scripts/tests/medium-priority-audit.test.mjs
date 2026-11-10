@@ -74,7 +74,7 @@ test('Catálogo responde al ancho actual y mantiene fallback visual', () => {
   assert.match(viewModeToggle, /accessibilityHint=\{t\(next === 'list' \? 'product\.switchToList' : 'product\.switchToGrid'\)\}/);
   assert.match(productList, /prepareProductImages\(firstImageUris\)/);
   assert.match(productList, /loading \|\| awaitingInitialImages/);
-  assert.match(productImage, /onError=\{\(\) => setFailure\(\{ request: optimizedUri, source \}\)\}/);
+  assert.match(productImage, /onError=\{handleError\}/);
   assert.match(productImage, /\{failed \? \(fallback \?\?/);
   assert.match(productImage, /name="basket-outline"/);
 });

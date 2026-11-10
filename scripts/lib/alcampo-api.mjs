@@ -5,6 +5,7 @@ export class AlcampoApiError extends Error {
   constructor(path, status, contentType) {
     super(`Alcampo ${path.split('?')[0]}: HTTP ${status} (${contentType || 'unknown content type'})`);
     this.status = status;
+    this.contentType = contentType;
   }
 }
 

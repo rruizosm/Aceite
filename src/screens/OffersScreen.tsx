@@ -489,6 +489,9 @@ export default function OffersScreen() {
       return {
         ...o.product,
         offerTag: o.promoName || null,
+        promotionPreviousPrice: o.prevPrice != null && o.product.unitPrice != null
+          && o.prevPrice > o.product.unitPrice && o.promotionKinds?.includes('discount') !== false
+          ? o.prevPrice : null,
         metaLabel: secondaryLabels.length > 0 ? secondaryLabels.join('  ·  ') : null,
         pricePerUnitLabel: null,
       };
@@ -652,6 +655,7 @@ export default function OffersScreen() {
                 <>
                   {glassAvailable || Platform.OS === 'android' ? (
                     <SlidingSegments
+                      selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
                       compact dense emphasized
                       transparentTrack={Platform.OS === 'android'}
                       segments={[
@@ -666,6 +670,7 @@ export default function OffersScreen() {
                 </>
               ) : glassAvailable || Platform.OS === 'android' ? (
                 <SlidingSegments
+                  selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
                   compact dense emphasized
                   transparentTrack={Platform.OS === 'android'}
                   segments={[

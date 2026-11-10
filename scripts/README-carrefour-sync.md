@@ -66,12 +66,14 @@ Un fallo de esa lectura impide publicar para evitar sobrescribir datos sin saber
 qué productos deben conservarse. En DRY_RUN se filtran los productos observados
 de las categorías fallidas, pero no se consulta Supabase para proteger IDs previos.
 
-En un barrido parcial se omite la despublicación global de productos/categorías,
-y `catalog_sync_status` conserva la fecha del **último barrido completo**. El log
-detalla cada fallo categoría/zona, las categorías pendientes, los IDs previos
-protegidos y los productos omitidos. Un barrido sin productos validados sigue
-fallando sin escribir. Al completar un barrido posterior vuelve la limpieza normal
-de ausentes y se actualiza la fecha global.
+En un barrido parcial se omite la despublicación global de productos/categorías.
+Tras guardar correctamente los productos y categorías validados se actualiza
+`catalog_sync_status`, también en ejecuciones parciales; representa la fecha de la
+última publicación del catálogo, no una garantía de cobertura completa. Se escribe
+antes de la limpieza global y de la descarga larga de fichas. El log detalla cada
+fallo categoría/zona, las categorías pendientes, los IDs previos protegidos y los
+productos omitidos. Un barrido sin productos validados sigue fallando sin escribir.
+Al completar un barrido posterior vuelve la limpieza normal de ausentes.
 
 Se respeta el total anunciado en cada página, que puede cambiar durante el
 recorrido. Los límites `MAX_ZONES` y

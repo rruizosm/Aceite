@@ -24,6 +24,7 @@ import { useThemedStyles } from '../context/ThemeContext';
 import { useHeaderTopPadding } from '../hooks/useHeaderTopPadding';
 import { useTabBarBottomPadding } from '../hooks/useTabBarBottomPadding';
 import ProfileSubscreenHeader from '../components/ProfileSubscreenHeader';
+import { glassAvailable } from '../components/GlassSurface';
 import StoreProductModal, { type ProductRef } from '../components/StoreProductModal';
 import type { HomeStackParamList } from '../types';
 
@@ -127,9 +128,9 @@ export default function PriceAlertResultsScreen() {
       />
 
       {loading ? (
-        <ActivityIndicator size="large" color={colors.accent} style={[styles.loader, { marginTop: headerTop + 100 }]} />
+        <ActivityIndicator size="large" color={colors.accent} style={[styles.loader, { marginTop: (glassAvailable ? headerTop : 0) + 100 }]} />
       ) : error ? (
-        <View style={[styles.state, { paddingTop: headerTop + 100 }]}>
+        <View style={[styles.state, { paddingTop: glassAvailable ? headerTop + 100 : 0 }]}>
           <Ionicons name="cloud-offline-outline" size={38} color={colors.inkFaint} />
           <Text style={styles.stateText}>{t('priceAlerts.resultsError')}</Text>
           <TouchableOpacity style={styles.retry} onPress={load} accessibilityRole="button">
@@ -144,7 +145,7 @@ export default function PriceAlertResultsScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.content,
-            { paddingTop: headerTop + 66, paddingBottom: bottomPad },
+            { paddingTop: glassAvailable ? headerTop + 66 : 18, paddingBottom: bottomPad },
             items.length === 0 && styles.emptyContent,
           ]}
           ListHeaderComponent={items.length > 0 ? (

@@ -146,6 +146,7 @@ export default function AlcampoProductModal({ product, onClose, topInset = 16, b
             { key: 'legalName', icon: 'document-text-outline', title: t('product.sections.legalName'), text: product.denomination },
             { key: 'origin', icon: 'location-outline', title: t('product.sections.origin'), text: product.origin },
             { key: 'operator', icon: 'business-outline', title: t('product.sections.operator'), text: product.operator },
+            { key: 'glutenFree', icon: 'barley-off', title: t('catalog.glutenFree'), text: product.glutenFreeByTag ? t('product.glutenFreeDescription') : null },
             { key: 'category', icon: 'pricetags-outline', title: t('product.category'), text: product.categoryName },
           ]}
         />

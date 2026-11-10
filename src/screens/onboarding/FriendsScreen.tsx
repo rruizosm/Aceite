@@ -14,7 +14,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -32,7 +31,6 @@ import { useUsernameSearch } from '../../hooks/useUsernameSearch';
 import { updateProfile } from '../../api/profile';
 import AmbientBubbleBackdrop from '../../components/AmbientBubbleBackdrop';
 
-const FRIENDS_MASCOT = require('../../../assets/mascot/berenjena-amigos.png');
 const APP_BLUE = colors.blue;
 
 export default function FriendsScreen() {
@@ -81,12 +79,6 @@ export default function FriendsScreen() {
   const someSent = sentIds.length > 0;
   const shellWidth = Math.min(width - 40, 560);
   const compactHeight = height < 700;
-  const mascotWidth = Math.min(
-    width - 80,
-    width >= 620 ? 300 : compactHeight ? 190 : 230,
-    height < 560 ? 150 : 300,
-  ) / 2;
-  const mascotHeight = mascotWidth * 1.27;
 
   return (
     <View style={styles.screen}>
@@ -123,14 +115,6 @@ export default function FriendsScreen() {
           {t('onboarding.friendsTitle')}
         </Text>
         <Text style={styles.subtitle}>{t('onboarding.friendsSubtitle')}</Text>
-        <Image
-          source={FRIENDS_MASCOT}
-          style={{ width: mascotWidth, height: mascotHeight }}
-          contentFit="cover"
-          contentPosition="center"
-          transition={0}
-          accessible={false}
-        />
       </View>
 
       <KeyboardAvoidingView
@@ -269,6 +253,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
     alignItems: 'center',
     paddingHorizontal: 12,
+    paddingBottom: 18,
   },
   title: {
     color: '#ffffff',

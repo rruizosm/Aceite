@@ -16,6 +16,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/colors';
+import { FREE_PANTRY_SHELF_LIMIT } from '../constants/limits';
 import { fonts } from '../constants/typography';
 import { useThemedStyles } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
@@ -257,7 +258,7 @@ export default function PaywallModal({ visible, onClose }: Props) {
                   </View>
                   <View style={styles.benefitCopy}>
                     <Text style={styles.benefitTitle}>{t(`paywall.benefits.${b.key}Title`)}</Text>
-                    <Text style={styles.benefitText}>{t(`paywall.benefits.${b.key}Text`)}</Text>
+                    <Text style={styles.benefitText}>{t(`paywall.benefits.${b.key}Text`, { shelfLimit: FREE_PANTRY_SHELF_LIMIT })}</Text>
                   </View>
                 </View>
               ))}

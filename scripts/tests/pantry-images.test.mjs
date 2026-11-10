@@ -53,14 +53,14 @@ test('unchanged or missing catalogue images keep the saved objects and avoid wri
   assert.equal(merge(items, items, new Map([['mercadona:34128', oldUrl]])), items);
 });
 
-test('Carrefour refresh keeps retailer identity and skips excluded categories', async () => {
+test('Carrefour refresh keeps retailer identity across every category', async () => {
   const client = api({ carrefour_products: [
     { id: '520664611', illustration_url: newUrl, category_name: 'Alimentación' },
     { id: 'bad', illustration_url: newUrl, category_ids: ['cat20037'] },
   ] });
   const urls = await client.fetch([{ ...item('c', 'carrefour').product, id: '520664611' },
     { ...item('b', 'carrefour').product, id: 'bad' }]);
-  assert.deepEqual([...urls], [['carrefour:520664611', newUrl]]);
+  assert.deepEqual([...urls], [['carrefour:520664611', newUrl], ['carrefour:bad', newUrl]]);
   assert.equal(client.calls[0].table, 'carrefour_products');
 });
 
@@ -97,7 +97,25 @@ test('refresh queries exact ids in batches without filtering discontinued stock,
   assert.equal(urls.get('bonarea:34128'), 'https://example.com/bonarea.png');
   assert.equal(urls.size, 2);
   assert.deepEqual(client.calls.filter(c => c.table === 'mercadona_products').map(c => c.ids.length), [100, 100, 6]);
-  assert.ok(client.calls.every(c => c.signal === signal && c.column === 'id' && c.columns === (c.table === 'mercadona_products' ? 'id, illustration_url, size_instructions:raw->price_instructions' : 'id, illustration_url')));
+  assert.ok(client.calls.every(c => c.signal === signal && c.column === 'id' && c.columns === (c.table === 'mercadona_products' ? 'id, illustration_url, thumbnail, size_instructions:raw->price_instructions' : 'id, illustration_url, thumbnail')));
+});
+
+test('legacy stock receives original photos independently of shelf artwork, retaining bounds and concurrent edits', async () => {
+  const photo = 'https://example.com/original.jpg';
+  const client = api({ mercadona_products: [{ id: '34128', illustration_url: oldUrl, thumbnail: photo }] });
+  const originals = new Map();
+  const contents = new Map();
+  const saved = [{ ...item('saved'), visibleBounds: { left: .1, top: .1, right: .9, bottom: .9 }, boundsImageUrl: oldUrl }];
+  const urls = await client.fetch(saved.map(row => row.product), undefined, contents, originals);
+  assert.equal(originals.get('mercadona:34128'), photo);
+  const next = merge(saved, saved, urls, contents, originals);
+  assert.equal(next[0].product.originalImageUrl, photo);
+  assert.equal(next[0].product.illustrationUrl, oldUrl);
+  assert.equal(next[0].visibleBounds, saved[0].visibleBounds);
+  assert.equal(next[0].x, saved[0].x);
+  const concurrent = [{ ...saved[0], product: { ...saved[0].product, originalImageUrl: 'https://example.com/newer.jpg' } }];
+  assert.equal(merge(concurrent, saved, urls, new Map(), originals), concurrent);
+  assert.equal(merge(next, next, urls, contents, originals), next);
 });
 
 test('empty stock does not query; network failures reject without replacing saved images', async () => {
