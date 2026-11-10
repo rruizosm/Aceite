@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { peekCatalogRequest } from '../lib/catalogRequestCache';
 import { StyleSheet, Text, View } from 'react-native';
 import type { CatalogStore } from '../constants/stores';
-import { fetchProductPriceChange, type ProductPriceChange } from '../api/catalog';
+import { fetchProductPriceChange, productPriceChangeKey, type ProductPriceChange } from '../api/catalog';
 import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
 import { useThemedStyles } from '../context/ThemeContext';
@@ -29,16 +30,17 @@ export default function ProductPriceLine({
   const styles = useThemedStyles(themedStyles);
   const { t } = useTranslation();
   const { profile } = useProfile();
-  const [change, setChange] = useState<ProductPriceChange | null>(null);
+  const changeKey = productPriceChangeKey(store, productId, profile?.postalCode ?? null, profile?.lidlStoreId ?? null);
+  const [result, setResult] = useState<{ key: string; change: ProductPriceChange | null } | null>(null);
+  const change = result?.key === changeKey ? result.change : peekCatalogRequest<ProductPriceChange | null>(changeKey) ?? null;
 
   useEffect(() => {
     let cancelled = false;
-    setChange(null);
     fetchProductPriceChange(store, productId, profile?.postalCode ?? null, profile?.lidlStoreId ?? null)
-      .then((result) => { if (!cancelled) setChange(result); })
+      .then((result) => { if (!cancelled) setResult({ key: changeKey, change: result }); })
       .catch(() => undefined);
     return () => { cancelled = true; };
-  }, [store, productId, profile?.postalCode, profile?.lidlStoreId]);
+  }, [changeKey, store, productId, profile?.postalCode, profile?.lidlStoreId]);
 
   const previousPrice = promotionPreviousPrice ?? (change ? euro(change.previousPrice) : fallbackPreviousPrice);
   const badgeColor = change?.direction === 'down' ? colors.ok : colors.red;

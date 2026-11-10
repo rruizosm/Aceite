@@ -4,7 +4,6 @@ import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
 import { useThemedStyles } from '../context/ThemeContext';
 import ProductImage from './ProductImage';
-import GlassSurface from './GlassSurface';
 import ProductSelectionIndicator from './ProductSelectionIndicator';
 
 export default function ProductGridCard({
@@ -54,12 +53,9 @@ export default function ProductGridCard({
         <Image source={storeLogo} style={styles.storeLogo} resizeMode="contain" />
       </View>
     ) : null}
-    <GlassSurface
-      style={[styles.imgWrap, rounded && styles.imgWrapRounded]}
-      fallbackColor={colors.white}
-    >
+    <View style={[styles.imgWrap, rounded && styles.imgWrapRounded]}>
       {uri ? (
-        <ProductImage uri={uri} style={styles.img} />
+        <ProductImage thumbnail uri={uri} style={styles.img} />
       ) : emoji ? (
         <Text style={styles.placeholderEmoji}>{emoji}</Text>
       ) : (
@@ -81,7 +77,7 @@ export default function ProductGridCard({
           <Text style={styles.offerTagText} numberOfLines={1}>{offerTag}</Text>
         </View>
       ) : null}
-    </GlassSurface>
+    </View>
     {selectionState && selectionActionAppearance === 'glass' ? (
       <View style={styles.glassSelectionBadge} pointerEvents="none">
         <ProductSelectionIndicator compact pressed={pressed} selected={selectionState === 'selected'} />

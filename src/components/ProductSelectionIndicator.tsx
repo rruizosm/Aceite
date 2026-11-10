@@ -44,7 +44,7 @@ const themedStyles = () => StyleSheet.create({
   frame: {
     width: 34, height: 34, borderRadius: 17,
     shadowColor: colors.ink, shadowOpacity: 0.12, shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 }, elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
   },
   surface: {
     width: 34, height: 34, borderRadius: 17,

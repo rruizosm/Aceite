@@ -1,8 +1,8 @@
 /** Tunable scroll/geometry values; pt/dp, except progress and scale. */
 export const TAB_BAR_SCROLL = {
   fullHeight: 64,
-  compactHeight: 62,
-  compactScale: 0.91,
+  compactHeight: 61.6,
+  compactScale: 0.892,
   compactTranslateY: 4,
   downDeadZone: 18,
   upDeadZone: 10,

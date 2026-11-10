@@ -18,6 +18,8 @@ import QuantityStepper from '../components/QuantityStepper';
 import ProductDetailImage from '../components/ProductDetailImage';
 import ProductInfoSections from '../components/ProductInfoSections';
 import SimilarProductsSection from '../components/SimilarProductsSection';
+import ProductDetailDiscoverySection from './ProductDetailDiscoverySection';
+import { useNutritionInfoDisclosure } from './NutritionInfoButton';
 import ProductPriceLine from '../components/ProductPriceLine';
 import ActiveCartIcon from './ActiveCartIcon';
 
@@ -57,6 +59,16 @@ export default function AldiProductModal({ product, store = 'aldi', onClose, top
   const { t } = useTranslation();
   const [qty, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
+
+  const bmDetail = store === 'bm' && product && 'nutrition' in product ? product : null;
+  const nutrition = useNutritionInfoDisclosure({
+    store,
+    inline: true,
+    fallbackNutrition: bmDetail?.nutrition,
+    fallbackProductName: bmDetail?.displayName,
+    fallbackCategoryName: bmDetail?.categoryName,
+    fallbackIngredients: bmDetail?.ingredients,
+  });
 
   useEffect(() => { setQty(1); }, [product?.id]);
 
@@ -207,19 +219,28 @@ export default function AldiProductModal({ product, store = 'aldi', onClose, top
         ) : null}
 
         {/* Comparativa: más barato en otros súper */}
-        <SimilarProductsSection productId={product.id} excludeStore={store} />
+        {store === 'bm' ? (
+          <ProductDetailDiscoverySection nutrition={nutrition} productId={product.id} excludeStore={store} />
+        ) : (
+          <SimilarProductsSection productId={product.id} excludeStore={store} />
+        )}
 
         {/* Características del producto. Aldi no expone ficha (ingredientes/
          *  nutrición), solo la categoría, con el mismo diseño que el resto. */}
         <ProductInfoSections
           items={[
+            ...(store === 'bm' ? [{
+              key: 'nutrition', icon: 'nutrition-outline' as const,
+              title: t('product.sections.nutrition'),
+              text: bmDetail?.nutrition, nutritionInfo: nutrition.info,
+            }] : []),
             { key: 'category', icon: 'pricetags-outline', title: t('product.category'), text: product.categoryName },
             { key: 'glutenFree', icon: 'barley-off', title: t('catalog.glutenFree'), text: 'glutenFreeByTag' in product && product.glutenFreeByTag ? t('product.glutenFreeDescription') : null },
             ...('description' in product ? [
               { key: 'description', icon: 'information-circle-outline' as const, title: t('product.sections.description'), text: product.description },
               { key: 'ingredients', icon: 'leaf-outline' as const, title: t('product.sections.ingredients'), text: product.ingredients },
               { key: 'allergens', icon: 'warning-outline' as const, title: t('product.sections.allergens'), text: product.allergens },
-              { key: 'nutrition', icon: 'nutrition-outline' as const, title: t('product.sections.nutrition'), text: product.nutrition },
+              ...(store === 'bm' ? [] : [{ key: 'nutrition', icon: 'nutrition-outline' as const, title: t('product.sections.nutrition'), text: product.nutrition }]),
               { key: 'conservation', icon: 'snow-outline' as const, title: t('product.sections.storage'), text: product.conservation },
             ] : []),
           ]}

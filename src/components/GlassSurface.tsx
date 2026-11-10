@@ -57,19 +57,16 @@ export default function GlassSurface({
   children,
   ...rest
 }: Props) {
-  // Tema del cristal: NO se usa la prop `colorScheme` del paquete — no
-  // re-aplica el efecto al ponerse (expo/expo#43743) y en el primer build de
-  // F1 el material salía OSCURO con todo en claro. En su lugar, ThemeContext
-  // alinea el trait nativo con Appearance.setColorScheme() (el cristal en
-  // 'auto' lo hereda al crearse) y el `key` remonta la vista al cambiar el
-  // tema en caliente, porque el efecto tampoco se refresca solo con el trait.
+  // La versión instalada ya re-aplica el efecto al cambiar colorScheme
+  // (expo/expo#43743 resuelto). Mantener la identidad evita desmontar también
+  // los controles hijos, sus efectos y sus mediciones en cada cambio de tema.
   const { scheme } = useTheme();
 
   if (glass) {
     const NativeGlass = glass.GlassView;
     return (
       <NativeGlass
-        key={scheme}
+        colorScheme={scheme}
         style={style}
         glassEffectStyle={glassEffectStyle}
         tintColor={tintColor}

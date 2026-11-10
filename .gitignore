@@ -65,3 +65,10 @@ supabase/experiments/comparator-embedding-pilot-vectors.jsonl.tmp
 
 # Generated product illustrations stay local, outside Git.
 /assets/product-illustrations/
+
+# Lotes locales de recortes y evidencias; no forman parte del build.
+/assets/product-cutouts/
+
+# Caché local de Python.
+__pycache__/
+*.pyc

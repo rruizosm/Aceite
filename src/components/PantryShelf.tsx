@@ -27,6 +27,8 @@ import PantryExpiryAlarm from './PantryExpiryAlarm';
 const LABEL_ROW_HEIGHT = 40;
 
 type Positions = Record<string, PantryPlacement>;
+export type PantryPendingDrop = (item: PantryItem, x: number, y: number, complete: () => void) => void;
+export type PantryPendingMove = (item: PantryItem | null, x?: number, y?: number) => void;
 type ItemProps = {
   today?: string;
   item: PantryItem;
@@ -295,18 +297,22 @@ function MoveSpace({ index, spaces, offsets, width, height, testIDPrefix }: {
     testID={`${testIDPrefix}-move-space-${index}`} style={[styles.moveSpace, geometry]} />;
 }
 
-function AnimatedShelfBoard({ index, width, height, offsets, finish, dark }: {
+function AnimatedShelfBoard({ index, width, height, offsets, finish, dark, animateIn }: {
   index: number; width: number; height: number; offsets: SharedValue<number[]>;
-  finish: 'wood' | 'ice'; dark: boolean;
+  finish: 'wood' | 'ice'; dark: boolean; animateIn: boolean;
 }) {
-  const offsetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: offsets.value[index] ?? 0 }] }));
+  const reducedMotion = useReducedMotion();
+  const visibility = useSharedValue(animateIn && !reducedMotion ? 0 : 1);
+  useEffect(() => { if (animateIn && !reducedMotion) visibility.value = withTiming(1, { duration: 380, easing: Easing.out(Easing.cubic) }); }, [animateIn, reducedMotion, visibility]);
+  const offsetStyle = useAnimatedStyle(() => ({ opacity: visibility.value,
+    transform: [{ translateY: (offsets.value[index] ?? 0) + (1 - visibility.value) * -10 }] }));
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, offsetStyle]}>
     <PantryWoodShelf width={width} surfaceY={height * pantryShelfSurfaceY(index)} finish={finish} dark={dark} />
   </Animated.View>;
 }
 
-function AnimatedLabelSlot({ index, height, topTrim, offsets, label, editing, ropeLength, onChange, onInsertShelfBelow, onRemoveShelf, finish, testIDPrefix }: {
-  index: number; height: number; topTrim: number; offsets: SharedValue<number[]>;
+function AnimatedLabelSlot({ index, height, topTrim, horizontalInset, offsets, label, editing, ropeLength, onChange, onInsertShelfBelow, onRemoveShelf, finish, testIDPrefix }: {
+  index: number; height: number; topTrim: number; horizontalInset: number; offsets: SharedValue<number[]>;
   label?: ShelfLabel; editing: boolean; ropeLength: number; finish: 'wood' | 'ice'; testIDPrefix: string;
   onChange: (index: number, label: ShelfLabel | null) => void;
   onRemoveShelf?: (index: number) => void;
@@ -316,9 +322,10 @@ function AnimatedLabelSlot({ index, height, topTrim, offsets, label, editing, ro
   const offsetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: index === 0 ? 0 : (offsets.value[index - 1] ?? 0) }],
   }));
-  return <Animated.View style={[labelSlotStyles.row, { top: baseTop, height: editing && onRemoveShelf ? 84 : LABEL_ROW_HEIGHT }, offsetStyle]}>
+  return <Animated.View pointerEvents="box-none" style={[labelSlotStyles.row, { left: 0, right: 0,
+    top: baseTop - topTrim, height: editing ? 84 : LABEL_ROW_HEIGHT }, offsetStyle]}>
     <PantryShelfLabel index={index} label={label} editing={editing} ropeLength={ropeLength} onChange={onChange} onInsertShelfBelow={onInsertShelfBelow} onRemoveShelf={onRemoveShelf}
-      finish={finish} testIDPrefix={testIDPrefix} />
+      finish={finish} testIDPrefix={testIDPrefix} contentInset={horizontalInset + 4} />
   </Animated.View>;
 }
 
@@ -356,6 +363,8 @@ function AnimatedAddSlot({ index, placement, width, height, shelfCount, offsets,
 }
 
 export type PantryShelfProps = {
+  pendingDropRef?: RefObject<PantryPendingDrop | null>;
+  pendingMoveRef?: RefObject<PantryPendingMove | null>;
   today?: string;
   items: PantryItem[];
   shelfCount?: number;
@@ -382,9 +391,10 @@ export type PantryShelfProps = {
 
 function PantryShelf({ items, today, shelfCount = PANTRY_DEFAULT_SHELF_COUNT, selectedId, hiddenId, onSelect, onPlace,
   onAddAt, canAdd, showAddSlots = true, scrollGesture, finish = 'wood', dark = false, testIDPrefix = 'pantry',
-  editingLabels = false, onRemove, notesEnabled = true, shelfLabels, onChangeShelfLabel, onInsertShelfBelow, onRemoveShelf, removableShelfIndices = [] }: PantryShelfProps) {
+  editingLabels = false, onRemove, notesEnabled = true, shelfLabels, onChangeShelfLabel, onInsertShelfBelow, onRemoveShelf, removableShelfIndices = [], pendingDropRef, pendingMoveRef }: PantryShelfProps) {
   const styles = useThemedStyles(themedStyles);
   const reducedMotion = useReducedMotion();
+  const canvasRef = useRef<ViewInstance>(null);
   // A common UI-thread snapshot also prevents two simultaneous product gestures
   // from each treating the same gap as empty. JS revalidates again when saving.
   const snapshot = useMemo(() => Object.fromEntries(items.map((item) =>
@@ -440,6 +450,63 @@ function PantryShelf({ items, today, shelfCount = PANTRY_DEFAULT_SHELF_COUNT, se
   // An initially undefined animated height can leave the native frame collapsed
   // until another interaction (such as adding a shelf) updates its layout.
   const frameHeight = height * heightRatio - topTrim;
+  const animatedFrameHeight = useSharedValue(frameHeight);
+  useEffect(() => {
+    animatedFrameHeight.value = reducedMotion || width <= 0 ? frameHeight
+      : withTiming(frameHeight, { duration: 380, easing: Easing.out(Easing.cubic) });
+  }, [animatedFrameHeight, frameHeight, reducedMotion, width]);
+  const spacerStyle = useAnimatedStyle(() => ({ height: animatedFrameHeight.value }));
+  useEffect(() => {
+    if (!pendingMoveRef || !width || editingLabels || onRemove) return;
+    let revision = 0;
+    const move: PantryPendingMove = (item, x, y) => {
+      const request = ++revision;
+      if (!item) {
+        positions.value = snapshot;
+        activeMove.value = null;
+        moveSpaces.value = [];
+        return;
+      }
+      const baseline = { ...snapshot, [item.instanceId]: clampPantryPlacement(item, shelfCount) };
+      activeMove.value = item.instanceId;
+      moveSpaces.value = pantryMoveSpaces(baseline, item.instanceId, shelfCount);
+      if (x === undefined || y === undefined) return;
+      canvasRef.current?.measureInWindow((left, top) => {
+        if (request !== revision || pendingMoveRef.current !== move) return;
+        const desired = pantryDropPlacement(baseline, item.instanceId, (x - left) / width,
+          (y - top + item.size * width / 2) / height, shelfCount,
+          animatedShelfOffsets.value.map(offset => offset / height));
+        const next = desired ? insertPantryPlacement(baseline, item.instanceId, desired, shelfCount) : null;
+        positions.value = next ?? snapshot;
+        moveSpaces.value = pantryMoveSpaces(next ?? baseline, item.instanceId, shelfCount);
+      });
+    };
+    pendingMoveRef.current = move;
+    return () => {
+      ++revision;
+      if (pendingMoveRef.current === move) pendingMoveRef.current = null;
+      positions.value = snapshot;
+      activeMove.value = null;
+      moveSpaces.value = [];
+    };
+  }, [pendingMoveRef, width, height, editingLabels, onRemove, snapshot, shelfCount, animatedShelfOffsets, positions, activeMove, moveSpaces]);
+  useEffect(() => {
+    if (!pendingDropRef || !width || editingLabels || onRemove) return;
+    const drop: PantryPendingDrop = (item, x, y, complete) => {
+      const canvas = canvasRef.current;
+      if (!canvas) { complete(); return; }
+      canvas.measureInWindow((left, top) => {
+        if (pendingDropRef.current !== drop) { complete(); return; }
+        const positions = { ...snapshot, [item.instanceId]: clampPantryPlacement(item, shelfCount) };
+        const desired = pantryDropPlacement(positions, item.instanceId, (x - left) / width,
+          (y - top + item.size * width / 2) / height, shelfCount, shelfOffsets.map(offset => offset / height));
+        if (desired) onPlace(item.instanceId, desired);
+        complete();
+      });
+    };
+    pendingDropRef.current = drop;
+    return () => { if (pendingDropRef.current === drop) pendingDropRef.current = null; };
+  }, [pendingDropRef, width, height, editingLabels, onRemove, snapshot, shelfCount, shelfOffsets, onPlace]);
   const frameSpacingStyle = useAnimatedStyle(() => ({
     paddingBottom: animatedShelfOffsets.value[shelfCount - 1] ?? 0,
   }));
@@ -455,22 +522,12 @@ function PantryShelf({ items, today, shelfCount = PANTRY_DEFAULT_SHELF_COUNT, se
     if (layout.width <= 0) return;
     setFrame((previous) => previous.width === layout.width ? previous : { width: layout.width });
   }}>
-    <View testID={`${testIDPrefix}-shelf-spacer`} pointerEvents="none" accessible={false} style={{ height: frameHeight }} />
-    {width > 0 && <Animated.View testID={`${testIDPrefix}-canvas`} style={[{ position: 'absolute', width,
+    <Animated.View testID={`${testIDPrefix}-shelf-spacer`} pointerEvents="none" accessible={false} style={spacerStyle} />
+    {width > 0 && <Animated.View ref={canvasRef} collapsable={false} testID={`${testIDPrefix}-canvas`} style={[{ position: 'absolute', width,
       left: (frame.width - width) / 2, top: -topTrim }, canvasHeightStyle]}>
       {Array.from({ length: shelfCount }, (_, index) => <AnimatedShelfBoard key={index}
-        index={index} width={width} height={height} offsets={animatedShelfOffsets} finish={finish} dark={dark} />)}
-      {onChangeShelfLabel && (editingLabels || labelIndices.size > 0) && Array.from({ length: shelfCount }, (_, index) => {
-        const hasLabel = labelIndices.has(index);
-        // Empty slots and saved signs share the same position for their shelf.
-        // Otherwise the '+' for shelf N overlaps the sign hanging from shelf N for shelf N+1.
-        return <AnimatedLabelSlot key={`label-${index}`} index={index} height={height} topTrim={topTrim}
-          offsets={animatedShelfOffsets} label={shelfLabels?.[index]} editing={editingLabels}
-          ropeLength={hasLabel && index > 0
-            ? Math.max(0, height * 0.04 - width * 48 / 2000) : 0}
-          onRemoveShelf={canAdd && removableShelfIndices.includes(index) ? onRemoveShelf : undefined}
-          onChange={onChangeShelfLabel} onInsertShelfBelow={canAdd ? onInsertShelfBelow : undefined} finish={finish} testIDPrefix={testIDPrefix} />;
-      })}
+        index={index} width={width} height={height} offsets={animatedShelfOffsets} finish={finish} dark={dark}
+        animateIn={index >= previousShelfCount.current} />)}
       {onAddAt && slots.map(({ index, placement }) => <AnimatedAddSlot key={index}
         index={index} placement={placement} width={width} height={height} shelfCount={shelfCount}
         offsets={animatedShelfOffsets} canAdd={canAdd} onAddAt={onAddAt} finish={finish} testIDPrefix={testIDPrefix} />)}
@@ -484,6 +541,19 @@ function PantryShelf({ items, today, shelfCount = PANTRY_DEFAULT_SHELF_COUNT, se
           : pantryImageBoundsCache.get(item.product.illustrationUrl)}
         interactionsDisabled={editingLabels} onRemove={onRemove} notesEnabled={notesEnabled} animatedShelfOffsets={animatedShelfOffsets} />)}
     </Animated.View>}
+    {/* Keep edge controls inside the full-width native touch container. */}
+    {width > 0 && onChangeShelfLabel && Array.from({ length: shelfCount }, (_, index) => {
+      const hasLabel = labelIndices.has(index);
+      // Empty slots and saved signs share the same position for their shelf.
+      // Otherwise the '+' for shelf N overlaps the sign hanging from shelf N for shelf N+1.
+      return <AnimatedLabelSlot key={`label-${index}`} index={index} height={height} topTrim={topTrim}
+        horizontalInset={(frame.width - width) / 2}
+        offsets={animatedShelfOffsets} label={shelfLabels?.[index]} editing={editingLabels}
+        ropeLength={hasLabel && index > 0
+          ? Math.max(0, height * 0.04 - width * 48 / 2000) : 0}
+        onRemoveShelf={canAdd && removableShelfIndices.includes(index) ? onRemoveShelf : undefined}
+        onChange={onChangeShelfLabel} onInsertShelfBelow={canAdd ? onInsertShelfBelow : undefined} finish={finish} testIDPrefix={testIDPrefix} />;
+    })}
   </Animated.View>;
 }
 

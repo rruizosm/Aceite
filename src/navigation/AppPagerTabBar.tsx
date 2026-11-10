@@ -1,9 +1,15 @@
+import { useFloatingNavigation } from '../context/FloatingNavigationContext';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { usePantryDiscovery } from '../hooks/usePantryDiscovery';
+import PantryDiscoveryShine from '../components/PantryDiscoveryShine';
+import PantryWelcomeModal from '../components/PantryWelcomeModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated as NativeAnimated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { interpolate, runOnUI, useAnimatedStyle, useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import GlassSurface from '../components/GlassSurface';
+import PantryTabIcon from '../components/PantryTabIcon';
+import CatalogTabIcon from '../components/CatalogTabIcon';
 import { TAB_BAR_SCROLL as M } from '../components/bottom-tabs-pager/tabBarScrollPhysics';
 import { TAB_LAYOUT as L } from '../components/bottom-tabs-pager/constants';
 import type { TabAnimation } from '../components/bottom-tabs-pager/types';
@@ -13,8 +19,8 @@ import { useTheme } from '../context/ThemeContext';
 import { getAppTabBarPageIndices, pagerToTabBarProgress } from './appPagerRoutes';
 
 const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
-  Home: 'home-outline', Catalog: 'library-outline', QueCocino: 'restaurant-outline',
-  Pantry: 'file-tray-stacked-outline', List: 'basket-outline', Groups: 'people-outline',
+  Home: 'home-outline', QueCocino: 'restaurant-outline',
+  List: 'basket-outline', Groups: 'people-outline',
 };
 
 type Props = BottomTabBarProps & {
@@ -40,7 +46,10 @@ function Item({ route, index, options, selected, progress, onBarPress, onPress, 
     testID={options.tabBarButtonTestID ?? `app-tab-${route.name}`}
     onPressIn={() => runOnUI(onBarPress)()} onPress={onPress} onLongPress={onLongPress} style={styles.item}>
     <Animated.View pointerEvents="none" style={[styles.itemContent, animatedStyle]}>
-      <View><Ionicons name={icons[route.name] ?? 'ellipse-outline'} size={28} color={colors.ink} />
+      <View>{route.name === 'Pantry'
+        ? <PantryTabIcon size={28} color={colors.ink} />
+        : route.name === 'Catalog' ? <CatalogTabIcon size={28} color={colors.ink} />
+        : <Ionicons name={icons[route.name] ?? 'ellipse-outline'} size={28} color={colors.ink} />}
         {options.tabBarBadge != null && <View style={[styles.badge, options.tabBarBadgeStyle]}>
           <Text style={styles.badgeLabel}>{options.tabBarBadge}</Text>
         </View>}
@@ -51,9 +60,15 @@ function Item({ route, index, options, selected, progress, onBarPress, onPress, 
 
 export function AppPagerTabBar({ state, navigation, descriptors, animation, compactProgress, onBarPress, width, bottom, onPressTab }: Props) {
   const { scheme } = useTheme();
+  const pantryDiscovery = usePantryDiscovery();
+  const pantryActive = state.routes[state.index]?.name === 'Pantry';
+  const dismissDiscovery = pantryDiscovery.dismiss;
+  useEffect(() => { if (pantryActive) dismissDiscovery(); }, [pantryActive, dismissDiscovery]);
+  const visibility = useFloatingNavigation();
   const pageIndices = useMemo(() => getAppTabBarPageIndices(state.routes), [state.routes]);
   const slot = (width - L.padding * 2) / pageIndices.length;
   const pillWidth = slot - 4;
+  const pantryIndex = pageIndices.findIndex(pageIndex => state.routes[pageIndex].name === 'Pantry');
   const { progress, pillLead, stretch } = animation;
   const tabProgress = useDerivedValue(() => pagerToTabBarProgress(progress.value, pageIndices));
   const selectedIndex = pagerToTabBarProgress(state.index, pageIndices);
@@ -84,7 +99,15 @@ export function AppPagerTabBar({ state, navigation, descriptors, animation, comp
       ],
     };
   });
-  return <View pointerEvents="box-none" style={[styles.root, { width, bottom }]}
+  const discoveryStyle = useAnimatedStyle(() => ({
+    top: interpolate(compactProgress.value, [0, 1], [L.padding, (M.compactHeight - L.pillHeight) / 2]),
+    transform: [{ translateX: pantryIndex * slot + 2 }],
+  }));
+  return <><PantryWelcomeModal active={pantryActive} /><NativeAnimated.View pointerEvents={visibility?.hidden ? 'none' : 'box-none'}
+    accessibilityElementsHidden={visibility?.hidden} importantForAccessibility={visibility?.hidden ? 'no-hide-descendants' : 'auto'}
+    style={[styles.root, { width, bottom, transform: [{ translateY: visibility?.progress.interpolate({
+      inputRange: [0, 1], outputRange: [0, bottom + L.height + 40],
+    }) ?? 0 }] }]}
     onTouchStart={() => runOnUI(onBarPress)()}>
     <Animated.View pointerEvents="none" style={[styles.barShell, shellStyle]}>
       <GlassSurface glassEffectStyle="clear" fallbackColor={colors.white} style={styles.bar}>
@@ -93,6 +116,11 @@ export function AppPagerTabBar({ state, navigation, descriptors, animation, comp
         }]} />
         <Animated.View pointerEvents="none" style={[styles.pill, { width: pillWidth,
           backgroundColor: scheme === 'dark' ? colors.accentMid : colors.accentLight }, pillStyle]} />
+        {pantryIndex >= 0 && pantryDiscovery.visible && !pantryActive && (
+          <Animated.View pointerEvents="none" style={[styles.pill, { width: pillWidth }, discoveryStyle]}>
+            <PantryDiscoveryShine width={pillWidth} height={L.pillHeight} />
+          </Animated.View>
+        )}
       </GlassSurface>
     </Animated.View>
     <Animated.View pointerEvents="box-none" style={[styles.items, itemsStyle]}>
@@ -100,11 +128,11 @@ export function AppPagerTabBar({ state, navigation, descriptors, animation, comp
         const route = state.routes[pageIndex];
         return <Item key={route.key} route={route} index={index}
           options={descriptors[route.key].options} selected={selectedIndex === index} progress={tabProgress} onBarPress={onBarPress}
-          onPress={() => onPressTab(pageIndex)}
+          onPress={() => { if (route.name === 'Pantry') dismissDiscovery(); onPressTab(pageIndex); }}
           onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })} />;
       })}
     </Animated.View>
-  </View>;
+  </NativeAnimated.View></>;
 }
 
 const styles = StyleSheet.create({

@@ -1,0 +1,430 @@
+{
+  "date": "2026-11-06",
+  "context": {
+    "app": "Expo 58 development / Metro",
+    "comparison": "150 priced products per store; six image samples per store",
+    "samples_per_store": 6,
+    "database_mode": "read only"
+  },
+  "image_samples": [
+    {
+      "id": "03*70730",
+      "price": 0.32,
+      "thumbnail": "https://images.bonarea.com/03_70730_1.jpg",
+      "store": "bonarea",
+      "index": 3,
+      "bytes": 20266,
+      "width": 1000,
+      "height": 1000,
+      "format": "jpeg",
+      "cache": "public, max-age=43200",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "05*23543",
+      "price": 0.21,
+      "thumbnail": "https://images.bonarea.com/05_23543_1.png",
+      "store": "bonarea",
+      "index": 2,
+      "bytes": 295013,
+      "width": 1000,
+      "height": 1000,
+      "format": "png",
+      "cache": "public, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "05*51556",
+      "price": 0.07,
+      "thumbnail": "https://images.bonarea.com/05_51556_01.png",
+      "store": "bonarea",
+      "index": 1,
+      "bytes": 205980,
+      "width": 1000,
+      "height": 1000,
+      "format": "png",
+      "cache": "public, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "05*68702",
+      "price": 0.03,
+      "thumbnail": "https://images.bonarea.com/05_68702_1.png",
+      "store": "bonarea",
+      "index": 0,
+      "bytes": 489040,
+      "width": 1000,
+      "height": 1000,
+      "format": "png",
+      "cache": "public, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "37776",
+      "price": 0.26,
+      "thumbnail": "https://www.dia.es/product_images/37776/37776_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 1,
+      "bytes": 183729,
+      "width": 2400,
+      "height": 2400,
+      "format": "jpeg",
+      "cache": "private, no-transform, max-age=86400",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "192",
+      "price": 0.32,
+      "thumbnail": "https://www.dia.es/product_images/192/192_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 2,
+      "bytes": 426984,
+      "width": 2400,
+      "height": 2400,
+      "format": "jpeg",
+      "cache": "private, no-transform, max-age=86400",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "05*3918",
+      "price": 0.56,
+      "thumbnail": "https://images.bonarea.com/05_3918_1.png",
+      "store": "bonarea",
+      "index": 5,
+      "bytes": 542878,
+      "width": 1000,
+      "height": 1000,
+      "format": "png",
+      "cache": "public, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "05*66307",
+      "price": 0.47,
+      "thumbnail": "https://images.bonarea.com/05_66307_1.png",
+      "store": "bonarea",
+      "index": 4,
+      "bytes": 503844,
+      "width": 1000,
+      "height": 1000,
+      "format": "png",
+      "cache": "public, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "117243",
+      "price": 0.39,
+      "thumbnail": "https://www.dia.es/product_images/117243/117243_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 3,
+      "bytes": 337820,
+      "width": 2400,
+      "height": 2400,
+      "format": "jpeg",
+      "cache": "private, no-transform, max-age=86400",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "INT_1007509_ES",
+      "price": 0.15,
+      "thumbnail": "https://mam.cdn.schwarz/m/6434680_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 0,
+      "bytes": 39127,
+      "width": 384,
+      "height": 288,
+      "format": "png",
+      "cache": "private, no-transform, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "274312",
+      "price": 0,
+      "thumbnail": "https://www.dia.es/product_images/274312/274312_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 0,
+      "bytes": 215278,
+      "width": 2400,
+      "height": 2400,
+      "format": "jpeg",
+      "cache": "private, no-transform, max-age=86400",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "8830826784619_ES",
+      "price": 0.39,
+      "thumbnail": "https://mam.cdn.schwarz/m/5195785_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 2,
+      "bytes": 46321,
+      "width": 384,
+      "height": 288,
+      "format": "png",
+      "cache": "private, no-transform, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "8807648765803_ES",
+      "price": 0.29,
+      "thumbnail": "https://mam.cdn.schwarz/m/2422053_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 1,
+      "bytes": 51558,
+      "width": 384,
+      "height": 288,
+      "format": "png",
+      "cache": "private, no-transform, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "20280",
+      "price": 0.5,
+      "thumbnail": "https://www.dia.es/product_images/20280/20280_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 4,
+      "bytes": 210458,
+      "width": 2400,
+      "height": 2400,
+      "format": "jpeg",
+      "cache": "private, no-transform, max-age=86400",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "300611",
+      "price": 0.61,
+      "thumbnail": "https://www.dia.es/product_images/300611/300611_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 5,
+      "bytes": 223051,
+      "width": 2400,
+      "height": 2400,
+      "format": "jpeg",
+      "cache": "private, no-transform, max-age=86400",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "8828401035115_ES",
+      "price": 0.76,
+      "thumbnail": "https://mam.cdn.schwarz/m/4930636_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 5,
+      "bytes": 41696,
+      "width": 384,
+      "height": 288,
+      "format": "png",
+      "cache": "private, no-transform, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "8806726149995_ES",
+      "price": 0.54,
+      "thumbnail": "https://mam.cdn.schwarz/m/5924970_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 3,
+      "bytes": 22147,
+      "width": 384,
+      "height": 288,
+      "format": "png",
+      "cache": "private, no-transform, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "22139",
+      "price": 0.24,
+      "thumbnail": "https://prod-mercadona.imgix.net/images/3e2137b23f63805384c0242a03187644.jpeg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 1,
+      "bytes": 7993,
+      "width": 300,
+      "height": 300,
+      "format": "jpeg",
+      "cache": "public, max-age=31536000",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "69443",
+      "price": 0.15,
+      "thumbnail": "https://prod-mercadona.imgix.net/images/ace6cddb107859b9d019cdd773ffda00.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 0,
+      "bytes": 5192,
+      "width": 300,
+      "height": 300,
+      "format": "jpeg",
+      "cache": "public, max-age=31536000",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "8806445459307_ES",
+      "price": 0.69,
+      "thumbnail": "https://mam.cdn.schwarz/m/4366217_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 4,
+      "bytes": 50842,
+      "width": 384,
+      "height": 288,
+      "format": "png",
+      "cache": "private, no-transform, max-age=43200",
+      "contentType": "image/png"
+    },
+    {
+      "id": "28470",
+      "price": 0.26,
+      "thumbnail": "https://prod-mercadona.imgix.net/images/0fb6d546e75e19feb0ace18a46c62bc0.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 2,
+      "bytes": 5202,
+      "width": 300,
+      "height": 300,
+      "format": "jpeg",
+      "cache": "public, max-age=31536000",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "28689",
+      "price": 0.45,
+      "thumbnail": "https://prod-mercadona.imgix.net/images/ad99fabc3e2332435c5bcea78b320bac.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 5,
+      "bytes": 6733,
+      "width": 300,
+      "height": 300,
+      "format": "jpeg",
+      "cache": "public, max-age=31536000",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "12978",
+      "price": 0.29,
+      "thumbnail": "https://prod-mercadona.imgix.net/images/fd26e40a89a4aa97040ff1a8e9f1a90a.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 3,
+      "bytes": 4751,
+      "width": 300,
+      "height": 300,
+      "format": "jpeg",
+      "cache": "public, max-age=31536000",
+      "contentType": "image/jpeg"
+    },
+    {
+      "id": "28973",
+      "price": 0.39,
+      "thumbnail": "https://prod-mercadona.imgix.net/images/099086436c7013dfd5c389e6c61cc89d.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 4,
+      "bytes": 8173,
+      "width": 300,
+      "height": 300,
+      "format": "jpeg",
+      "cache": "public, max-age=31536000",
+      "contentType": "image/jpeg"
+    }
+  ],
+  "dia_thumbnail_samples": [
+    {
+      "store": "dia-thumbnail",
+      "id": "37776",
+      "thumbnail": "https://www.dia.es/product_images/37776/37776_ISO_0_ES.jpg?imwidth=384",
+      "status": 200,
+      "bytes": 14432,
+      "width": 392,
+      "height": 392,
+      "cache": "private, no-transform, max-age=86400",
+      "originalBytes": 183729
+    },
+    {
+      "store": "dia-thumbnail",
+      "id": "192",
+      "thumbnail": "https://www.dia.es/product_images/192/192_ISO_0_ES.jpg?imwidth=384",
+      "status": 200,
+      "bytes": 27915,
+      "width": 392,
+      "height": 392,
+      "cache": "private, no-transform, max-age=86400",
+      "originalBytes": 426984
+    },
+    {
+      "store": "dia-thumbnail",
+      "id": "117243",
+      "thumbnail": "https://www.dia.es/product_images/117243/117243_ISO_0_ES.jpg?imwidth=384",
+      "status": 200,
+      "bytes": 24845,
+      "width": 392,
+      "height": 392,
+      "cache": "private, no-transform, max-age=86400",
+      "originalBytes": 337820
+    },
+    {
+      "store": "dia-thumbnail",
+      "id": "274312",
+      "thumbnail": "https://www.dia.es/product_images/274312/274312_ISO_0_ES.jpg?imwidth=384",
+      "status": 200,
+      "bytes": 32561,
+      "width": 392,
+      "height": 392,
+      "cache": "private, no-transform, max-age=86400",
+      "originalBytes": 215278
+    },
+    {
+      "store": "dia-thumbnail",
+      "id": "20280",
+      "thumbnail": "https://www.dia.es/product_images/20280/20280_ISO_0_ES.jpg?imwidth=384",
+      "status": 200,
+      "bytes": 20374,
+      "width": 392,
+      "height": 392,
+      "cache": "private, no-transform, max-age=86400",
+      "originalBytes": 210458
+    },
+    {
+      "store": "dia-thumbnail",
+      "id": "300611",
+      "thumbnail": "https://www.dia.es/product_images/300611/300611_ISO_0_ES.jpg?imwidth=384",
+      "status": 200,
+      "bytes": 20769,
+      "width": 392,
+      "height": 392,
+      "cache": "private, no-transform, max-age=86400",
+      "originalBytes": 223051
+    }
+  ],
+  "decode_and_draw_benchmark": {
+    "method": "macOS ImageIO: recreate CGImageSource, decode immediately, draw into 180x180 RGBA bitmap; data already in RAM, 12 repetitions/image; not app FPS",
+    "samples_per_group": 72,
+    "median_ms": {
+      "mercadona": 1.138,
+      "lidl": 2.335,
+      "bonarea": 20.658,
+      "dia_original": 23.983,
+      "dia_thumbnail": 2.163
+    },
+    "p95_ms": {
+      "mercadona": 1.274,
+      "lidl": 2.876,
+      "bonarea": 22.417,
+      "dia_original": 27.485,
+      "dia_thumbnail": 3.597
+    }
+  },
+  "native_cache_check": {
+    "device": "iPhone 15 Pro simulator / iOS 26.5",
+    "verified_after_opening_dia": [
+      {
+        "id": "37776",
+        "dimensions": [
+          392,
+          392
+        ],
+        "bytes": 14432
+      },
+      {
+        "id": "192",
+        "dimensions": [
+          392,
+          392
+        ],
+        "bytes": 27915
+      }
+    ]
+  }
+}

@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { canonicalPricePerUnit } from './lib/price.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
+import { hasGlutenFreeName } from './lib/gluten-free-names.mjs';
 import { normalizeAlcampoOffer } from './lib/retailer-offers.mjs';
 import { AlcampoApi } from './lib/alcampo-api.mjs';
 import { assertAlcampoRegion, runAlcampoOffers } from './lib/alcampo-offers.mjs';
@@ -182,6 +183,7 @@ function normalizeEntity(entity, id, leaf, catName) {
     price_per_unit: ppu?.value ?? null, price_per_unit_unit: ppu?.unit ?? null,
     available: entity.available !== false,
     published: true,
+    gluten_free_label: leaf.n2 === 'OC101204' || hasGlutenFreeName(entity.name, entity.displayName),
     raw: entity,
     synced_at: runStart,
   };
@@ -244,6 +246,9 @@ async function main() {
       const checkpoint = JSON.parse(await readFile(RESUME_FILE, 'utf8'));
       if (checkpoint.regionId) assertAlcampoRegion(regionId, checkpoint.regionId);
       const restored = restoreCheckpoint(checkpoint);
+      if ([...restored.products.values()].some((row) => typeof row.gluten_free_label !== 'boolean')) {
+        throw new Error('checkpoint anterior a la clasificación sin gluten; inicia un recorrido completo sin RESUME');
+      }
       const reconciliation = reconcileTraversal(checkpoint, restored, traversal, legacyTraversalId);
       ({ products, campaigns, completed, seenProductIds } = restored);
       if (reconciliation.revalidate) {
@@ -274,6 +279,7 @@ async function main() {
         row = normalizeEntity(entity, id, category, catName);
         products.set(id, row);
       }
+      if (leaf?.n2 === 'OC101204' || hasGlutenFreeName(entity.name, entity.displayName)) row.gluten_free_label = true;
       enrichProductPromotion(row, entity, source);
       seenProductIds.add(id);
     }

@@ -7,6 +7,7 @@ import Animated from 'react-native-reanimated';
 import { useTabBarScroll } from '../../hooks/useTabBarScroll';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { PagerGestureContext } from './PagerGestureContext';
+import { FlashList, type FlashListProps, type FlashListRef } from '@shopify/flash-list';
 
 function useScrollGesture(horizontal?: boolean | null) {
   const pager = useContext(PagerGestureContext);
@@ -26,6 +27,10 @@ const NativeSectionList = forwardRef<SectionList<unknown>, SectionListProps<unkn
 const AnimatedSectionList = Animated.createAnimatedComponent(NativeSectionList);
 // Preserve custom CellRendererComponent support in the public RN wrapper contract.
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<unknown>);
+const NativeRecyclingList = forwardRef<FlashListRef<unknown>, FlashListProps<unknown>>(function NativeRecyclingList(props, ref) {
+  return <FlashList {...props} ref={ref} />;
+});
+const AnimatedRecyclingList = Animated.createAnimatedComponent(NativeRecyclingList);
 
 function useScrollBehavior({ tabBarScroll, ...props }: ScrollViewProps & ScrollBehavior) {
   const enabled = !!tabBarScroll && !props.horizontal;
@@ -64,6 +69,19 @@ export const PagerNativeFlatList = forwardRef<FlatList, FlatListProps<unknown> &
     ListFooterComponent={spacer ? <>{footerElement(props.ListFooterComponent)}{spacer}</> : props.ListFooterComponent} />;
   return gesture ? <GestureDetector gesture={gesture}>{list}</GestureDetector> : list;
 }) as <ItemT>(props: FlatListProps<ItemT> & ScrollBehavior & RefAttributes<FlatList<ItemT>>) => ReactElement;
+
+/** Reutiliza celdas de productos conservando los gestos y scroll del pager. */
+export const PagerNativeRecyclingList = forwardRef<FlashListRef<unknown>, FlashListProps<unknown> & ScrollBehavior>(function PagerNativeRecyclingList({ tabBarScroll, ...props }, ref) {
+  const gesture = useScrollGesture(props.horizontal);
+  const { spacer, ...behavior } = useScrollBehavior({ tabBarScroll, horizontal: props.horizontal ?? false,
+    contentContainerStyle: props.contentContainerStyle, onScroll: props.onScroll,
+    onScrollBeginDrag: props.onScrollBeginDrag, onScrollEndDrag: props.onScrollEndDrag,
+    onMomentumScrollBegin: props.onMomentumScrollBegin, onMomentumScrollEnd: props.onMomentumScrollEnd });
+  const list = <AnimatedRecyclingList {...props} ref={ref} {...behavior} scrollEventThrottle={16}
+    scrollToOverflowEnabled={false} overScrollMode={props.overScrollMode ?? 'never'}
+    ListFooterComponent={spacer ? <>{footerElement(props.ListFooterComponent)}{spacer}</> : props.ListFooterComponent} />;
+  return gesture ? <GestureDetector gesture={gesture}>{list}</GestureDetector> : list;
+}) as <ItemT>(props: FlashListProps<ItemT> & ScrollBehavior & RefAttributes<FlashListRef<ItemT>>) => ReactElement;
 
 export type PagerNativeSectionList<ItemT, SectionT = object> = SectionList<ItemT, SectionT>;
 export const PagerNativeSectionList = forwardRef<SectionList<unknown>, SectionListProps<unknown> & ScrollBehavior>(function PagerNativeSectionList({ tabBarScroll, ...props }, ref) {

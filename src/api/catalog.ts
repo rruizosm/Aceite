@@ -50,6 +50,17 @@ export async function fetchProductPriceChange(
   postalCode: string | null = null,
   lidlStoreId: string | null = null,
 ): Promise<ProductPriceChange | null> {
+  return cacheCatalogRequest(productPriceChangeKey(store, productId, postalCode, lidlStoreId),
+    () => fetchProductPriceChangeUncached(store, productId, postalCode, lidlStoreId));
+}
+
+export const productPriceChangeKey = (
+  store: CatalogStore, productId: string, postalCode: string | null, lidlStoreId: string | null,
+) => catalogRequestKey('productPriceChange', [store, productId, postalCode, lidlStoreId]);
+
+async function fetchProductPriceChangeUncached(
+  store: CatalogStore, productId: string, postalCode: string | null, lidlStoreId: string | null,
+): Promise<ProductPriceChange | null> {
   if (store === 'lidl' && !lidlStoreId) return null;
   if (store === 'bm') {
     const locationId = await resolveBmLocationId(postalCode);
@@ -708,11 +719,11 @@ const mapBonpreu = (r: any): BonpreuProduct => {
 };
 
 const BONPREU_COLS =
-  'id, display_name, display_name_ca, gluten_free_label, packaging, thumbnail, unit_price, category_name, price_per_unit, price_per_unit_unit';
+  'id, display_name, display_name_ca, gluten_free_label, packaging, thumbnail, unit_price, category_name, price_per_unit, price_per_unit_unit, promo_price, promo_base_price, promo_name, promo_name_ca, promo_text';
 // La ficha se carga por id al abrir el modal; evita enviar ingredientes y
 // nutrición en cada fila de búsquedas, categorías y listados.
 const BONPREU_DETAIL_COLS =
-  `${BONPREU_COLS}, brand, product_info, supplier_name, ingredients, nutrition, promo_price, promo_base_price, promo_name, promo_name_ca, promo_text, price_format`;
+  `${BONPREU_COLS}, brand, product_info, supplier_name, ingredients, nutrition, price_format`;
 
 /** Búsqueda por nombre en el catálogo de BonpreuEsclat (server-side). Bilingüe:
  *  en català busca/muestra por la columna catalana (display_name_ca[_norm]). */
@@ -1095,8 +1106,9 @@ async function fetchGlutenFreeLabelProducts<T>(
   onPage?: (page: T[]) => void,
   order: Exclude<BrowseOrder, boolean> = 'priceAsc',
   apply?: (query: any) => any,
+  nameColumn?: string,
 ): Promise<T[]> {
-  const orderColumn = getLanguage() === 'ca' ? 'display_name_ca_norm' : 'display_name_norm';
+  const orderColumn = nameColumn ?? (getLanguage() === 'ca' ? 'display_name_ca_norm' : 'display_name_norm');
   const products: T[] = [];
   let cursor: BrowseCursor | null = null;
   do {
@@ -2369,6 +2381,7 @@ export async function fetchHiperdinoProductsByCategory(categoryId: string, limit
 // solo está en ~20 % de las fichas (columna, no mostrada); el comparador casa por
 // nombre. Ver migración alcampo_catalog.sql.
 export interface AlcampoProduct {
+  glutenFreeByTag?: boolean;
   id: string;                  // productId (UUID de Ocado)
   displayName: string;         // incluye marca y formato
   brand: string | null;
@@ -2392,6 +2405,7 @@ export interface AlcampoProduct {
 }
 
 const mapAlcampo = (r: any): AlcampoProduct => ({
+  glutenFreeByTag: r.gluten_free_label === true,
   id: r.id,
   displayName: r.display_name,
   brand: r.brand ?? null,
@@ -2414,12 +2428,19 @@ const mapAlcampo = (r: any): AlcampoProduct => ({
 });
 
 const ALCAMPO_COLS =
-  'id, display_name, brand, packaging, thumbnail, unit_price, price_format, category_name, price_per_unit, price_per_unit_unit';
+  'id, display_name, gluten_free_label, brand, packaging, thumbnail, unit_price, price_format, category_name, price_per_unit, price_per_unit_unit';
 const ALCAMPO_OFFER_COLS =
   `${ALCAMPO_COLS}, promo_name, promo_text, promo_price, promo_base_price, promo_start, promo_end`;
 // Columnas de ficha: solo para el detalle (cargas pesadas → no se piden en listados).
 const ALCAMPO_DETAIL_COLS =
   `${ALCAMPO_COLS}, description, ingredients, nutrition, conservation, preparation, denomination, operator, origin, ean`;
+
+export function fetchAlcampoGlutenFreeProducts(
+  signal?: AbortSignal, onPage?: (page: AlcampoProduct[]) => void,
+  order: Exclude<BrowseOrder, boolean> = 'priceAsc',
+): Promise<AlcampoProduct[]> {
+  return fetchGlutenFreeLabelProducts('alcampo_products', ALCAMPO_COLS, mapAlcampo, signal, onPage, order, undefined, 'display_name_norm');
+}
 
 /** Búsqueda por nombre en el catálogo de Alcampo (server-side). */
 export async function searchAlcampoProducts(query: string, limit = 50, signal?: AbortSignal, offset = 0, order: CatalogSearchOrder = 'relevance'): Promise<AlcampoProduct[]> {
@@ -2747,6 +2768,11 @@ export async function fetchPlusfrescProductsByCategory(categoryId: string, posta
 
 // ─── BM (catálogo multizona por código postal) ──────────────────────────────
 export interface BmProduct {
+  description?: string | null;
+  ingredients?: string | null;
+  allergens?: string | null;
+  nutrition?: string | null;
+  conservation?: string | null;
   id: string;
   displayName: string;
   glutenFreeByTag?: boolean;
@@ -2767,6 +2793,11 @@ export interface BmProduct {
 const BM_COLS = 'location_id, id, display_name, gluten_free_label, brand, packaging, thumbnail, unit_price, price_format, category_name, cart_category_name, price_per_unit, price_per_unit_unit, promo_type, promo_name, promo_text, promo_price, promo_base_price, promo_start, promo_end, available, is_new, first_seen_at';
 
 const mapBm = (row: any): BmProduct => ({
+  description: row.description ?? null,
+  ingredients: row.ingredients ?? null,
+  allergens: row.allergens ?? null,
+  nutrition: row.nutrition ?? null,
+  conservation: row.conservation ?? null,
   id: row.id,
   displayName: row.display_name,
   glutenFreeByTag: row.gluten_free_label === true,
@@ -2879,7 +2910,7 @@ export async function fetchBmProduct(id: string, postalCode: string | null): Pro
   if (!locationId) return null;
   const { data, error } = await supabase
     .from('bm_product_locations')
-    .select(BM_COLS)
+    .select(`${BM_COLS}, ingredients, allergens, nutrition, conservation`)
     .eq('location_id', locationId)
     .eq('id', id)
     .eq('published', true)
@@ -4168,9 +4199,9 @@ async function fetchCarrefourOffersLegacy(
 
 /** Ofertas de BonpreuEsclat: productos de la categoría "Ofertas" (bilingüe), que
  *  el sync marca con `promo_name` = tipo de promo ("Precio rebajado", "2ª unidad
- *  con descuento"…). En el listado de Bonpreu no hay precio tachado ni fecha de
- *  caducidad → prevPrice/promoEnd van null y la oferta se ve mientras el sync la
- *  siga listando (se limpia sola cuando el producto sale de "Ofertas"). Keyset
+ *  con descuento"…). Las rebajas directas usan promo_price/promo_base_price;
+ *  lotes y segundas unidades conservan sus condiciones sin precio tachado.
+ *  Sin fecha de caducidad: el sync limpia las ofertas que desaparecen. Keyset
  *  alfabético como Carrefour. Requiere supabase/migrations/bonpreu_offers.sql. */
 export async function fetchBonpreuOffers(
   cursor: BrowseCursor | null,
@@ -4192,7 +4223,7 @@ export async function fetchBonpreuOffers(
     product: bonpreuToUI(mapBonpreu(r)),
     promoName: (ca && r.promo_name_ca ? r.promo_name_ca : r.promo_name) ?? null,
     promoEnd: null,
-    prevPrice: null,
+    prevPrice: bonpreuToUI(mapBonpreu(r)).promotionPreviousPrice ?? null,
   }));
   return { items, nextCursor };
 }
@@ -4662,7 +4693,7 @@ function mapOfferSearchRows(
       product: bonpreuToUI(mapBonpreu(row)),
       promoName: (ca && row.promo_name_ca ? row.promo_name_ca : row.promo_name) ?? null,
       promoEnd: null,
-      prevPrice: null,
+      prevPrice: bonpreuToUI(mapBonpreu(row)).promotionPreviousPrice ?? null,
     }));
   }
   if (store === 'consum') return rows.flatMap((row) => {

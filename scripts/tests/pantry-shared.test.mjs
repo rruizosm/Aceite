@@ -15,6 +15,7 @@ function load(path, dependencies = {}, globals = {}) {
   return module.exports;
 }
 const layout = load('lib/pantryLayout');
+const { FREE_PANTRY_SHELF_LIMIT } = load('constants/limits');
 const merge = load('lib/pantryMerge', { './pantryLayout': layout });
 const empty = () => ({ items: [], shelfCount: 3 });
 const product = { id: '10699', name: 'Leche', illustrationUrl: 'https://example.com/milk.webp' };
@@ -256,27 +257,42 @@ test('manual shelf gaps persist in the group and are shown at the same x to anot
 });
 
 
-test('shared free shelves stop at two even with rapid actions; Plus can grow and legacy stock is preserved', async () => {
+test('shared free shelves stop at three even with rapid actions; Plus can grow and legacy stock is preserved', async () => {
   const env = environment();
   for (const section of ['pantry', 'fridge']) {
     env.database.set(`home:${section}`, { layout: { items: [], shelfCount: 1 }, revision: 0 });
-    const free = env.mount('alice', 'home', section, 2);
+    const free = env.mount('alice', 'home', section, FREE_PANTRY_SHELF_LIMIT);
     free.render(); await settle();
     const actions = free.render();
-    actions.addShelf(); actions.addShelf(); actions.insertShelfBelow(0);
+    actions.addShelf(); actions.insertShelfBelow(0); actions.addShelf();
     await settle();
-    assert.equal(free.render().shelfCount, 2);
+    assert.equal(free.render().shelfCount, 3);
     free.unmount();
     const plus = env.mount('alice', 'home', section);
     plus.render(); await settle();
     plus.render().insertShelfBelow(0); await settle();
     plus.render().addShelf(); await settle();
-    assert.equal(plus.render().shelfCount, 4);
+    assert.equal(plus.render().shelfCount, 5);
     plus.unmount();
-    const expired = env.mount('alice', 'home', section, 2);
+    const expired = env.mount('alice', 'home', section, FREE_PANTRY_SHELF_LIMIT);
     expired.render(); await settle();
     expired.render().addShelf(); expired.render().insertShelfBelow(0); await settle();
-    assert.equal(expired.render().shelfCount, 4);
+    assert.equal(expired.render().shelfCount, 5);
     expired.unmount();
   }
+});
+
+test('shared pending stock keeps concurrent edits when another member explicitly places it', () => {
+  const pending = { ...item('queued'), awaitingPlacement: true, pendingPlacement: true };
+  const before = stock(pending);
+  const local = stock({ ...pending, quantity: 6 });
+  const { awaitingPlacement, pendingPlacement, ...placed } = pending;
+  const remote = stock({ ...placed, ...layout.pantrySlotPlacement(2, 1), manualPosition: true });
+  const merged = merge.mergePantryLayout(before, local, remote);
+  const restored = layout.decodePantryLayout(layout.encodePantryLayout(merged));
+  assert.equal(restored.items[0].quantity, 6);
+  assert.equal(restored.items[0].awaitingPlacement, undefined);
+  assert.equal(layout.arrangePantryItems(restored.items).placed.length, 1);
+  const awaiting = merge.mergePantryLayout(empty(), before, stock(item('other')));
+  assert.equal(awaiting.items.find(entry => entry.instanceId === 'queued').awaitingPlacement, true);
 });

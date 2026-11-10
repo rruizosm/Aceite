@@ -1,3 +1,7 @@
+## Sin gluten (2026-11-07)
+
+Los syncs marcan productos por la categoría exclusiva `OC101204` («Sin Gluten apto Celíacos») o por declaraciones explícitas en el nombre. La pertenencia se acumula al encontrar el producto en varias hojas. Un checkpoint anterior a este cambio no se puede reanudar: se necesita un recorrido completo nuevo. El backfill remoto por nombre y categoría conservada identifica 607 productos publicados; el recorrido completo puede añadir otros.
+
 # Acceso JSON a Alcampo — verificado el 28-09-2026
 
 Hay acceso anónimo a categorías y ofertas. **El listado general de productos

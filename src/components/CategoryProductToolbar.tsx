@@ -64,6 +64,7 @@ export default function CategoryProductToolbar({ query, onQueryChange, sort, onS
   const segmentControl = <K extends string,>(segments: Segment<K>[], value: K, onChange: (key: K) => void) =>
     glassAvailable || Platform.OS === 'android'
       ? <SlidingSegments compact dense emphasized transparentTrack={Platform.OS === 'android'}
+          selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
           segments={segments} value={value} onChange={onChange} />
       : <View style={[styles.viewToggle, styles.prodToggleDense]}>{segments.map((segment) => {
           const active = value === segment.key;

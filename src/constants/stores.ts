@@ -9,7 +9,7 @@ export type CatalogStore = 'mercadona' | 'esclat' | 'carrefour' | 'bonarea' | 'c
 
 /** Metadatos (nombre + icono) en orden de aparición. */
 export const CATALOG_STORES: { key: CatalogStore; name: string; icon: number | null }[] = [
-  { key: 'mercadona', name: 'Mercadona',     icon: require('../../assets/stores/mercadona.png') },
+  { key: 'mercadona', name: 'Mercadona',     icon: require('../../assets/stores/mercadona-icon.png') },
   { key: 'esclat',    name: 'BonpreuEsclat', icon: require('../../assets/stores/bonpreuesclat.png') },
   { key: 'carrefour', name: 'Carrefour',     icon: require('../../assets/stores/carrefour.png') },
   { key: 'bonarea',   name: 'bonÀrea',       icon: require('../../assets/stores/bonarea.png') },
