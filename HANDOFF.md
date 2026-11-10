@@ -8394,4 +8394,3 @@ dashboard privado `rruizosm/QueFalta-Datos` (`QueFaltaDatos/`, Astro SSR + servi
 - `.easignore` excluye `assets/product-cutouts/` (2,4 GB locales), que contiene
   fuentes, recortes y evidencias ajenas al build. Se conservan los lotes en curso;
   las imágenes publicadas se cargan por URL. No se ha lanzado un build remoto.
-

@@ -1,3 +1,11 @@
+## Integración Mac y Windows (2026-11-10)
+
+- Integrados los cambios de Mac y los syncs de Windows para Carrefour, Alcampo
+  y Lidl. Se conserva el runner de El Jamón de main y se usa el checkpoint de
+  Alcampo de Windows, referenciado mediante Git LFS.
+- Sin nuevos lotes de recortes en Git. Las migraciones incluidas se versionan
+  junto con el código; esta integración no las aplica ni lanza una OTA.
+
 ## Android: transición al cerrar fichas de producto (local, 2026-11-10)
 
 - En Despensa y Nevera, la ficha amplía la imagen desde la balda y la devuelve
@@ -9476,4 +9484,3 @@ con el límite de cestas activado se verifica el acceso antes de mostrar datos.
   acompaña a «Repetir compra». Traducciones en español y catalán.
 - Pendiente aplicar `supabase/pending_delete_purchases.sql` en Supabase antes de
   que funcione el borrado. No se ha aplicado en remoto; validar RLS y cascada.
-

@@ -522,7 +522,7 @@ function PantryShelf({ items, today, shelfCount = PANTRY_DEFAULT_SHELF_COUNT, se
     if (layout.width <= 0) return;
     setFrame((previous) => previous.width === layout.width ? previous : { width: layout.width });
   }}>
-    <Animated.View testID={`${testIDPrefix}-shelf-spacer`} pointerEvents="none" accessible={false} style={spacerStyle} />
+    <Animated.View testID={`${testIDPrefix}-shelf-spacer`} pointerEvents="none" accessible={false} style={[{ height: frameHeight }, spacerStyle]} />
     {width > 0 && <Animated.View ref={canvasRef} collapsable={false} testID={`${testIDPrefix}-canvas`} style={[{ position: 'absolute', width,
       left: (frame.width - width) / 2, top: -topTrim }, canvasHeightStyle]}>
       {Array.from({ length: shelfCount }, (_, index) => <AnimatedShelfBoard key={index}

@@ -389,7 +389,7 @@ test('information panel fits its content, keeps actions close and leaves room be
   tree = h.render();
   const panel = tree.find(node => node.props?.testID === 'pantry-focus-panel');
   const bounds = panel.props.style[1];
-  assert.equal(bounds.bottom, 34 + 48);
+  assert.equal(bounds.bottom, 34 + 48 - 36);
   assert.equal(844 - bounds.top - bounds.bottom, 384);
   const actions = tree.find(node => node.type === 'View' && nodes(node.props?.children)
     .some(child => child.props?.testID === 'pantry-focus-add-cart') && node.props?.style?.justifyContent === 'flex-end');
@@ -412,5 +412,5 @@ test('information panel fits its content, keeps actions close and leaves room be
   const expanded = h.render().find(node => node.props?.testID === 'pantry-focus-panel').props.style[1];
   assert.ok(844 - expanded.top - expanded.bottom < 1200, 'long content retains bounded scroll space');
   assert.equal(expanded.bottom, bounds.bottom);
-  assert.equal(expanded.top, 44 + Math.min(120, 390 * 0.3) + 12, 'limit only at the screen space reserved below the photo');
+  assert.equal(expanded.top, 44 + Math.min(120, 390 * 0.3) + 12 + 36, 'limit only at the screen space reserved below the photo');
 });

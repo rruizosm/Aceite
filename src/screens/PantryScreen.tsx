@@ -107,7 +107,7 @@ export function PantryScreenContent({ userId, groupId }: { userId: string | null
     void syncPantryExpiryNotifications(userId, { groupId, pantry: { items: pantryItems }, fridge: { items: fridgeItems } });
   }, [userId, groupId, pantry.ready, pantryItems, fridge.ready, fridgeItems]);
   const [section, setSection] = useState<PantrySection>('pantry');
-  const { items, shelfCount, shelfLabels, ready, loadError, saveError, conflict, update, retryLoad, retrySave } = section === 'pantry' ? pantry : fridge;
+  const { items, shelfCount, ready, loadError, saveError, conflict, update, retryLoad, retrySave } = section === 'pantry' ? pantry : fridge;
   const [fridgeVisited, setFridgeVisited] = useState(false);
   useEffect(() => {
     if (!pantry.ready || !fridge.ready || fridgeVisited) return;
@@ -839,7 +839,7 @@ export function PantryScreenContent({ userId, groupId }: { userId: string | null
           ? { store: selected.product.store ?? 'mercadona', id: selected.product.id }
           : null} onClose={() => setDetailOpen(false)} />
       </PantryProductFocus>}
-      {pickerMounted && <NativeAnimated.View testID="pantry-picker-transition"
+      {(searchOpen || pickerMounted) && <NativeAnimated.View testID="pantry-picker-transition"
         pointerEvents={searchOpen ? 'auto' : 'none'} accessibilityElementsHidden={!searchOpen}
         importantForAccessibility={searchOpen ? 'auto' : 'no-hide-descendants'}
         style={[StyleSheet.absoluteFill, { transform: [{ translateY: pickerProgress.interpolate({

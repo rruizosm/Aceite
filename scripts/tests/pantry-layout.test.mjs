@@ -47,7 +47,7 @@ test('damaged shelf labels do not prevent recovering the inventory', () => {
   } };
   const restored = layout.decodePantryLayout(JSON.stringify(raw));
   assert.deepEqual(restored.items, raw.items);
-  assert.deepEqual(restored.shelfLabels, { 0: { name: 'a'.repeat(40), emoji: null }, 1: { name: 'Conservas', emoji: null } });
+  assert.deepEqual(restored.shelfLabels, { 0: { name: 'a'.repeat(60), emoji: null }, 1: { name: 'Conservas', emoji: null } });
 });
 
 test('extra shelves and their products survive storage, including empty shelves and legacy layouts', () => {
