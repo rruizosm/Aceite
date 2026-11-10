@@ -25,7 +25,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
 import { useAuth } from '../context/AuthContext';
-import { useThemedStyles } from '../context/ThemeContext';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import HardShadow from '../components/HardShadow';
@@ -87,7 +87,8 @@ function LoginBubbleBackdrop({
 }
 
 export default function LoginScreen() {
-  const styles = useThemedStyles(themedStyles);
+  const { scheme } = useTheme();
+  const styles = useThemedStyles(() => themedStyles(scheme === 'dark'));
   const { width, height, fontScale } = useWindowDimensions();
   const largeText = fontScale >= 1.6;
   const reducedMotion = useReducedMotion();
@@ -106,7 +107,6 @@ export default function LoginScreen() {
   const [busy, setBusy] = useState<null | 'google' | 'apple' | 'email'>(null);
   const [appleAvailable, setAppleAvailable] = useState(Platform.OS === 'ios');
   const [emailExpanded, setEmailExpanded] = useState(false);
-  const [emailPanelAttached, setEmailPanelAttached] = useState(false);
   const [emailPanelHeight, setEmailPanelHeight] = useState(0);
   const [email, setEmail] = useState('');
   const [emailSent, setEmailSent] = useState(false);
@@ -130,11 +130,8 @@ export default function LoginScreen() {
   }, [authCallbackError, clearAuthCallbackError]);
 
   useEffect(() => {
-    if (emailExpanded) setEmailPanelAttached(true);
-
     if (reducedMotion) {
       emailTransition.setValue(emailExpanded ? 1 : 0);
-      setEmailPanelAttached(emailExpanded);
       return;
     }
 
@@ -145,9 +142,7 @@ export default function LoginScreen() {
       useNativeDriver: false,
     });
 
-    animation.start(({ finished }) => {
-      if (finished && !emailExpanded) setEmailPanelAttached(false);
-    });
+    animation.start();
 
     return () => animation.stop();
   }, [emailExpanded, emailTransition, reducedMotion]);
@@ -241,12 +236,14 @@ export default function LoginScreen() {
         >
           <View style={[styles.authContent, largeText && styles.authContentLarge]}>
             <View style={styles.loginCopy}>
-              <Image
-                source={QUEFALTA_LOGO}
-                resizeMode="contain"
-                style={[styles.loginLogo, largeText && styles.loginLogoLargeText]}
-                accessibilityLabel="QuéFalta"
-              />
+              <View style={styles.loginLogoBackdrop}>
+                <Image
+                  source={QUEFALTA_LOGO}
+                  resizeMode="contain"
+                  style={[styles.loginLogo, largeText && styles.loginLogoLargeText]}
+                  accessibilityLabel="QuéFalta"
+                />
+              </View>
               <Text style={styles.loginTitle} maxFontSizeMultiplier={1.45}>
                 {t('login.title')}
               </Text>
@@ -330,10 +327,9 @@ export default function LoginScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ expanded: emailExpanded }}
                 >
-                  <HardShadow
+                  <View
                     style={[
                       styles.emailToggleButton,
-                      emailPanelAttached && styles.emailToggleButtonExpanded,
                       busy !== null && styles.buttonDisabled,
                     ]}
                   >
@@ -346,7 +342,7 @@ export default function LoginScreen() {
                       size={17}
                       color={colors.inkSoft}
                     />
-                  </HardShadow>
+                  </View>
                 </TouchableOpacity>
 
                 <Animated.View
@@ -469,7 +465,7 @@ export default function LoginScreen() {
   );
 }
 
-const themedStyles = () => StyleSheet.create({
+const themedStyles = (dark: boolean) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.paper,
@@ -498,6 +494,11 @@ const themedStyles = () => StyleSheet.create({
     gap: 7,
     marginBottom: 22,
     paddingHorizontal: 10,
+  },
+  loginLogoBackdrop: {
+    padding: dark ? 10 : 0,
+    borderRadius: 20,
+    backgroundColor: dark ? '#DADAD6' : 'transparent',
   },
   loginLogo: {
     width: 104,
@@ -555,7 +556,7 @@ const themedStyles = () => StyleSheet.create({
     paddingHorizontal: 24,
     gap: 12,
     borderRadius: 17,
-    borderColor: colors.border,
+    borderColor: dark ? 'rgba(255,255,255,0.45)' : colors.border,
     backgroundColor: colors.white,
   },
   appleButton: {
@@ -571,21 +572,13 @@ const themedStyles = () => StyleSheet.create({
     backgroundColor: '#000000',
   },
   emailToggleButton: {
-    minHeight: 54,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
     paddingHorizontal: 20,
     gap: 10,
-    borderRadius: 17,
-    borderColor: colors.border,
-    backgroundColor: colors.white,
-  },
-  emailToggleButtonExpanded: {
-    borderBottomWidth: 0,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
   },
   emailToggleText: {
     flex: 1,
@@ -597,6 +590,9 @@ const themedStyles = () => StyleSheet.create({
   emailAccordion: {
     overflow: 'hidden',
     borderRadius: 17,
+    borderWidth: 1,
+    borderColor: dark ? 'rgba(255,255,255,0.45)' : colors.border,
+    backgroundColor: colors.white,
   },
   emailPanelClip: {
     overflow: 'hidden',
@@ -604,12 +600,6 @@ const themedStyles = () => StyleSheet.create({
   emailPanel: {
     padding: 13,
     gap: 10,
-    borderBottomLeftRadius: 17,
-    borderBottomRightRadius: 17,
-    borderWidth: 1,
-    borderTopWidth: 0,
-    borderColor: colors.border,
-    backgroundColor: colors.white,
   },
   emailInput: {
     minHeight: 50,

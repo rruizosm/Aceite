@@ -51,9 +51,11 @@ export function usePantryLayout(userId: string | null, section: PantrySection = 
       controller = request;
       const requested = current.current.items;
       const contents = new Map<string, string | null>();
-      void fetchPantryImageUrls(requested.map((item) => item.product), request.signal, contents).then((urls) => {
+      const originals = new Map<string, string>();
+      const eligibility = new Map<string, boolean>();
+      void fetchPantryImageUrls(requested.map((item) => item.product), request.signal, contents, originals, eligibility).then((urls) => {
         if (request.signal.aborted || !mounted.current) return;
-        const items = refreshPantryItemImages(current.current.items, requested, urls, contents);
+        const items = refreshPantryItemImages(current.current.items, requested, urls, contents, originals, eligibility);
         if (items === current.current.items) return;
         const next = { ...current.current, items: normalizePantryItems(items, current.current.shelfCount) };
         current.current = next;

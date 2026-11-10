@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -16,7 +15,6 @@ import { fonts } from '../../constants/typography';
 import { useTranslation } from '../../context/LanguageContext';
 import AmbientBubbleBackdrop from '../../components/AmbientBubbleBackdrop';
 
-const SEATED_MASCOT = require('../../../assets/mascot/berenjena-sentada-ok.png');
 const APP_BLUE = colors.blue;
 
 interface Props {
@@ -25,8 +23,8 @@ interface Props {
 }
 
 /**
- * Persiana estática a pantalla completa del primer paso. El formulario y la
- * mascota sentada aparecen directamente en su posición final.
+ * Persiana estática a pantalla completa del primer paso con el formulario
+ * directamente en su posición final.
  */
 export default function OnboardingShutter({ children, onSettled }: Props) {
   const { t } = useTranslation();
@@ -38,8 +36,6 @@ export default function OnboardingShutter({ children, onSettled }: Props) {
   }, [onSettled]);
 
   const shellWidth = Math.min(width - 40, 560);
-  const seatedWidth = Math.min(142, width * 0.36);
-  const seatedHeight = seatedWidth * 1.5;
 
   return (
     <View style={styles.screen}>
@@ -71,18 +67,6 @@ export default function OnboardingShutter({ children, onSettled }: Props) {
                 accessibilityRole="header"
                 accessibilityLabel={`${t('onboarding.shutterTitle')}. ${t('onboarding.shutterSubtitle')}`}
               >
-                <Image
-                  source={SEATED_MASCOT}
-                  resizeMode="contain"
-                  style={[
-                    styles.seatedMascot,
-                    {
-                      width: seatedWidth,
-                      height: seatedHeight,
-                    },
-                  ]}
-                  accessible={false}
-                />
                 <Text style={styles.title}>{t('onboarding.shutterTitle')}</Text>
                 <Text style={styles.subtitle}>{t('onboarding.shutterSubtitle')}</Text>
               </View>
@@ -123,15 +107,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   intro: {
-    minHeight: 250,
-    paddingTop: 184,
     alignItems: 'center',
-  },
-  seatedMascot: {
-    position: 'absolute',
-    top: 0,
-    alignSelf: 'center',
-    zIndex: 2,
   },
   title: {
     color: '#ffffff',

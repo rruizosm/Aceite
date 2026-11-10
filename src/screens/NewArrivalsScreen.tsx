@@ -652,6 +652,7 @@ export default function NewArrivalsScreen() {
                   <>
                     {glassAvailable || Platform.OS === 'android' ? (
                       <SlidingSegments
+                        selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
                         compact dense emphasized transparentTrack={Platform.OS === 'android'}
                         segments={[
                           { key: 'priceAsc', icon: 'arrow-up', accessibilityLabel: t('catalog.sortPriceAsc') },
@@ -665,6 +666,7 @@ export default function NewArrivalsScreen() {
                   </>
                 ) : glassAvailable || Platform.OS === 'android' ? (
                   <SlidingSegments
+                    selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
                     compact dense emphasized transparentTrack={Platform.OS === 'android'}
                     segments={[
                       { key: 'priceAsc', icon: 'arrow-up', accessibilityLabel: t('catalog.sortPriceAsc') },

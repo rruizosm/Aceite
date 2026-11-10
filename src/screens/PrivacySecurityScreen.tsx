@@ -188,6 +188,7 @@ export default function PrivacySecurityScreen() {
         title={t('privacy.deleteTitle')}
         message={t('privacy.deleteMsg')}
         confirmLabel={t('group.deleteConfirm')}
+        rounded="all"
         onConfirm={confirmDeleteAccount}
         onCancel={() => setDeleteVisible(false)}
       />

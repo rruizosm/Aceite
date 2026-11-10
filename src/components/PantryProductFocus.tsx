@@ -8,14 +8,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import GlassSurface from './GlassSurface';
-import { usePantryCartMembership } from '../hooks/usePantryCartMembership';
 import { fonts } from '../constants/typography';
 import { colors } from '../constants/colors';
 import { STORE_META } from '../constants/stores';
 import { useThemedStyles } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import GlassSurface, { glassAvailable } from './GlassSurface';
+import { CatalogSegments } from './CatalogTabSelector';
 import { isPantryExpiryDate, pantryExpiryStatus, PANTRY_MAX_QUANTITY, PANTRY_MAX_NOTES_LENGTH,
   PANTRY_MAX_LOCATION_LENGTH,
   type PantryProduct, type PantrySection, type PantryShelfLabel } from '../lib/pantryLayout';
@@ -24,7 +24,8 @@ type Rect = { x: number; y: number; width: number; height: number };
 type Props = {
   product: PantryProduct;
   section?: PantrySection;
-  activeListId?: string | null;
+  onChangeSection: () => void;
+  canChangeSection: boolean;
   quantity: number;
   notes: string;
   kitchenLocation: string;
@@ -73,7 +74,7 @@ function expiryInputToDate(value: string): string | null {
 }
 
 /** The illustration zoom is visual only; edits are scoped to the selected instance. */
-export default function PantryProductFocus({ product, section = 'pantry', activeListId, quantity, notes, kitchenLocation, kitchenLocationOptions,
+export default function PantryProductFocus({ product, section = 'pantry', onChangeSection, canChangeSection, quantity, notes, kitchenLocation, kitchenLocationOptions,
   onKitchenLocationOptionsChange, shelfLabels = {}, selectedShelfGroup, onChooseShelf, otherShelfLabels = {}, onChooseOtherShelf, expiryDate, today,
   onEdit, saveError, onRetrySave, onFinish, onAddToCart, onShowDetails, children, sourceRef, backgroundRef, onReady, onClose }: Props) {
   const styles = useThemedStyles(themedStyles);
@@ -81,21 +82,23 @@ export default function PantryProductFocus({ product, section = 'pantry', active
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const reducedMotion = useReducedMotion();
+  const originalPhotoOnly = product.shelfEligible === false;
   const [size, setSize] = useState({ width: window.width, height: window.height });
   const [presented, setPresented] = useState(false);
   const [imageReady, setImageReady] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [started, setStarted] = useState(false);
-  const [origin, setOrigin] = useState<Rect | null>(null);
+  const [contentHeight, setContentHeight] = useState<number | null>(null);
+  const [actionsHeight, setActionsHeight] = useState(62);
   const rootRef = useRef<ViewInstance>(null);
   const mounted = useRef(true);
   const closing = useRef(false);
   const opening = useRef(false);
   const progress = useSharedValue(0);
+  const origin = useSharedValue<Rect | null>(null);
   const addingRef = useRef(false);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
-  const inCurrentList = usePantryCartMembership(activeListId ?? null, product);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notesFocused, setNotesFocused] = useState(false);
   const [locationsOpen, setLocationsOpen] = useState(false);
@@ -195,7 +198,11 @@ export default function PantryProductFocus({ product, section = 'pantry', active
     setActionError(null);
     try {
       await onAddToCart();
-      if (mounted.current) setAdded(true);
+      if (mounted.current) {
+        setAdded(true);
+        addingRef.current = false;
+        close(true);
+      }
     } catch (error) {
       if (mounted.current) setActionError(error instanceof Error ? error.message : t('product.addErrorSingle'));
     } finally {
@@ -213,11 +220,17 @@ export default function PantryProductFocus({ product, section = 'pantry', active
     const root = rootRef.current;
     const source = sourceRef?.current;
     if (!root || !source) { done(null); return; }
-    root.measureInWindow((rootX, rootY) => {
+    // The Android dialog is edge-to-edge like the activity. Subtract the
+    // dialog content's window position to get coordinates local to the hero.
+    root.measureInWindow((rootX, rootY, rootWidth, rootHeight) => {
       if (!mounted.current) return;
+      if (!(rootWidth > 0 && rootHeight > 0)) { done(null); return; }
       source.measureInWindow((x, y, width, height) => {
         if (!mounted.current) return;
-        done(width > 0 && height > 0 ? { x: x - rootX, y: y - rootY, width, height } : null);
+        const localX = x - rootX;
+        const localY = y - rootY;
+        done(width > 0 && height > 0 && Number.isFinite(localX) && Number.isFinite(localY)
+          ? { x: localX, y: localY, width, height } : null);
       });
     });
   }, [sourceRef]);
@@ -226,13 +239,17 @@ export default function PantryProductFocus({ product, section = 'pantry', active
     // Wait for the cached image before hiding the original to avoid an empty frame.
     if (!presented || !imageReady || opening.current || closing.current) return;
     opening.current = true;
+    if (reducedMotion || imageError) {
+      setStarted(true);
+      return;
+    }
     measureSource((rect) => {
       if (closing.current) return;
-      setOrigin(rect);
+      origin.set(rect);
       setStarted(true);
-      onReady();
+      if (rect) onReady();
     });
-  }, [presented, imageReady, measureSource, onReady]);
+  }, [presented, imageReady, imageError, reducedMotion, measureSource, origin, onReady]);
 
   useEffect(() => {
     if (!started || closing.current) return;
@@ -245,36 +262,42 @@ export default function PantryProductFocus({ product, section = 'pantry', active
 
   const close = (finished = false) => {
     if (closing.current) return;
-    if (finished && addingRef.current) return;
+    if (addingRef.current) return;
     Keyboard.dismiss();
     closing.current = true;
     const complete = finished ? onFinish : onClose;
     if (!started) { complete(); return; }
-    // Remeasure after a rotation so the return still lands on the real product.
-    measureSource((rect) => {
-      setOrigin(finished ? null : rect);
+    const animateClose = (rect: Rect | null) => {
+      origin.set(rect);
       progress.set(withTiming(0, {
         duration: reducedMotion ? 160 : 340,
         easing: Easing.bezier(0.4, 0, 0.2, 1),
         reduceMotion: ReduceMotion.Never,
       }, (finished) => { if (finished) scheduleOnRN(complete); }));
-    });
+    };
+    // Remeasure after a rotation so the return still lands on the real product.
+    if (finished || reducedMotion || imageError) animateClose(null);
+    else measureSource(animateClose);
   };
 
   const panelWidth = Math.min(520, size.width - 24);
-  const safeBottomGap = keyboardVisible ? 8 : insets.bottom + 12;
-  const panelBottom = keyboardVisible ? safeBottomGap : 12;
-  const top = insets.top + 56;
-  const availableHeight = Math.max(1, size.height - top - safeBottomGap);
-  const panelContentHeight = keyboardVisible ? availableHeight : Math.min(560, availableHeight * 0.75);
-  const panelHeight = keyboardVisible ? panelContentHeight : panelContentHeight + safeBottomGap - panelBottom;
+  const originalPanelBottom = keyboardVisible ? 8 : insets.bottom + 48;
+  const panelBottom = keyboardVisible ? originalPanelBottom : originalPanelBottom - 36;
+  const top = insets.top + (keyboardVisible ? 56 : Math.min(120, size.width * 0.3) + 12);
+  const availableHeight = Math.max(1, size.height - top - originalPanelBottom);
+  // Fit fields and the measured footer together. The card grows upwards while
+  // the actions stay at its bottom; only fields scroll when the screen is full.
+  const panelHeight = keyboardVisible ? availableHeight
+    : Math.min(contentHeight == null ? availableHeight : Math.ceil(contentHeight + actionsHeight + 2), availableHeight);
   const panelTop = size.height - panelBottom - panelHeight;
   // The close button sits beside the hero: use the space below the safe area,
   // without borrowing height from the editable panel or changing saved art sizes.
   const imageTop = insets.top + 4;
-  const imageSide = Math.max(1, Math.min(320, size.width - 80, panelTop - imageTop - 8));
+  const originalPanelTop = size.height - originalPanelBottom - panelHeight;
+  const imageSide = Math.max(1, Math.min(320, size.width - 80, originalPanelTop - imageTop - 8))
+    * (originalPhotoOnly ? 0.8 : 1) * 1.08;
   const targetX = (size.width - imageSide) / 2;
-  const targetY = imageTop + (panelTop - imageTop - imageSide) / 2;
+  const targetY = imageTop + (originalPanelTop - imageTop - imageSide) / 2;
   const fade = useAnimatedStyle(() => ({ opacity: progress.value }));
   const panel = useAnimatedStyle(() => ({
     opacity: progress.value,
@@ -283,13 +306,14 @@ export default function PantryProductFocus({ product, section = 'pantry', active
   const zoom = useAnimatedStyle(() => {
     const p = progress.value;
     if (keyboardVisible) return { opacity: 0 };
-    if (reducedMotion || !origin) return { opacity: started ? p : 0 };
+    const rect = origin.value;
+    if (reducedMotion || !rect) return { opacity: started ? p : 0, transform: [] };
     return {
       opacity: started ? 1 : 0,
       transform: [
-        { translateX: (origin.x + origin.width / 2 - targetX - imageSide / 2) * (1 - p) },
-        { translateY: (origin.y + origin.height / 2 - targetY - imageSide / 2) * (1 - p) },
-        { scale: origin.width / imageSide + (1 - origin.width / imageSide) * p },
+        { translateX: (rect.x + rect.width / 2 - targetX - imageSide / 2) * (1 - p) },
+        { translateY: (rect.y + rect.height / 2 - targetY - imageSide / 2) * (1 - p) },
+        { scale: rect.width / imageSide + (1 - rect.width / imageSide) * p },
       ],
     };
   });
@@ -316,7 +340,8 @@ export default function PantryProductFocus({ product, section = 'pantry', active
         </View>
         <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} style={styles.detailsScroll}
           keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-          contentContainerStyle={styles.details}>
+          contentContainerStyle={styles.details}
+          onContentSizeChange={(_, height) => { if (height > 0) setContentHeight(height); }}>
           <View style={styles.heading}>
             <View style={styles.nameRow}>
               <Image source={STORE_META[product.store ?? 'mercadona'].icon} style={styles.storeLogo}
@@ -350,7 +375,10 @@ export default function PantryProductFocus({ product, section = 'pantry', active
                   style={({ pressed }) => [styles.stepButton, styles.stepRemove,
                     quantity <= 1 && styles.stepDisabled, pressed && styles.stepPressed,
                     pressed && !reducedMotion && styles.stepCompressed]}>
-                  <Ionicons name="remove" size={13} color={quantity <= 1 ? colors.inkFaint : colors.ink} />
+                  <GlassSurface pointerEvents="none" style={styles.stepGlass} interactive
+                    tintColor={quantity <= 1 ? colors.surfaceAlt : colors.white} fallbackColor={quantity <= 1 ? colors.surfaceAlt : colors.white}>
+                    <Ionicons name="remove" size={13} color={quantity <= 1 ? colors.inkFaint : colors.ink} />
+                  </GlassSurface>
                 </Pressable>
                 <Text testID="pantry-focus-quantity" accessibilityLiveRegion="polite"
                   accessibilityLabel={t(quantity === 1 ? 'pantry.oneUnit' : 'pantry.units', { count: quantity })}
@@ -362,7 +390,10 @@ export default function PantryProductFocus({ product, section = 'pantry', active
                   style={({ pressed }) => [styles.stepButton, styles.stepAdd,
                     quantity >= PANTRY_MAX_QUANTITY && styles.stepDisabled, pressed && styles.stepPressed,
                     pressed && !reducedMotion && styles.stepCompressed]}>
-                  <Ionicons name="add" size={14} color={quantity >= PANTRY_MAX_QUANTITY ? colors.inkFaint : '#FFFFFF'} />
+                  <GlassSurface pointerEvents="none" style={styles.stepGlassBackground} interactive
+                    tintColor={quantity >= PANTRY_MAX_QUANTITY ? colors.surfaceAlt : colors.accent}
+                    fallbackColor={quantity >= PANTRY_MAX_QUANTITY ? colors.surfaceAlt : colors.accent} />
+                  <Ionicons name="add" size={14} color={quantity >= PANTRY_MAX_QUANTITY ? colors.inkFaint : glassAvailable ? colors.ink : '#FFFFFF'} />
                 </Pressable>
               </View>
             </View>
@@ -401,7 +432,13 @@ export default function PantryProductFocus({ product, section = 'pantry', active
                 {t('pantry.expiryInvalid')}
               </Text>}
             </View>
-            <View testID="pantry-focus-shelves" style={[styles.field, styles.locationField, shelvesOpen && styles.activeField]}>
+            <View style={styles.sectionOptions}>
+              <CatalogSegments<PantrySection> value={section} disabled={!canChangeSection} condensed
+                segments={[{ key: 'pantry', label: t('pantry.title'), icon: 'file-tray-stacked-outline' },
+                  { key: 'fridge', label: t('pantry.fridge'), icon: 'snow-outline' }]}
+                onChange={next => { if (next !== section) { Keyboard.dismiss(); onChangeSection(); } }} />
+            </View>
+            {!originalPhotoOnly && <View testID="pantry-focus-shelves" style={[styles.field, styles.locationField, shelvesOpen && styles.activeField]}>
               <Pressable testID="pantry-focus-shelf-options" accessibilityRole="button"
                 accessibilityLabel={`${t('pantry.shelves')}: ${currentShelfName}`}
                 accessibilityState={{ expanded: shelvesOpen }}
@@ -451,7 +488,7 @@ export default function PantryProductFocus({ product, section = 'pantry', active
               {shelfError && <Text accessibilityRole="alert" style={[styles.error, styles.expiryError]}>{t('pantry.shelfGroupFull')}</Text>}
               </View>
               </Animated.View>
-            </View>
+            </View>}
             <View style={[styles.field, styles.locationField, locationsOpen && styles.activeField]}>
               <Pressable testID="pantry-focus-location-options" accessibilityRole="button"
                 accessibilityLabel={`${t('pantry.location')}: ${kitchenLocation || t('pantry.chooseKitchenLocation')}`}
@@ -542,10 +579,6 @@ export default function PantryProductFocus({ product, section = 'pantry', active
                 selectionColor={colors.accent} style={styles.notesInput} />
               </View>
             </View>
-            {(inCurrentList || added) && <View testID="pantry-focus-in-current-list" style={styles.cartMembership}>
-              <Ionicons name="cart-outline" size={18} color={colors.accent} />
-              <Text accessibilityLiveRegion="polite" style={styles.cartMembershipLabel}>{t('pantry.inCurrentList')}</Text>
-            </View>}
           </View>
           {saveError && <Pressable testID="pantry-focus-save-error" onPress={onRetrySave} accessibilityRole="button"
             accessibilityLabel={`${t('pantry.saveError')} ${t('common.retry')}`} style={styles.saveError}>
@@ -556,39 +589,34 @@ export default function PantryProductFocus({ product, section = 'pantry', active
           </Pressable>}
           {actionError && <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
             testID="pantry-focus-error" style={styles.error}>{actionError}</Text>}
-          {!keyboardVisible && <View style={styles.actions}>
-            <Pressable testID="pantry-focus-add-cart" accessibilityRole="button"
-              accessibilityLabel={t(adding ? 'pantry.addingToCart' : added ? 'pantry.addedToCart' : 'pantry.addToCart')}
-              accessibilityHint={t('pantry.cartOneUnitHint')}
-              accessibilityState={{ disabled: adding || added, busy: adding }} disabled={adding || added}
-              onPress={addToCart} style={({ pressed }) => [styles.action, styles.primaryAction,
-                added && styles.addedAction, pressed && styles.actionPressed,
-                pressed && !reducedMotion && styles.actionCompressed]}>
-              <GlassSurface testID="pantry-focus-cart-glass" pointerEvents="none" interactive={!adding && !added}
-                tintColor={colors.accentLight} fallbackColor={colors.accentLight}
-                style={styles.cartGlassContent}>
-              <View style={[styles.actionIcon, styles.primaryActionIcon]}>
-                {adding ? <ActivityIndicator size="small" color={colors.ink} />
-                  : <Ionicons name={added ? 'checkmark' : 'cart-outline'} size={20} color={colors.ink} />}
-              </View>
-              <Text accessibilityLiveRegion="polite" style={styles.primaryLabel}>
-                {t(adding ? 'pantry.addingToCart' : added ? 'pantry.addedToCart' : 'pantry.addToCart')}
-              </Text>
-              </GlassSurface>
-            </Pressable>
-            <Pressable testID="pantry-focus-finished" accessibilityRole="button" accessibilityLabel={t('pantry.finished')}
-              accessibilityHint={t(section === 'fridge' ? 'pantry.fridgeFinishHint' : 'pantry.finishHint')}
-              accessibilityState={{ disabled: adding }} disabled={adding} onPress={() => close(true)}
-              style={({ pressed }) => [styles.action, styles.secondaryAction,
-                adding && styles.actionDisabled, pressed && styles.actionPressed,
-                pressed && !reducedMotion && styles.actionCompressed]}>
-              <View style={[styles.actionIcon, styles.secondaryActionIcon]}>
-                <Ionicons name="trash-outline" size={20} color={colors.inkSoft} />
-              </View>
-              <Text style={styles.secondaryLabel}>{t('pantry.finished')}</Text>
-            </Pressable>
-          </View>}
         </ScrollView>
+        {!keyboardVisible && <View testID="pantry-focus-actions" style={styles.actions}
+          onLayout={({ nativeEvent: { layout } }) => setActionsHeight(layout.height)}>
+          <Pressable testID="pantry-focus-add-cart" accessibilityRole="button" hitSlop={4}
+            accessibilityLabel={t(adding ? 'pantry.addingToCart' : added ? 'pantry.addedToCart' : 'pantry.addToCart')}
+            accessibilityHint={t(section === 'fridge' ? 'pantry.fridgeFinishAndCartHint' : 'pantry.finishAndCartHint')}
+            accessibilityState={{ disabled: adding || added, busy: adding }} disabled={adding || added}
+            onPress={addToCart} style={({ pressed }) => [styles.action, styles.primaryAction,
+              added && styles.addedAction, pressed && styles.actionPressed,
+              pressed && !reducedMotion && styles.actionCompressed]}>
+            <GlassSurface pointerEvents="none" style={styles.actionGlass} interactive
+              tintColor={added ? '#347A43' : colors.accent} fallbackColor={added ? '#347A43' : colors.accent}>
+              {adding ? <ActivityIndicator size="small" color="#FFFFFF" />
+                : <Ionicons name={added ? 'checkmark' : 'cart-outline'} size={17} color="#FFFFFF" />}
+            </GlassSurface>
+          </Pressable>
+          <Pressable testID="pantry-focus-finished" accessibilityRole="button" hitSlop={4} accessibilityLabel={t('pantry.finished')}
+            accessibilityHint={t(section === 'fridge' ? 'pantry.fridgeFinishHint' : 'pantry.finishHint')}
+            accessibilityState={{ disabled: adding }} disabled={adding} onPress={() => close(true)}
+            style={({ pressed }) => [styles.action, styles.secondaryAction,
+              adding && styles.actionDisabled, pressed && styles.actionPressed,
+              pressed && !reducedMotion && styles.actionCompressed]}>
+            <GlassSurface pointerEvents="none" style={styles.actionGlass} interactive
+              tintColor={colors.white} fallbackColor={colors.white}>
+              <Ionicons name="trash-outline" size={14.3} color={colors.red} />
+            </GlassSurface>
+          </Pressable>
+        </View>}
         {keyboardVisible && <Pressable accessibilityRole="button" accessibilityLabel={t('pantry.doneEditing')}
           onPress={() => Keyboard.dismiss()} style={styles.keyboardDone}>
           <Text style={styles.doneLabel}>{t('pantry.doneEditing')}</Text>
@@ -596,16 +624,21 @@ export default function PantryProductFocus({ product, section = 'pantry', active
         </Pressable>}
       </Animated.View>
       <Animated.View testID="pantry-focus-product" pointerEvents="none"
-        style={[styles.product, { left: targetX, top: targetY, width: imageSide, height: imageSide }, zoom]}>
-        <Image source={product.illustrationUrl} style={StyleSheet.absoluteFill} contentFit="contain"
+        style={[styles.product, { left: targetX, top: targetY, width: imageSide, height: imageSide },
+          originalPhotoOnly && styles.originalPhotoBackground, zoom]}>
+        <Image source={originalPhotoOnly ? product.originalImageUrl ?? product.illustrationUrl : product.illustrationUrl}
+          style={StyleSheet.absoluteFill} contentFit="contain"
           cachePolicy="memory-disk" transition={0} accessible accessibilityLabel={product.name}
           onLoad={() => setImageReady(true)} onError={() => { setImageError(true); setImageReady(true); }} />
-        {imageError && <Ionicons name="image-outline" size={48} color="#FFF0D4" />}
+        {imageError && <Ionicons name="image-outline" size={48} color={originalPhotoOnly ? colors.inkFaint : '#FFF0D4'} />}
       </Animated.View>
-      <Pressable testID="pantry-focus-close" accessibilityRole="button" accessibilityLabel={t('common.close')}
-        onPress={() => close()} style={({ pressed }) => [styles.close, { top: insets.top + 8 }, pressed && styles.pressed]}>
-        <Ionicons name="close" size={23} color="#FFFFFF" />
-      </Pressable>
+      <Animated.View testID="pantry-focus-close-container"
+        style={[styles.close, { top: insets.top + 8 }, fade]}>
+        <Pressable testID="pantry-focus-close" accessibilityRole="button" accessibilityLabel={t('common.close')}
+          onPress={() => close()} style={({ pressed }) => [StyleSheet.absoluteFill, styles.closeTouch, pressed && styles.pressed]}>
+          <Ionicons name="close" size={23} color="#FFFFFF" />
+        </Pressable>
+      </Animated.View>
     </View>
     </KeyboardAvoidingView>
     {children}
@@ -620,19 +653,19 @@ const themedStyles = () => StyleSheet.create({
     borderWidth: 1, borderColor: colors.border,
     shadowColor: '#100C08', shadowOpacity: 0.24, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
   panelSheen: { ...StyleSheet.absoluteFill, bottom: undefined, height: 150, overflow: 'hidden', borderTopLeftRadius: 29, borderTopRightRadius: 29 },
-  detailsScroll: { flex: 1, minHeight: 0, borderTopLeftRadius: 29, borderTopRightRadius: 29,
-    borderBottomLeftRadius: 35, borderBottomRightRadius: 35 },
-  details: { padding: 18, paddingTop: 16, paddingBottom: 14, gap: 10, flexGrow: 1 },
-  heading: { gap: 10 },
-  storeLogo: { width: 28, height: 28 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  nameBlock: { flex: 1, minWidth: 0, gap: 4 },
-  name: { color: colors.ink, fontFamily: fonts.bold, fontSize: 19, lineHeight: 23, letterSpacing: -0.4 },
+  detailsScroll: { flex: 1, minHeight: 0, borderTopLeftRadius: 29, borderTopRightRadius: 29 },
+  details: { padding: 14, paddingTop: 12, paddingBottom: 10, gap: 8 },
+  originalPhotoBackground: { backgroundColor: '#FFFFFF', borderRadius: 20, overflow: 'hidden' },
+  heading: { gap: 8 },
+  storeLogo: { width: 24, height: 24 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nameBlock: { flex: 1, minWidth: 0, gap: 2 },
+  name: { color: colors.ink, fontFamily: fonts.bold, fontSize: 18, lineHeight: 22, letterSpacing: -0.4 },
   packageLabel: { color: colors.inkSoft, fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
   detailsButton: { width: 38, height: 38, borderRadius: 14, backgroundColor: colors.white,
     borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  fields: { gap: 8 },
-  field: { padding: 12, borderRadius: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
+  fields: { gap: 6 },
+  field: { padding: 10, borderRadius: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   activeField: { borderColor: colors.accentMid },
   quantityField: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   compactField: { padding: 8 },
@@ -679,6 +712,7 @@ const themedStyles = () => StyleSheet.create({
   locationOption: { minHeight: 36, maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 11,
     flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
   selectedLocationOption: { backgroundColor: colors.accentLight, borderColor: colors.accentMid },
+  sectionOptions: { flexDirection: 'row' },
   shelfOption: { width: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 10, borderRadius: 12 },
   shelfControl: { minHeight: 44 },
   locationOptionLabel: { flexShrink: 1, color: colors.inkSoft, fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
@@ -687,49 +721,43 @@ const themedStyles = () => StyleSheet.create({
   stepButton: { width: 26, height: 26, borderRadius: 13, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center',
     shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  stepRemove: { backgroundColor: colors.white, borderColor: colors.border, shadowColor: '#24170E', shadowOpacity: 0.07 },
-  stepAdd: { backgroundColor: colors.accent, borderColor: colors.accent, shadowColor: colors.accent, shadowOpacity: 0.24 },
+  stepGlass: { width: '100%', height: '100%', borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  stepGlassBackground: { ...StyleSheet.absoluteFill, borderRadius: 12, overflow: 'hidden' },
+  stepRemove: { borderColor: colors.border, shadowColor: '#24170E', shadowOpacity: 0.07 },
+  stepAdd: { borderColor: colors.accent, shadowColor: colors.accent, shadowOpacity: 0.24 },
   quantity: { minWidth: 28, paddingHorizontal: 1, textAlign: 'center', color: colors.ink,
     fontFamily: fonts.bold, fontSize: 16, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
-  stepDisabled: { backgroundColor: colors.surfaceAlt, borderColor: colors.border, shadowOpacity: 0, elevation: 0 },
+  stepDisabled: { borderColor: colors.border, shadowOpacity: 0, elevation: 0 },
   stepPressed: { opacity: 0.82, shadowOpacity: 0, elevation: 0 },
   stepCompressed: { transform: [{ scale: 0.94 }] },
   notesInput: { color: colors.ink, fontFamily: fonts.regular, fontSize: 14, lineHeight: 21,
     flex: 1, minWidth: 0, padding: 0, paddingVertical: 6, paddingHorizontal: 2, minHeight: 34, maxHeight: 72 },
-  notesField: { padding: 8 },
+  notesField: { padding: 8, flexShrink: 0 },
   notesRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   notesIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: colors.accentLight,
     alignItems: 'center', justifyContent: 'center' },
   counter: { color: colors.inkFaint, fontFamily: fonts.regular, fontSize: 11 },
   error: { color: colors.red, fontFamily: fonts.medium, fontSize: 13, lineHeight: 19 },
   saveError: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  actions: { marginTop: 'auto', flexDirection: 'row', gap: 8 },
-  action: { flex: 1, minWidth: 0, minHeight: 62, borderRadius: 20, borderWidth: 1,
-    paddingHorizontal: 8, paddingVertical: 7, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  actionIcon: { width: 26, height: 26, borderRadius: 13, flexShrink: 0,
-    alignItems: 'center', justifyContent: 'center' },
-  primaryActionIcon: { backgroundColor: colors.surfaceAlt },
-  secondaryActionIcon: { backgroundColor: colors.surfaceAlt },
-  cartGlassContent: { alignSelf: 'stretch', flex: 1, minHeight: 60, borderRadius: 19,
-    paddingHorizontal: 8, paddingVertical: 7, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  cartMembership: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
-  cartMembershipLabel: { flex: 1, color: colors.accent, fontFamily: fonts.medium, fontSize: 13, lineHeight: 19 },
-  primaryAction: { paddingHorizontal: 0, paddingVertical: 0, gap: 0, backgroundColor: 'transparent', borderColor: colors.accent,
-    shadowColor: colors.accent, shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  addedAction: { backgroundColor: 'transparent', borderColor: '#347A43', shadowColor: '#347A43' },
-  primaryLabel: { width: '100%', color: colors.ink, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 15, textAlign: 'center' },
-  secondaryAction: { backgroundColor: colors.white, borderColor: colors.border,
-    shadowColor: '#24170E', shadowOpacity: 0.04, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
-  secondaryLabel: { width: '100%', color: colors.ink, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 15, textAlign: 'center' },
+  actions: { flexShrink: 0, paddingTop: 4, paddingHorizontal: 20, paddingBottom: 16, flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'flex-end', gap: 12 },
+  action: { height: 35.36, borderRadius: 12.24, borderWidth: 1,
+    alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  actionGlass: { width: '100%', height: '100%', borderRadius: 11.24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  primaryAction: { width: 35.36, borderColor: colors.accent,
+    shadowColor: colors.accent, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  addedAction: { borderColor: '#347A43', shadowColor: '#347A43' },
+  secondaryAction: { width: 35.36, borderColor: colors.border },
   actionDisabled: { opacity: 0.45, shadowOpacity: 0, elevation: 0 },
   actionPressed: { opacity: 0.88, shadowOpacity: 0, elevation: 0 },
-  actionCompressed: { transform: [{ scale: 0.98 }] },
+  actionCompressed: { transform: [{ scale: 0.94 }] },
   keyboardDone: { minHeight: 44, paddingHorizontal: 18, flexDirection: 'row', gap: 6,
     alignItems: 'center', justifyContent: 'flex-end', borderTopWidth: 1, borderTopColor: colors.border },
   doneLabel: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 14 },
   pressed: { opacity: 0.65 },
   product: { position: 'absolute', alignItems: 'center', justifyContent: 'center',
     shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
+  closeTouch: { alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   close: { position: 'absolute', right: 16, width: 44, height: 44, borderRadius: 22,
     alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },

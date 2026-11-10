@@ -512,6 +512,7 @@ export default function PriceChangesScreen() {
                   <>
                     {glassAvailable || Platform.OS === 'android' ? (
                       <SlidingSegments
+                        selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
                         compact dense emphasized transparentTrack={Platform.OS === 'android'}
                         segments={[
                           { key: 'down', icon: 'arrow-down', accessibilityLabel: t('priceChanges.down') },
@@ -525,6 +526,7 @@ export default function PriceChangesScreen() {
                   </>
                 ) : glassAvailable || Platform.OS === 'android' ? (
                   <SlidingSegments
+                    selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
                     compact dense emphasized transparentTrack={Platform.OS === 'android'}
                     segments={[
                       { key: 'down', icon: 'arrow-down', accessibilityLabel: t('priceChanges.down') },

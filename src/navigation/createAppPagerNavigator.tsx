@@ -1,3 +1,4 @@
+import { FloatingNavigationProvider } from '../context/FloatingNavigationContext';
 import { runOnUI, useAnimatedReaction } from 'react-native-reanimated';
 import { TabBarScrollContext, TabBarScrollRouteContext, useTabBarScrollController } from '../context/TabBarScrollContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -25,11 +26,13 @@ import { colors } from '../constants/colors';
 import { useTheme } from '../context/ThemeContext';
 import { AppPagerTabBar } from './AppPagerTabBar';
 import { getAppTabBarPageIndices } from './appPagerRoutes';
+import { WordGameReturningContext } from './WordGameNavigationContext';
 
 function AppPagerView({ state, navigation, descriptors }: Omit<BottomTabBarProps, 'insets'>) {
   useTheme();
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
+  const [wordGameReturning, setWordGameReturning] = useState(false);
   const [loaded, setLoaded] = useState(() => new Set([state.routes[state.index].key]));
   const reducedMotion = useReducedMotion();
   const live = useRef({ state, navigation });
@@ -42,9 +45,11 @@ function AppPagerView({ state, navigation, descriptors }: Omit<BottomTabBarProps
   const compactEnabled = (barWidth - 2 * L.padding) / tabCount * SCROLL.compactScale >= SCROLL.minTouchTarget;
   const scrollController = useTabBarScrollController(activeRoute.key, reducedMotion, compactEnabled);
   const { compactProgress, expandTabBar } = scrollController;
-  const hidden = activeRoute.name === 'Home' && getFocusedRouteNameFromRoute(activeRoute) === 'DailyWord';
+  const inWordGame = activeRoute.name === 'Home' && getFocusedRouteNameFromRoute(activeRoute) === 'DailyWord';
+  const hidden = inWordGame && !wordGameReturning;
+  useEffect(() => { if (!inWordGame) setWordGameReturning(false); }, [inWordGame]);
   // The native back gesture owns nested stacks; tabs can still be changed by tapping.
-  const swipeEnabled = !hidden && (activeRoute.state?.index ?? 0) === 0;
+  const swipeEnabled = !inWordGame && (activeRoute.state?.index ?? 0) === 0;
   const onSettled = useCallback((index: number) => {
     const { state: current, navigation: nav } = live.current;
     const route = current.routes[index];
@@ -125,17 +130,17 @@ function AppPagerView({ state, navigation, descriptors }: Omit<BottomTabBarProps
     </BottomTabBarHeightContext.Provider></TabBarScrollRouteContext.Provider>,
   }));
 
-  return <TabBarScrollContext.Provider value={scrollController}><FloatingPagerContext.Provider value>
+  return <WordGameReturningContext.Provider value={setWordGameReturning}><FloatingNavigationProvider activeRoute={activeRoute.key} reducedMotion={reducedMotion}><TabBarScrollContext.Provider value={scrollController}><FloatingPagerContext.Provider value>
     <View style={[styles.root, { backgroundColor: colors.paper }]} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       {width > 0 && <>
         <Pager tabs={tabs} width={width} animation={animation} activeIndex={state.index} handleGesture={false}
           pageContext={{ topInset: insets.top, bottomInset: barHeight, horizontalInset: 0, pagerGesture: animation.pan }} />
-        {!hidden && <AppPagerTabBar state={state} descriptors={descriptors} navigation={navigation}
+        <View pointerEvents={hidden ? "none" : "box-none"} accessibilityElementsHidden={hidden} importantForAccessibility={hidden ? "no-hide-descendants" : "auto"} style={hidden ? styles.hidden : styles.barOverlay}><AppPagerTabBar state={state} descriptors={descriptors} navigation={navigation}
           compactProgress={compactProgress} onBarPress={expandTabBar}
-          insets={insets} animation={animation} width={barWidth} bottom={bottom} onPressTab={onPressTab} />}
+          insets={insets} animation={animation} width={barWidth} bottom={bottom} onPressTab={onPressTab} /></View>
       </>}
     </View>
-  </FloatingPagerContext.Provider></TabBarScrollContext.Provider>;
+  </FloatingPagerContext.Provider></TabBarScrollContext.Provider></FloatingNavigationProvider></WordGameReturningContext.Provider>;
 }
 
 function AppPagerNavigator({ id, initialRouteName, backBehavior, UNSTABLE_routeNamesChangeBehavior,
@@ -165,4 +170,4 @@ export function createAppPagerNavigator<
   return createNavigatorFactory(AppPagerNavigator)(config);
 }
 
-const styles = StyleSheet.create({ root: { flex: 1 }, loading: { flex: 1, justifyContent: 'center', alignItems: 'center' } });
+const styles = StyleSheet.create({ root: { flex: 1 }, barOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, hidden: { display: 'none' }, loading: { flex: 1, justifyContent: 'center', alignItems: 'center' } });

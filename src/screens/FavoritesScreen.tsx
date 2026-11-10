@@ -350,6 +350,7 @@ export default function FavoritesScreen() {
                 <>
                   {glassAvailable || Platform.OS === 'android' ? (
                     <SlidingSegments
+                      selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
                       compact dense emphasized transparentTrack={Platform.OS === 'android'}
                       segments={[
                         { key: 'priceAsc', icon: 'arrow-up', accessibilityLabel: t('catalog.sortPriceAsc') },
@@ -363,6 +364,7 @@ export default function FavoritesScreen() {
                 </>
               ) : glassAvailable || Platform.OS === 'android' ? (
                 <SlidingSegments
+                  selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
                   compact dense emphasized transparentTrack={Platform.OS === 'android'}
                   segments={[
                     { key: 'priceAsc', icon: 'arrow-up', accessibilityLabel: t('catalog.sortPriceAsc') },
@@ -445,6 +447,7 @@ export default function FavoritesScreen() {
       <View style={styles.controlsRow}>
         {glassAvailable || Platform.OS === 'android' ? (
           <SlidingSegments
+            selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
             style={{ flex: 1 }}
             emphasized={Platform.OS === 'android'}
             transparentTrack={Platform.OS === 'android'}

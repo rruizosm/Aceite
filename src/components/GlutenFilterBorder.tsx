@@ -15,23 +15,39 @@ export default function GlutenFilterBorder({ selected, onComplete }: {
   onComplete?: () => void;
 }) {
   const reducedMotion = useReducedMotion();
-  const progress = useSharedValue(selected ? 1 : 0);
+  // Extremos del tramo coloreado, en vueltas desde el centro superior.
+  // Rellenar mueve el final; vaciar mueve el inicio, siempre en sentido horario.
+  const segment = useSharedValue({ start: 0, end: selected ? 1 : 0 });
   const previousSelected = useRef(selected);
+  const pendingCompletion = useRef(false);
+  const animationId = useRef(0);
   const completion = useRef(onComplete);
   useEffect(() => { completion.current = onComplete; }, [onComplete]);
-  const finish = useCallback(() => completion.current?.(), []);
+  const finish = useCallback((id: number) => {
+    if (animationId.current !== id || !pendingCompletion.current) return;
+    pendingCompletion.current = false;
+    completion.current?.();
+  }, []);
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
-    const changed = previousSelected.current !== selected;
+    if (previousSelected.current !== selected) pendingCompletion.current = true;
     previousSelected.current = selected;
-    progress.set(withTiming(selected ? 1 : 0, {
-      duration: reducedMotion ? 0 : 650,
+    const id = ++animationId.current;
+    cancelAnimation(segment);
+    const { start, end } = segment.get();
+    const target = selected ? { start, end: start + 1 } : { start: end, end };
+    const distance = selected ? target.end - end : target.start - start;
+    segment.set(withTiming(target, {
+      duration: reducedMotion ? 0 : 650 * Math.max(0, Math.min(1, distance)),
       easing: Easing.linear,
     }, finished => {
-      if (finished && changed) runOnJS(finish)();
+      if (finished) runOnJS(finish)(id);
     }));
-    return () => cancelAnimation(progress);
-  }, [selected, reducedMotion, progress, finish]);
+    return () => {
+      animationId.current = id + 1;
+      cancelAnimation(segment);
+    };
+  }, [selected, reducedMotion, segment, finish]);
 
   const inset = BORDER_WIDTH / 2;
   const width = Math.max(0, size.width - BORDER_WIDTH);
@@ -41,12 +57,16 @@ export default function GlutenFilterBorder({ selected, onComplete }: {
   const right = inset + width;
   const bottom = inset + height;
   const middle = inset + width / 2;
-  const path = `M ${middle} ${inset} H ${right - radius} A ${radius} ${radius} 0 0 1 ${right} ${inset + radius} V ${bottom - radius} A ${radius} ${radius} 0 0 1 ${right - radius} ${bottom} H ${inset + radius} A ${radius} ${radius} 0 0 1 ${inset} ${bottom - radius} V ${inset + radius} A ${radius} ${radius} 0 0 1 ${inset + radius} ${inset} H ${middle}`;
-  const animatedProps = useAnimatedProps(() => ({
-    // Al desactivar, el borde también se retira en sentido horario.
-    strokeDashoffset: (selected ? 1 : -1) * length * (1 - progress.value),
-    strokeOpacity: progress.value === 0 ? 0 : 1,
-  }));
+  const path = `M ${middle} ${inset} H ${right - radius} A ${radius} ${radius} 0 0 1 ${right} ${inset + radius} V ${bottom - radius} A ${radius} ${radius} 0 0 1 ${right - radius} ${bottom} H ${inset + radius} A ${radius} ${radius} 0 0 1 ${inset} ${bottom - radius} V ${inset + radius} A ${radius} ${radius} 0 0 1 ${inset + radius} ${inset} H ${middle} Z`;
+  const animatedProps = useAnimatedProps(() => {
+    const filled = Math.max(0, Math.min(1, segment.value.end - segment.value.start)) * length;
+    return {
+      // Un periodo igual al perímetro conserva el tramo al cruzar la unión superior.
+      strokeDasharray: [filled, length - filled],
+      strokeDashoffset: -(segment.value.start % 1) * length,
+      strokeOpacity: filled <= 0 ? 0 : 1,
+    };
+  });
 
   return <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}
     onLayout={({ nativeEvent: { layout } }) => setSize(previous =>
@@ -55,7 +75,7 @@ export default function GlutenFilterBorder({ selected, onComplete }: {
     {width > 0 && height > 0 && <Svg width={size.width} height={size.height}>
       <Path d={path} fill="none" stroke={colors.border} strokeWidth={BORDER_WIDTH} />
       <AnimatedPath d={path} fill="none" stroke={colors.accentMid} strokeWidth={BORDER_WIDTH}
-        strokeDasharray={[length, length]} animatedProps={animatedProps} />
+        animatedProps={animatedProps} />
     </Svg>}
   </View>;
 }

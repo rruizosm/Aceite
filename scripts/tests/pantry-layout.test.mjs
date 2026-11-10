@@ -354,23 +354,23 @@ const row = (id, extras = {}) => ({ id, published: true, display_name: 'Leche en
   display_name_norm: 'leche entera', display_name_ca_norm: 'llet sencera',
   thumbnail: 'https://prod-mercadona.imgix.net/milk.jpg', unit_price: 1.25, price_per_unit: 1.25, price_per_unit_unit: 'l', illustration_url: product.illustrationUrl, ...extras });
 
-test('only published illustrated products are paginated, even after many unillustrated matches', async () => {
+test('all published products are paginated including original-only photos', async () => {
   const rows = [...Array.from({ length: 40 }, (_, i) => row(`none-${i}`, { illustration_url: null })),
     row('empty', { illustration_url: '' }), row('retired', { published: false }),
     ...Array.from({ length: 31 }, (_, i) => row(String(i)))];
   const api = load('api/pantry', { '../lib/supabase': { supabase: queryDatabase(rows) }, '../lib/pantryLayout': layout, '../constants/regions': { REGION_ALL: 'ALL', REGION_MERCADONA_NAME: {} } });
   const first = await api.searchPantryProducts('léche %', 'es');
   assert.equal(first.products.length, 30);
-  assert.equal(first.products[0].id, '0');
+  assert.equal(first.products[0].id, 'none-0');
   assert.equal(first.products[0].imageUrl, row('').thumbnail);
-  assert.equal(first.products[0].illustrationUrl, product.illustrationUrl);
+  assert.equal(first.products[0].illustrationUrl, row('').thumbnail);
   assert.equal(first.products[0].priceLabel, '');
   assert.equal(first.products[0].unitPrice, null);
   assert.equal(first.products[0].pricePerUnitLabel, null);
   assert.equal(first.hasMore, true);
   const second = await api.searchPantryProducts('', 'es', 30);
-  assert.deepEqual(second.products.map((p) => p.id), ['30']);
-  assert.equal(second.hasMore, false);
+  assert.equal(second.products[0].id, 'none-30');
+  assert.equal(second.hasMore, true);
   const ca = await api.searchPantryProducts('llet', 'ca');
   assert.equal(ca.products[0].name, 'Llet sencera');
   assert.equal((await api.searchPantryProducts('tomate', 'es')).products.length, 0);
@@ -496,7 +496,7 @@ test('Lidl products and legacy Mercadona copies survive persistence without conf
   const explicitMercadona = item({ instanceId: 'mercadona-copy', product: { ...product, store: 'mercadona' },
     ...measuredDefault(2) });
   assert.deepEqual(decodeItems(encodeItems([legacy, lidl, explicitMercadona])), [legacy, lidl, explicitMercadona]);
-  for (const invalid of [{ ...product, store: 'aldi' }, { ...product, id: '8806215264107_ES' },
+  for (const invalid of [{ ...product, store: 'unknown' }, { ...product, id: '8806215264107_ES' },
     { ...product, id: '../bad', store: 'lidl' }]) {
     assert.deepEqual(decodeItems(JSON.stringify({ version: 1, items: [item({ product: invalid })] })), []);
   }
@@ -628,4 +628,34 @@ test('sign ownership is derived from shelf order, stops at the next sign and fol
   assert.equal(layout.pantryShelfGroupIndex(4, 5, removed.shelfLabels), 1);
   const inserted = layout.updatePantryShelfLabel(saved, 2, { name: 'Nuevo', emoji: null });
   assert.equal(layout.pantryShelfGroupIndex(2, 5, inserted.shelfLabels), 2);
+});
+
+
+test('original-only products survive reload and shelf deletion without ever occupying shelf space', () => {
+  for (const [store, id] of [['aldi', '123'], ['alcampo', 'b60692fd-7d6a-4297-9175-521b32fdb207'], ['gadis', '462592d7-0ec4-4dc8-adc9-e2ba689430d7']]) {
+    const original = item({ product: { ...product, store, id, shelfEligible: false, originalImageUrl: product.illustrationUrl } });
+    const restored = decodeItems(encodeItems([original]));
+    assert.equal(restored.length, 1);
+    const scene = layout.arrangePantryItems(restored, 3);
+    assert.equal(scene.placed.length, 0);
+    assert.equal(scene.unplaced.length, 1);
+    assert.equal(scene.unplaced[0].pendingPlacement, undefined);
+    const removed = layout.removePantryShelf({ items: restored, shelfCount: 3 }, 0);
+    assert.equal(removed.items.length, 1);
+    assert.equal(removed.items[0].product.shelfEligible, false);
+  }
+});
+
+test('explicit pending stock survives empty space, shelf edits and persisted reload', () => {
+  const queued = item({ instanceId: 'queued', awaitingPlacement: true, pendingPlacement: true, quantity: 5 });
+  let inventory = { items: [queued], shelfCount: 3 };
+  inventory = layout.insertPantryShelfBelow(inventory, 0);
+  inventory = layout.removePantryShelf(inventory, 0);
+  const restored = layout.decodePantryLayout(layout.encodePantryLayout(inventory));
+  assert.equal(restored.items.length, 1);
+  assert.equal(restored.items[0].awaitingPlacement, true);
+  assert.equal(restored.items[0].quantity, 5);
+  const scene = layout.arrangePantryItems(restored.items, restored.shelfCount);
+  assert.equal(scene.placed.length, 0);
+  assert.equal(scene.unplaced[0].instanceId, 'queued');
 });

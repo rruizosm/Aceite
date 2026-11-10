@@ -12,14 +12,14 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 20   # es-only, raspa el JSON embebido de ~166 hojas (fetch ligero)
+    timeout-minutes: 40   # catálogo + primera auditoría de imágenes; posteriores omiten las ya enlazadas
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       # Aldi va por el JSON de Algolia embebido en el SSR de aldi.es (sin cookies
-      # ni navegador): solo node.
+      # ni navegador). La pasada de imágenes usa Python/Pillow para decodificar alfa.
       - run: node scripts/sync-aldi.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -31,3 +31,19 @@ jobs:
           STORES: aldi
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r scripts/requirements-aldi-images.txt
+      - name: Enlazar imágenes oficiales con transparencia verificada
+        run: node scripts/sync-aldi-illustrations.mjs --publish --report /tmp/aldi-illustrations-report.json
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+      - name: Guardar auditoría de transparencia
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aldi-illustrations-audit
+          path: /tmp/aldi-illustrations-report.json
+          if-no-files-found: ignore

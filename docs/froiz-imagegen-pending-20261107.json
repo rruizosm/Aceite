@@ -1,0 +1,48 @@
+{
+  "updated_at": "2026-11-08T18:03:38.816863+00:00",
+  "authorized_scope": "Complete 43 pending Froiz products and 400 more with the same ImageGen/Supabase/PNG-cleanup workflow",
+  "published_before": 957,
+  "remaining": 86,
+  "target_after_completion": 1400,
+  "priority": [
+    {
+      "batch": "assets/product-cutouts/froiz-20261106-imagegen-500-02",
+      "generation": 0,
+      "revision": 0,
+      "visual_review": 0,
+      "approved_awaiting_publication": 0,
+      "published": 500,
+      "total": 0
+    },
+    {
+      "batch": "assets/product-cutouts/froiz-20261107-imagegen-400-03",
+      "generation": 86,
+      "revision": 0,
+      "visual_review": 0,
+      "approved_awaiting_publication": 0,
+      "published": 314,
+      "total": 86
+    }
+  ],
+  "automatic_resume_scheduled": false,
+  "published_current": 1314,
+  "quota_status": "HTTP429 usage_limit_reached; reset2026-11-08T22:40:33+01:00",
+  "alpha_cleanup_explicitly_authorized": true,
+  "previous_quota_reset_at": "2026-11-07T19:38:15+01:00",
+  "execution_status": "blocked_usage_limit",
+  "blocked_revision_ids": [],
+  "network_failure_ids": [],
+  "cli_api_authorization": "not granted; not needed, integrated connection recovered",
+  "quality_excluded_ids": [
+    "2825"
+  ],
+  "quality_replacement_ids": [
+    "7086"
+  ],
+  "failed_claim_ids": [
+    "6606",
+    "6620"
+  ],
+  "generation_in_flight": [],
+  "quota_reset_at": "2026-11-08T22:40:33+01:00"
+}

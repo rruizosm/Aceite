@@ -10,7 +10,7 @@
  * anidar GlassSurface) — su pista es un velo translúcido. En fallback cada
  * pantalla conserva su switcher clásico intacto (ver PriceChangesScreen).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   Animated, Easing, Pressable, StyleSheet, Text, View,
   type LayoutChangeEvent, type StyleProp, type ViewStyle,
@@ -41,6 +41,7 @@ export interface Segment<K extends string> {
   /** Etiqueta de texto; omítela para un segmento SOLO icono (modo compact). */
   label?: string;
   icon?: keyof typeof Ionicons.glyphMap;
+  iconComponent?: ComponentType<{ size: number; color: string }>;
   accessibilityLabel?: string;
 }
 
@@ -67,9 +68,14 @@ interface Props<K extends string> {
   transparentTrack?: boolean;
   /** Contraste sólido cuando el control no se apoya sobre Liquid Glass. */
   opaqueSelection?: boolean;
+  /** Color de texto e icono activos sin alterar la transparencia de la selección. */
+  selectedContentColor?: string;
   /** Permite usar un segmento activo como botón de acción sin perder su estado visual. */
   allowReselect?: boolean;
   activationDirection?: 'fromStart' | 'fromEnd';
+  disabled?: boolean;
+  /** Una sola opción visible con superficie circular, sin pista exterior. */
+  circularCurrentOnly?: boolean;
 }
 
 function hexToRgba(hex: string, a: number): string {
@@ -81,8 +87,8 @@ function hexToRgba(hex: string, a: number): string {
 
 export default function SlidingSegments<K extends string>({
   segments, value, onChange, style, height, compact = false, iconsOnly = false, currentOnly = false, dense = false, emphasized = false,
-  condensed = false, transparentTrack = false, opaqueSelection = false,
-  allowReselect = false, activationDirection,
+  condensed = false, transparentTrack = false, opaqueSelection = false, selectedContentColor,
+  allowReselect = false, activationDirection, disabled = false, circularCurrentOnly = false,
 }: Props<K>) {
   const { scheme } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -187,10 +193,11 @@ export default function SlidingSegments<K extends string>({
         transparentTrack && styles.trackTransparent,
         opaqueSelection && { backgroundColor: colors.white, borderColor: colors.border },
         iconsOnly && styles.iconsOnlyTrack,
-        (!emphasized || iconsOnly) && style,
+        circularCurrentOnly && styles.circularTrack,
+        (!emphasized || iconsOnly || circularCurrentOnly) && style,
       ]}
     >
-      {!iconsOnly && emphasized && !transparentTrack && scheme !== 'dark' && (
+      {!iconsOnly && emphasized && !transparentTrack && !circularCurrentOnly && scheme !== 'dark' && (
         <View pointerEvents="none" style={styles.trackHighlight} />
       )}
 
@@ -204,6 +211,7 @@ export default function SlidingSegments<K extends string>({
             emphasized && !compact && styles.pillEmphasized,
             condensed && styles.pillCondensed,
             height != null && { borderRadius: height / 2 - PAD },
+            circularCurrentOnly && styles.circularPill,
             opaqueSelection && styles.pillOpaque,
             { width: activeW, transform: [{ translateX }, { scaleX }, { scaleY }] },
           ]}
@@ -216,7 +224,7 @@ export default function SlidingSegments<K extends string>({
                   : [hexToRgba(accent, 0.30), hexToRgba(accent, 0.16)]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.pillFill, condensed && styles.pillFillCondensed]}
+                style={[styles.pillFill, condensed && styles.pillFillCondensed, circularCurrentOnly && styles.circularPillFill]}
               />}
         </Animated.View>
       )}
@@ -224,14 +232,16 @@ export default function SlidingSegments<K extends string>({
       {segments.map((s, i) => {
         if (currentOnly && i !== Math.max(0, active)) return null;
         const focused = i === active;
-        const color = focused ? (opaqueSelection && !iconsOnly ? '#fff' : accent) : colors.inkSoft;
+        const color = focused ? (selectedContentColor ?? (opaqueSelection && !iconsOnly ? '#fff' : accent)) : colors.inkSoft;
+        const IconComponent = s.iconComponent;
         return (
           <Pressable
             key={s.key}
-            style={[styles.seg, compact && styles.segCompact, dense && styles.segDense, iconsOnly && styles.iconsOnlySegment]}
+            disabled={disabled}
+            style={[styles.seg, compact && styles.segCompact, dense && styles.segDense, iconsOnly && styles.iconsOnlySegment, circularCurrentOnly && styles.circularSegment, disabled && { opacity: 0.5 }]}
             onLayout={(e) => onSegmentLayout(i, e)}
             accessibilityRole="button"
-            accessibilityState={{ selected: focused }}
+            accessibilityState={{ selected: focused, disabled }}
             accessibilityLabel={s.accessibilityLabel ?? s.label}
             onPress={() => {
               if (currentOnly || !focused || allowReselect) {
@@ -240,7 +250,7 @@ export default function SlidingSegments<K extends string>({
               }
             }}
           >
-            {s.icon ? (
+            {IconComponent ? <IconComponent size={s.label ? 13 : iconsOnly ? 22 : 19} color={color} /> : s.icon ? (
               <Ionicons
                 name={s.icon}
                 size={s.label ? 13 : iconsOnly ? 22 : 19}
@@ -265,7 +275,7 @@ export default function SlidingSegments<K extends string>({
     </View>
   );
 
-  if (!emphasized || iconsOnly) return track;
+  if (!emphasized || iconsOnly || circularCurrentOnly) return track;
 
   return (
     <View
@@ -300,6 +310,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent', justifyContent: 'space-between',
   },
   iconsOnlySegment: { flex: 0, width: 44, minHeight: 44 },
+  circularTrack: { width: 40, height: 40, padding: 0, borderWidth: 0, borderRadius: 20, backgroundColor: 'transparent' },
+  circularSegment: { width: 40, height: 40 },
+  circularPill: { top: 0, bottom: 0, borderRadius: 20 },
+  circularPillFill: { borderRadius: 20 },
   // Compact: la pista se ciñe a su contenido (segmentos de ancho fijo).
   trackCompact: { alignSelf: 'center' },
   emphasizedShell: {

@@ -6,7 +6,7 @@ import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
 import type { CatalogStore } from '../constants/stores';
 import { productImageSource } from '../lib/productImageSource';
-import ProductImage from './ProductImage';
+import ProductDetailPhoto from './ProductDetailPhoto';
 import ProductAlertButton from './ProductAlertButton';
 import RecipeImageViewer from './RecipeImageViewer';
 import { useTranslation } from '../context/LanguageContext';
@@ -25,25 +25,24 @@ export default function ProductDetailImage({ uri, style, badgeLabel, alertTarget
   const [viewerVisible, setViewerVisible] = useState(false);
   const imageRef = useRef<ViewInstance>(null);
   const imageProgress = useSharedValue(0);
-  const fallback = emptyMessage ? <Text style={styles.emptyMessage}>{emptyMessage}</Text> : null;
+  const fallback = emptyMessage
+    ? <Text style={styles.emptyMessage}>{emptyMessage}</Text>
+    : <Ionicons name="image-outline" size={48} color={colors.inkFaint} />;
   const hasUsableImage = Boolean(uri && productImageSource(uri));
+  const photo = <ProductDetailPhoto uri={uri} style={StyleSheet.absoluteFill} fallback={fallback} />;
   return (
     <View style={[style, styles.frame]}>
-      <View ref={imageRef} collapsable={false} style={StyleSheet.absoluteFill}>
+      <View ref={imageRef} collapsable={false} style={[StyleSheet.absoluteFill, styles.imageContent]}>
         {hasUsableImage && uri ? (
           <Pressable
-            style={StyleSheet.absoluteFill}
+            style={[StyleSheet.absoluteFill, styles.imageContent]}
             onPress={() => setViewerVisible(true)}
             accessibilityRole="button"
             accessibilityLabel={t('product.detailTitle')}
           >
-            <ProductImage uri={uri} style={StyleSheet.absoluteFill} fallback={fallback} />
+            {photo}
           </Pressable>
-        ) : fallback ? (
-          fallback
-        ) : (
-          <Ionicons name="image-outline" size={48} color={colors.inkFaint} />
-        )}
+        ) : photo}
       </View>
       {alertTarget ? (
         <ProductAlertButton
@@ -82,6 +81,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  imageContent: { alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
     right: 12,

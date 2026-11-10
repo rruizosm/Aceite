@@ -53,8 +53,7 @@ export interface NewListItem {
   note?: string | null;
   noteProduct?: LinkedNoteProduct | null;
   categoryEmoji?: string | null;
-  /** Subcategoría propia del retailer al añadir. Si llega una ruta N1 › N2,
-   *  la lista usa su último nivel. null → "Otros". */
+  /** Categoría del catálogo al añadir, como nombre o ruta N1 › N2. */
   categoryName?: string | null;
   mercadonaProductId?: string | null;
   /** Id del producto en su propio súper (Bonpreu/Carrefour/bonÀrea/Consum/Dia),
@@ -103,6 +102,7 @@ export interface ListItemRow {
   deferredToNextPurchase: boolean;
   categoryEmoji: string | null;
   categoryName: string | null;
+  rootCategoryName?: string | null;
   unitPrice: number | null;
   imageUrl: string | null;
   mercadonaProductId: string | null;
@@ -187,6 +187,7 @@ export interface MergedCartItem {
   imageUrl: string | null;
   categoryEmoji: string | null;
   categoryName: string | null;
+  rootCategoryName?: string | null;
   mercadonaProductId: string | null;
   storeProductId: string | null;
   storeKey: Store;
@@ -200,6 +201,7 @@ type MergeInput = {
   deferredToNextPurchase?: boolean;
   unitPrice: number | null; imageUrl: string | null; categoryEmoji: string | null;
   mercadonaProductId: string | null; assignedTo?: string | null; categoryName?: string | null;
+  rootCategoryName?: string | null;
   storeProductId?: string | null;
   storeKey: Store;
   note?: string | null;
@@ -227,6 +229,7 @@ export function mergeCartItems(items: MergeInput[]): MergedCartItem[] {
         && (it.deferredToNextPurchase ?? false);
       if (ex.assignedTo !== (it.assignedTo ?? null)) ex.assignedTo = null;
       if (!ex.categoryName && it.categoryName) ex.categoryName = it.categoryName;
+      if (!ex.rootCategoryName && it.rootCategoryName) ex.rootCategoryName = it.rootCategoryName;
       if (!ex.storeProductId && it.storeProductId) ex.storeProductId = it.storeProductId;
       if (!ex.note && it.note?.trim()) ex.note = it.note.trim();
       if (!ex.noteProduct && it.noteProduct) ex.noteProduct = it.noteProduct;
@@ -242,6 +245,7 @@ export function mergeCartItems(items: MergeInput[]): MergedCartItem[] {
         imageUrl: it.imageUrl,
         categoryEmoji: it.categoryEmoji,
         categoryName: it.categoryName ?? null,
+        rootCategoryName: it.rootCategoryName,
         mercadonaProductId: it.mercadonaProductId,
         storeProductId: it.storeProductId ?? null,
         storeKey: it.storeKey,

@@ -28,3 +28,40 @@ $env:DRY_RUN = '1'
 node scripts/sync-froiz.mjs
 Remove-Item Env:DRY_RUN
 ```
+
+## Auditoría de transparencia (solo lectura)
+
+`scripts/audit-froiz-images.py` compara las imágenes públicas de la variante
+`desktop` con `width=800,fit=scale-down`. Solicita WebP mediante `Accept` y
+decodifica cada archivo con Pillow: no deduce transparencia por la URL.
+Separa imágenes opacas, alfa solo en el borde, alfa parcial, fondo transparente
+y errores de descarga. No modifica fotos, URLs de catálogo ni Supabase.
+
+```sh
+python3 scripts/audit-froiz-images.py snapshot.json /tmp/froiz-alpha-audit.json
+```
+
+El snapshot es un array de filas con `id`, `display_name`, `thumbnail`,
+`published` y `available`. Requiere Pillow, emplea 16 descargas concurrentes
+y tres intentos por imagen. Guarda un checkpoint cada 100 productos y permite
+reanudar la misma auditoría; las filas con errores se vuelven a comprobar.
+Las dos variantes se inspeccionan por separado para detectar si el encuadre
+`desktop` está ocultando transparencia existente en la fuente.
+
+## Ilustraciones con transparencia (2026-11-06)
+
+500 recortes ImageGen revisados publicados en Supabase Storage
+`product-illustrations/froiz/{id}/{hash}.webp` y vinculados en
+`froiz_products.illustration_url`. Migración aplicada:
+`20261106174136_froiz_pantry_illustrations.sql`. `thumbnail` conserva el
+original; el sync no incluye ni sobrescribe la columna de ilustración.
+
+Preparación de derivados lossless RGBA (máximo 768 px):
+`scripts/prepare-froiz-publication.py`. Publicador administrativo:
+`node --env-file=.env.local scripts/publish-froiz-cutouts.mjs` (validación)
+y `--publish` para subir/enlazar. Guardas de revisión, fuente, disponibilidad
+y campo previo; HTTP/MIME/SHA-256 antes de enlazar; rutas idempotentes.
+
+Manifest, recibos e informes en
+`assets/product-cutouts/froiz-20261104-imagegen-500/README.md`. Cliente no
+modificado; su allowlist de ilustraciones aún necesita incluir Froiz.

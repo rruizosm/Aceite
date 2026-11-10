@@ -60,7 +60,7 @@ test('spacer follows the actual capsule top edge and safe area remains clear', (
   for (let p = 0; p <= 1; p += 0.01) {
     const reduction = tabBarTopReduction(p);
     assert.ok(reduction >= last);
-    assert.ok(reduction < 9);
+    assert.ok(reduction < 10);
     last = reduction;
   }
   assert.equal(tabBarTopReduction(0), 0);

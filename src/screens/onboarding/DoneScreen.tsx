@@ -9,7 +9,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +21,6 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { OnboardingStackParamList } from '../../types';
 import AmbientBubbleBackdrop from '../../components/AmbientBubbleBackdrop';
 
-const MASCOT = require('../../../assets/mascot/berenjena-sentada-ok.png');
 type Props = NativeStackScreenProps<OnboardingStackParamList, 'Done'>;
 
 export default function DoneScreen({ route }: Props) {
@@ -80,7 +78,6 @@ export default function DoneScreen({ route }: Props) {
         <View style={styles.successBadge} accessibilityElementsHidden>
           <Ionicons name="checkmark" size={34} color={colors.blue} />
         </View>
-        <Image source={MASCOT} style={styles.mascot} contentFit="contain" accessible={false} />
         <Text style={styles.title} accessibilityRole="header">{t('onboarding.doneTitle')}</Text>
         <Text style={styles.subtitle}>{t('onboarding.doneSubtitle')}</Text>
         <TouchableOpacity
@@ -117,9 +114,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#ffffff',
-    marginBottom: 8,
+    marginBottom: 20,
   },
-  mascot: { width: 150, height: 190 },
   title: {
     color: '#ffffff',
     fontSize: 31,

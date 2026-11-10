@@ -6,6 +6,7 @@ const lidlModal = readFileSync(new URL('../../src/components/LidlProductModal.ts
 const sharedModal = readFileSync(new URL('../../src/components/AldiProductModal.tsx', import.meta.url), 'utf8');
 const gridCard = readFileSync(new URL('../../src/components/ProductGridCard.tsx', import.meta.url), 'utf8');
 const detailImage = readFileSync(new URL('../../src/components/ProductDetailImage.tsx', import.meta.url), 'utf8');
+const detailPhoto = readFileSync(new URL('../../src/components/ProductDetailPhoto.tsx', import.meta.url), 'utf8');
 const productImage = readFileSync(new URL('../../src/components/ProductImage.tsx', import.meta.url), 'utf8');
 
 test('la oferta Lidl no se superpone como etiqueta en la imagen', () => {
@@ -71,6 +72,7 @@ test('la ficha Lidl muestra el precio anterior tachado solo para una rebaja dire
 test('la ficha Lidl explica y lamenta que el proveedor no publique una imagen', () => {
   assert.match(sharedModal, /emptyMessage=\{store === 'lidl' \? t\('product\.lidlImageUnavailable'\) : undefined\}/);
   assert.match(detailImage, /const hasUsableImage = Boolean\(uri && productImageSource\(uri\)\)/);
-  assert.match(detailImage, /<ProductImage uri=\{uri\}[\s\S]*?fallback=\{fallback\}/);
+  assert.match(detailImage, /<ProductDetailPhoto uri=\{uri\}[^>]*fallback=\{fallback\}/);
+  assert.match(detailPhoto, /<ProductImage uri=\{uri\}[\s\S]*?fallback=\{fallback\}/);
   assert.match(productImage, /failed \? \(fallback \?\? \(/);
 });

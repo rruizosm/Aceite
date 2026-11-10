@@ -26,9 +26,10 @@ La integración conserva las rutas, foco, eventos y stacks de React Navigation.
 Se montan vecinas en idle y se retienen las visitadas. Los detectores se adjuntan
 mediante `screenLayout` dentro de las superficies de los stacks nativos iOS.
 `PagerNativeScroll` coordina ScrollView, FlatList y SectionList. Los carruseles
-horizontales tienen prioridad; las filas de productos de la pestaña raíz ceden
-al pager (favoritos disponibles en la ficha). En detalle permanece el back nativo
-y el swipe de favoritos. La barra usa `GlassSurface` y padding inferior medido.
+horizontales y la bandeja «Sin colocar» tienen prioridad. En las filas de
+productos, el gesto hacia la derecha alterna el favorito y el gesto hacia la
+izquierda cede al pager. En detalle permanece el back nativo. La barra usa
+`GlassSurface` y padding inferior medido.
 
 ## Ejecutar la demo opcional en este proyecto
 
@@ -241,7 +242,7 @@ instalado para Expo 57, usando las APIs de shared values/scroll de Reanimated.
 
 Valores ajustables en `tabBarScrollPhysics.ts`:
 
-- Altura 64 → 62 pt y escala global 1 → 0,91 (altura visual final 56,42 pt).
+- Altura 64 → 61,6 pt y escala global 1 → 0,892 (altura visual final 54,95 pt; reducción aproximadamente un 20 % mayor).
 - La cápsula y la píldora se escalan, pero la fila de iconos se recoloca mediante
   ancho, padding y posición de layout. Los glifos conservan su tamaño nativo y no
   heredan una transformación de escala que pueda rasterizarlos borrosos.

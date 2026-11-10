@@ -54,7 +54,7 @@ export default function BonpreuProductModal({ product, onClose, topInset = 16, b
   useEffect(() => { setQty(1); }, [product?.id]);
 
   if (!product) return null;
-  const reducedPrice = /rebaj/i.test(product.promoName ?? '')
+  const reducedPrice = /rebaj|rebaix/i.test(product.promoName ?? '')
     && product.promoBasePrice != null
     && (product.promoPrice ?? product.unitPrice) != null
     && product.promoBasePrice > (product.promoPrice ?? product.unitPrice)!;

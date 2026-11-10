@@ -1,6 +1,5 @@
-import { cacheCatalogRequest, catalogRequestKey, peekCatalogRequest } from '../lib/catalogRequestCache';
-import type { UIProduct } from '../lib/productAdapters';
-import ProductLoadingPreview from './ProductLoadingPreview';
+import { peekCatalogRequest } from '../lib/catalogRequestCache';
+import { useDetailPhotoReady } from './ProductDetailPresentation';
 import { useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
@@ -10,8 +9,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
-import { fetchProduct } from '../api/mercadona';
-import { fetchProductMirror } from '../api/catalog';
+import { fetchMercadonaDetail, mercadonaDetailKey, mercadonaDetailPhoto, type MercadonaDetail } from '../api/productDetail';
 import type { MercadonaProductDetail } from '../types';
 import { useFavorites } from '../context/FavoritesContext';
 import { useToast } from '../context/ToastContext';
@@ -35,7 +33,6 @@ interface Props {
    *  56 a pantalla completa (cesta, despeja el notch); 16 en la hoja (catálogo). */
   topInset?: number;
   badgeLabel?: string;
-  preview?: UIProduct;
 }
 
 const formatEuro = (s?: string | null): string | null => {
@@ -60,16 +57,15 @@ const clean = (text?: string | null): string | null => {
   return out || null;
 };
 
-export default function ProductDetailModal({ productId, onClose, topInset = 16, badgeLabel, preview }: Props) {
+export default function ProductDetailModal({ productId, onClose, topInset = 16, badgeLabel }: Props) {
   const styles = useThemedStyles(themedStyles);
   const footerPaddingBottom = useProductDetailFooterPadding();
   const { t, lang } = useTranslation();
   const { isProductFavorite, toggleProductFavorite } = useFavorites();
   const { activeCart, addToActiveCart } = useCart();
   const toast = useToast();
-  const detailKey = catalogRequestKey('mercadonaDetail', [productId, lang]);
-  type Detail = { product: MercadonaProductDetail; mirror: Awaited<ReturnType<typeof fetchProductMirror>> };
-  const cachedDetail = peekCatalogRequest<Detail>(detailKey);
+  const detailKey = mercadonaDetailKey(productId, lang);
+  const cachedDetail = peekCatalogRequest<MercadonaDetail>(detailKey);
   const [product, setProduct] = useState<MercadonaProductDetail | null>(cachedDetail?.product ?? null);
   const [loading, setLoading] = useState(!cachedDetail && !!productId);
   const [error, setError] = useState(false);
@@ -82,7 +78,7 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
 
   useEffect(() => {
     if (!productId) { setProduct(null); return; }
-    const cached = peekCatalogRequest<Detail>(detailKey);
+    const cached = peekCatalogRequest<MercadonaDetail>(detailKey);
     if (cached) {
       setProduct(cached.product);
       setMirrorEan(cached.mirror.ean);
@@ -105,17 +101,7 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
     let cancelled = false;
     (async () => {
       try {
-        const { product: p, mirror } = await cacheCatalogRequest(detailKey, async () => {
-          const mirrorRequest = fetchProductMirror(productId);
-          // Start both sources together; only regional fallback needs the mirror.
-          const productRequest = fetchProduct(productId).catch(async (error: unknown) => {
-            const mirror = await mirrorRequest;
-            if (!mirror.wh) throw error;
-            return fetchProduct(productId, mirror.wh);
-          });
-          const [product, mirror] = await Promise.all([productRequest, mirrorRequest]);
-          return { product, mirror };
-        });
+        const { product: p, mirror } = await fetchMercadonaDetail(productId, detailKey);
         if (!cancelled) {
           setProduct(p);
           setMirrorEan(mirror.ean);
@@ -132,11 +118,7 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
     return () => { cancelled = true; };
   }, [productId, detailKey]);
 
-  const photo =
-    product?.photos?.[0]?.regular ??
-    product?.photos?.[0]?.zoom ??
-    product?.thumbnail ??
-    null;
+  const photo = mercadonaDetailPhoto(product);
 
   const pi = product?.price_instructions;
   const price = formatEuro(pi?.unit_price);
@@ -220,7 +202,8 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
     }
   };
 
-  if (productId == null) return null;
+  useDetailPhotoReady(error);
+  if (productId == null || loading) return null;
 
   return (
     <View style={styles.overlay}>
@@ -241,9 +224,7 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
           )}
         </View>
 
-        {loading ? (
-          <ProductLoadingPreview product={preview} />
-        ) : error || !product ? (
+        {error || !product ? (
           <View style={styles.centerBox}>
             <Ionicons name="alert-circle-outline" size={44} color={colors.inkFaint} />
             <Text style={styles.errorText}>{t('product.detailLoadError')}</Text>

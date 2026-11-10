@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-04",
+  "table": "ametller_products",
+  "column": "illustration_url",
+  "verified": true,
+  "products": [
+    {
+      "id": "1",
+      "name": "Granada 5 estrellas",
+      "url": "https://auth.quefalta.es/storage/v1/object/public/product-illustrations/ametller/cutouts-20261104/1-c6069f8d76f6e063.png",
+      "sha256": "c6069f8d76f6e063dd12f3ce6ce3d7784923b2ab3bc8bb45d91b9a043bc6d454",
+      "bytes": 1930229,
+      "resized": false
+    },
+    {
+      "id": "10102",
+      "name": "Vinagre de manzana ecológico Ametller Origen 500 ml",
+      "url": "https://auth.quefalta.es/storage/v1/object/public/product-illustrations/ametller/cutouts-20261104/10102-4421ba37e628a13f.png",
+      "sha256": "4421ba37e628a13f0a5be43eeaf3f7887c7a422eed59d018d4d62a7817e6e3e3",
+      "bytes": 653691,
+      "resized": false
+    },
+    {
+      "id": "10008",
+      "name": "Salsa mayonesa Ametller Origen 290g",
+      "url": "https://auth.quefalta.es/storage/v1/object/public/product-illustrations/ametller/cutouts-20261104/10008-fe96b0718ba27bac.png",
+      "sha256": "fe96b0718ba27bac2d12c67d5559e7a6178c148951cc6a931b44e4049568bcf5",
+      "bytes": 1763610,
+      "resized": false
+    },
+    {
+      "id": "42697",
+      "name": "Ensalada familiar Ametller Origen 400g",
+      "url": "https://auth.quefalta.es/storage/v1/object/public/product-illustrations/ametller/cutouts-20261104/42697-02545830771dbb21.png",
+      "sha256": "02545830771dbb21e083615c5bc719beeff319f3b2004c94db8ec7d5d2262e5b",
+      "bytes": 1670554,
+      "resized": false
+    },
+    {
+      "id": "12834",
+      "name": "Yogur natural cremoso Ametller Origen 125g - 4uds.",
+      "url": "https://auth.quefalta.es/storage/v1/object/public/product-illustrations/ametller/cutouts-20261104/12834-5780bda7e1682a48.png",
+      "sha256": "5780bda7e1682a4819fb600f9a86a44d1f0f60cddb809c564c23f307f0be360c",
+      "bytes": 842442,
+      "resized": true
+    }
+  ]
+}
