@@ -6,6 +6,49 @@
 - Sin nuevos lotes de recortes en Git. Las migraciones incluidas se versionan
   junto con el código; esta integración no las aplica ni lanza una OTA.
 
+## Novedades, Ofertas y Cambios: carga más rápida (local, 2026-11-10)
+
+- Medido en emulador Android (desarrollo), «Todos» con 7 supers, en frío: la
+  red tarda 0,25–0,6 s por súper en paralelo (Carrefour Ofertas ~2,2 s), pero
+  Novedades y Cambios pasaban 1,2–1,3 s más en JS tras recibir los datos.
+- Causa: `localeCompare(x, 'es')` en Hermes/Android cruza a Intl nativo en cada
+  comparación. Ordenar las categorías del filtro (`categories` y
+  `categoryGroups`) costaba 936 ms con ~320 productos y se repetía en cada
+  carga y página. Mismo patrón en desempates de Ofertas, Cambios y
+  `fetchOfferCategories`/`fetchLocationPriceChanges`.
+- Corrección: `lib/sort.ts` añade `sortNames` (clave normalizada una vez) y
+  `compareNameBase` (sin acentos ni mayúsculas, equivale a `sensitivity: 'base'`),
+  coherentes con `compareByName`. El tramo de categorías baja de 936 a 3 ms.
+  Del toque a ver productos: Cambios 2,26 → 1,07 s; Novedades 2,0–3,3 → 1,0 s;
+  tras la red, de 1,2–1,3 s a 0,12–0,25 s. Ofertas ya estaba en ~1,5 s,
+  limitada por la red.
+- El orden de las categorías puede variar ligeramente respecto al del Intl de
+  Hermes (p. ej. la ñ se ordena como n), igual que en el resto del catálogo.
+- Pruebas: `sort-names.test.mjs` nueva; `bonarea-offers` y
+  `carrefour-offers-app` cargan ahora el `lib/sort` real (su stub devolvía `{}`).
+  163/168 de la batería relacionada; los 5 fallos (catalog-browse-resilience,
+  catalog-request-cache, catalog-tab-retention y dos de group-delete) ya
+  fallaban antes. Sin commit. Pendiente medir en build release y en iOS.
+- Queda en desarrollo ~1 s antes de lanzar las peticiones al elegir «Todos»:
+  se desmonta la lista anterior y las peticiones esperan a los renders
+  síncronos del `useLayoutEffect`. No investigado a fondo.
+
+## Catálogo: parpadeo de imágenes al ver una pestaña (local, 2026-11-10)
+
+- Causa: `PagerGestureBoundary` publica el gesto del pager solo en la pestaña
+  enfocada (`enabled: index === state.index`), y los envoltorios de
+  `PagerNativeScroll` devolvían `list` sin él y `<GestureDetector>{list}` con él.
+  Al enfocar o abandonar una pestaña cambiaba el tipo del padre y React remontaba
+  la lista: en Android, 38 `ProductImage` se desmontaban ~1,4 s después de tocar
+  Catálogo y la fila se veía un fotograma sin foto. Se repetía al volver.
+- Corrección: el `GestureDetector` está siempre presente y, sin pager, lleva
+  `Gesture.Native()` sin relaciones. Afecta a ScrollView, FlatList, FlashList y
+  SectionList del pager. Tras el cambio, Inicio → Catálogo → Inicio → Catálogo
+  da 0 desmontajes y 0 recargas, sin fotogramas en blanco. Scroll vertical y
+  deslizamiento entre pestañas comprobados en emulador Android (Pixel 10 Pro).
+- TypeScript, ESLint y 117 pruebas (pager, render de listas, despensa) correctos.
+  Pendiente comprobar en iOS. Solo JS: no requiere build nativo. Sin commit.
+
 ## Android: transición al cerrar fichas de producto (local, 2026-11-10)
 
 - En Despensa y Nevera, la ficha amplía la imagen desde la balda y la devuelve
