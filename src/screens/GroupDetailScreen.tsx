@@ -42,12 +42,15 @@ import StoreProductModal, { type ProductRef } from '../components/StoreProductMo
 import GlassSurface, { glassAvailable } from '../components/GlassSurface';
 import { STORE_META, groupByStore, storeOfItem, type Store } from '../constants/stores';
 import { groupByZone, sortZoneItems, type ShopZone } from '../constants/zones';
-import { mergeCartItems, type MergedCartItem } from '../api/lists';
+import { mergeCartItems, type ListItemRow, type MergedCartItem } from '../api/lists';
+import { hasGroupedCartCategories, resolveCartCategories } from '../api/cartCategories';
 import GroupIconPickerSheet from '../components/GroupIconPickerSheet';
 import { DEFAULT_GROUP_ICON } from '../constants/groupIcons';
 import { groupCartIsLocked } from '../lib/groupCartLimit';
 import { GROUP_CART_LIMIT_RELEASE_ENABLED } from '../lib/groupCartRelease';
+import { limitsApply } from '../constants/limits';
 import PaywallModal from '../components/PaywallModal';
+import { peekStartupCache, readStartupCache, startupKeys, writeStartupCache } from '../lib/startupCache';
 
 type GroupDetailRouteProp = RouteProp<GroupsStackParamList, 'GroupDetail'>;
 type GroupCartSection = {
@@ -77,22 +80,35 @@ export default function GroupDetailScreen() {
   // Con tab bar de cristal: eleva las barras de total (pantalla y overlay de
   // cesta expandida) por encima del cristal y agranda los paddingBottom igual.
   const tabBarOffset = useTabBarBottomPadding(0);
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const { session } = useAuth();
   const viewerId = session?.user.id;
-  const { isPremium, loading: profileLoading } = useProfile();
-  const { updateActiveCartIcon } = useCart();
+  const { isPremium, loading: profileLoading, profile } = useProfile();
+  const lidlStoreId = profile?.lidlStoreId ?? null;
+  const { activeCart, updateActiveCartIcon } = useCart();
   const toast = useToast();
   const navigation = useNavigation<any>();
   const route = useRoute<GroupDetailRouteProp>();
   const { groupId } = route.params;
 
-  const [group, setGroup] = useState<GroupSummary | null>(null);
-  const [items, setItems] = useState<GroupItem[]>([]);
+  const cachedGroups = viewerId ? peekStartupCache<GroupSummary[]>(startupKeys.groups(viewerId)) : null;
+  const cachedGroup = cachedGroups?.find((item) => item.id === groupId) ?? null;
+  const canShowCachedCart = !GROUP_CART_LIMIT_RELEASE_ENABLED || (!profileLoading && (
+    !limitsApply(isPremium) || (!!cachedGroup && !!cachedGroups?.every((item) => item.joinedAt)
+      && !groupCartIsLocked(cachedGroups, groupId, isPremium))
+  ));
+  const cachedCart = viewerId && canShowCachedCart
+    ? peekStartupCache<GroupItem[]>(startupKeys.groupCart(viewerId, groupId)) ?? (activeCart?.groupId === groupId
+      ? peekStartupCache<ListItemRow[]>(startupKeys.groupedListItems(viewerId, activeCart.listId))
+      : null)
+    : null;
+  const [group, setGroup] = useState<GroupSummary | null>(cachedGroup);
+  const [items, setItems] = useState<GroupItem[]>(cachedCart ?? []);
   const [cartLocked, setCartLocked] = useState(false);
   const [paywallVisible, setPaywallVisible] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(!cachedGroup);
+  const [cartLoading, setCartLoading] = useState(cachedCart === null);
+  const [cartError, setCartError] = useState(false);
   const [cartExpanded, setCartExpanded] = useState(false);
   const [detailTarget, setDetailTarget] = useState<ProductRef | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -100,38 +116,60 @@ export default function GroupDetailScreen() {
   const [iconPickerVisible, setIconPickerVisible] = useState(false);
   const [savingIcon, setSavingIcon] = useState(false);
   const loadVersion = useRef(0);
+  const hasCartSnapshot = useRef(cachedCart !== null);
+  const activeListId = activeCart?.groupId === groupId ? activeCart.listId : null;
   const isAdmin = group?.members.some((member) => member.id === session?.user.id && member.isAdmin) ?? false;
 
   const load = useCallback(() => {
-    if (GROUP_CART_LIMIT_RELEASE_ENABLED && (profileLoading || !viewerId)) return Promise.resolve();
     const version = ++loadVersion.current;
-    setError(false);
-    if (!GROUP_CART_LIMIT_RELEASE_ENABLED) {
-      return Promise.all([fetchGroupDetail(groupId), fetchGroupItems(groupId)])
-        .then(([g, its]) => {
-          if (version !== loadVersion.current) return;
-          setGroup(g);
-          setItems(its);
-        })
-        .catch(() => { if (version === loadVersion.current) setError(true); })
-        .finally(() => { if (version === loadVersion.current) setLoading(false); });
+    setCartError(false);
+    if (!hasCartSnapshot.current || !canShowCachedCart) setCartLoading(true);
+    if (!canShowCachedCart) {
+      hasCartSnapshot.current = false;
+      setItems([]);
+      setCartExpanded(false);
     }
-    if (!viewerId) return Promise.resolve();
-    setLoading(true);
-    setItems([]);
-    setCartExpanded(false);
-    return Promise.all([fetchGroupDetail(groupId), fetchMyCartMemberships(viewerId)])
-      .then(async ([g, groups]) => {
-        const locked = groupCartIsLocked(groups, groupId, isPremium);
-        const its = locked ? [] : await fetchGroupItems(groupId);
+    // El grupo y su cesta se resuelven de forma independiente: una cesta lenta
+    // no debe impedir que aparezcan el nombre y los miembros ya disponibles.
+    const groupRequest = fetchGroupDetail(groupId)
+      .then((next) => { if (version === loadVersion.current) setGroup(next); })
+      .catch(() => {})
+      .finally(() => { if (version === loadVersion.current) setLoading(false); });
+    if (GROUP_CART_LIMIT_RELEASE_ENABLED && (profileLoading || !viewerId)) return groupRequest;
+    const cartRequest = (async () => {
+        const locked = GROUP_CART_LIMIT_RELEASE_ENABLED && viewerId
+          ? groupCartIsLocked(await fetchMyCartMemberships(viewerId), groupId, isPremium)
+          : false;
         if (version !== loadVersion.current) return;
-        setGroup(g);
+        const groupedKey = viewerId ? startupKeys.groupCart(viewerId, groupId) : null;
+        const groupedListKey = viewerId && activeListId ? startupKeys.groupedListItems(viewerId, activeListId) : null;
+        const rows = locked ? [] : await fetchGroupItems(groupId).catch(async (failure: unknown) => {
+          if (!viewerId || !groupedKey || version !== loadVersion.current || hasCartSnapshot.current) throw failure;
+          const cached = await readStartupCache<GroupItem[]>(groupedKey)
+            ?? (groupedListKey ? await readStartupCache<ListItemRow[]>(groupedListKey) : null)
+            ?? await readStartupCache<GroupItem[]>(startupKeys.legacyGroupCart(viewerId, groupId))
+            ?? (activeListId ? await readStartupCache<ListItemRow[]>(startupKeys.listItems(viewerId, activeListId)) : null);
+          if (!cached) throw failure;
+          return cached;
+        });
+        if (version !== loadVersion.current) return;
+        const previous = (groupedKey ? peekStartupCache<GroupItem[]>(groupedKey) : null)
+          ?? (groupedListKey ? peekStartupCache<ListItemRow[]>(groupedListKey) : null);
+        const its = await resolveCartCategories(rows, lidlStoreId, lang, previous ?? []);
+        if (version !== loadVersion.current) return;
         setCartLocked(locked);
         setItems(its);
-      })
-      .catch(() => { if (version === loadVersion.current) setError(true); })
-      .finally(() => { if (version === loadVersion.current) setLoading(false); });
-  }, [groupId, isPremium, profileLoading, viewerId]);
+        if (!locked && groupedKey) {
+          hasCartSnapshot.current = true;
+          if (hasGroupedCartCategories(its)) writeStartupCache(groupedKey, its);
+        } else if (locked) {
+          hasCartSnapshot.current = false;
+        }
+      })()
+      .catch(() => { if (version === loadVersion.current && !hasCartSnapshot.current) setCartError(true); })
+      .finally(() => { if (version === loadVersion.current) setCartLoading(false); });
+    return Promise.all([groupRequest, cartRequest]).then(() => {});
+  }, [activeListId, canShowCachedCart, groupId, isPremium, lang, lidlStoreId, profileLoading, viewerId]);
 
   useFocusEffect(useCallback(() => {
     load();
@@ -287,7 +325,7 @@ export default function GroupDetailScreen() {
         )}
         <View style={styles.zoneHeader}>
           <Text style={styles.zoneHeaderEmoji}>{section.zone.emoji}</Text>
-          <Text style={styles.zoneHeaderText}>{t(`zones.${section.zone.key}`)}</Text>
+          <Text style={styles.zoneHeaderText}>{section.zone.label}</Text>
         </View>
       </View>
     );
@@ -326,7 +364,7 @@ export default function GroupDetailScreen() {
   if (loading) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle={colors.statusBar} backgroundColor={colors.paper} />
+        <StatusBar barStyle={colors.statusBar} />
         {!glassAvailable && header}
         <ActivityIndicator
           size="large"
@@ -344,10 +382,10 @@ export default function GroupDetailScreen() {
     );
   }
 
-  if (error || !group) {
+  if (!group) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle={colors.statusBar} backgroundColor={colors.paper} />
+        <StatusBar barStyle={colors.statusBar} />
         {!glassAvailable && header}
         <View style={[styles.centerBox, glassAvailable && { paddingTop: headerHeight }]}>
           <Text style={styles.emptyText}>{t('group.detailLoadError')}</Text>
@@ -368,7 +406,7 @@ export default function GroupDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.paper} />
+      <StatusBar barStyle={colors.statusBar} />
 
       {!glassAvailable && header}
 
@@ -468,7 +506,16 @@ export default function GroupDetailScreen() {
                   )}
                 </View>
 
-                {cartLocked ? (
+                {cartLoading ? (
+                  <ActivityIndicator size="small" color={colors.accent} />
+                ) : cartError ? (
+                  <View>
+                    <Text style={styles.emptyCart}>{t('group.cartLoadError')}</Text>
+                    <TouchableOpacity onPress={() => { void load(); }} accessibilityRole="button">
+                      <Text style={styles.retryText}>{t('common.retry')}</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : cartLocked ? (
                   <View style={styles.lockedCart}>
                     <Ionicons name="lock-closed" size={28} color={colors.accent} />
                     <Text style={styles.lockedCartTitle}>{t('group.lockedCartTitle')}</Text>

@@ -1,0 +1,1736 @@
+{
+  "date": "2026-11-06",
+  "method": "Six product image URLs per active catalog store, positions 1,10,25,50,100,150 among first 150 priced records; availability where present. Apply actual productImageSource(uri,true), GET file and inspect its image metadata. Same thumbnail flag in list and grid. This is a sample, not a guarantee for every product.",
+  "stores": [
+    {
+      "store": "mercadona",
+      "name": "Mercadona",
+      "dimensions": [
+        {
+          "width": 300,
+          "height": 300,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "lidl",
+      "name": "Lidl",
+      "dimensions": [
+        {
+          "width": 384,
+          "height": 288,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "bonpreu",
+      "name": "BonpreuEsclat",
+      "dimensions": [
+        {
+          "width": 300,
+          "height": 300,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "carrefour",
+      "name": "Carrefour",
+      "dimensions": [],
+      "valid": 0,
+      "attempted": 6,
+      "errors": [
+        {
+          "id": "VC4AECOMM-651729",
+          "error": "HTTP 403"
+        },
+        {
+          "id": "prod970712",
+          "error": "HTTP 403"
+        },
+        {
+          "id": "VC4AECOMM-669317",
+          "error": "HTTP 403"
+        },
+        {
+          "id": "543602220",
+          "error": "HTTP 403"
+        },
+        {
+          "id": "VC4AECOMM-412377",
+          "error": "HTTP 403"
+        },
+        {
+          "id": "521005130",
+          "error": "HTTP 403"
+        }
+      ]
+    },
+    {
+      "store": "bonarea",
+      "name": "bonÀrea",
+      "dimensions": [
+        {
+          "width": 1000,
+          "height": 1000,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "consum",
+      "name": "Consum",
+      "dimensions": [
+        {
+          "width": 300,
+          "height": 300,
+          "samples": 4
+        }
+      ],
+      "valid": 4,
+      "attempted": 6,
+      "errors": [
+        {
+          "id": "7486848",
+          "error": "HTTP 404"
+        },
+        {
+          "id": "7104164",
+          "error": "HTTP 404"
+        }
+      ]
+    },
+    {
+      "store": "dia",
+      "name": "Dia",
+      "dimensions": [
+        {
+          "width": 392,
+          "height": 392,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "sorli",
+      "name": "Sorli",
+      "dimensions": [
+        {
+          "width": 300,
+          "height": 300,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "eroski",
+      "name": "Eroski",
+      "dimensions": [
+        {
+          "width": 650,
+          "height": 650,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "caprabo",
+      "name": "Caprabo",
+      "dimensions": [
+        {
+          "width": 650,
+          "height": 650,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "condis",
+      "name": "Condis",
+      "dimensions": [
+        {
+          "width": 570,
+          "height": 600,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "ametller",
+      "name": "Ametller Origen",
+      "dimensions": [
+        {
+          "width": 1200,
+          "height": 1200,
+          "samples": 5
+        },
+        {
+          "width": 3727,
+          "height": 3727,
+          "samples": 1
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "aldi",
+      "name": "Aldi",
+      "dimensions": [
+        {
+          "width": 400,
+          "height": 262,
+          "samples": 1
+        },
+        {
+          "width": 400,
+          "height": 400,
+          "samples": 1
+        },
+        {
+          "width": 400,
+          "height": 403,
+          "samples": 1
+        },
+        {
+          "width": 400,
+          "height": 671,
+          "samples": 1
+        },
+        {
+          "width": 400,
+          "height": 1426,
+          "samples": 1
+        },
+        {
+          "width": 400,
+          "height": 1819,
+          "samples": 1
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "bm",
+      "name": "BM",
+      "dimensions": [
+        {
+          "width": 300,
+          "height": 300,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "eljamon",
+      "name": "El Jamón",
+      "dimensions": [
+        {
+          "width": 535,
+          "height": 535,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "hiperdino",
+      "name": "HiperDino",
+      "dimensions": [
+        {
+          "width": 650,
+          "height": 650,
+          "samples": 1
+        },
+        {
+          "width": 692,
+          "height": 692,
+          "samples": 5
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "alcampo",
+      "name": "Alcampo",
+      "dimensions": [
+        {
+          "width": 300,
+          "height": 300,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "plusfresc",
+      "name": "Plusfresc",
+      "dimensions": [
+        {
+          "width": 400,
+          "height": 400,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "gadis",
+      "name": "Gadis",
+      "dimensions": [
+        {
+          "width": 200,
+          "height": 200,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "froiz",
+      "name": "Froiz",
+      "dimensions": [
+        {
+          "width": 200,
+          "height": 250,
+          "samples": 6
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    },
+    {
+      "store": "ahorramas",
+      "name": "Ahorramás",
+      "dimensions": [
+        {
+          "width": 98,
+          "height": 260,
+          "samples": 1
+        },
+        {
+          "width": 159,
+          "height": 260,
+          "samples": 1
+        },
+        {
+          "width": 260,
+          "height": 186,
+          "samples": 1
+        },
+        {
+          "width": 260,
+          "height": 260,
+          "samples": 3
+        }
+      ],
+      "valid": 6,
+      "attempted": 6,
+      "errors": []
+    }
+  ],
+  "samples": [
+    {
+      "id": "39853",
+      "thumbnail": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dwc53f2006/Assets/039853_C1C1/large/f/1/1/c/f11c6176afd42c5c4660df9af4edc73a5ba394d4_039853_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "store": "ahorramas",
+      "index": 0,
+      "source": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dwc53f2006/Assets/039853_C1C1/large/f/1/1/c/f11c6176afd42c5c4660df9af4edc73a5ba394d4_039853_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "width": 260,
+      "height": 260,
+      "bytes": 5600,
+      "format": "jpeg"
+    },
+    {
+      "id": "84938",
+      "thumbnail": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dw9883c86f/Assets/084938_C1C1/large/5/1/c/e/51cea7d06b52eaecfbf0d9dce9dc5deed9c022b0_084938_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "store": "ahorramas",
+      "index": 1,
+      "source": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dw9883c86f/Assets/084938_C1C1/large/5/1/c/e/51cea7d06b52eaecfbf0d9dce9dc5deed9c022b0_084938_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "width": 260,
+      "height": 260,
+      "bytes": 7354,
+      "format": "jpeg"
+    },
+    {
+      "id": "52468",
+      "thumbnail": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dw14e3d906/Assets/052468_C1C1/large/a/c/0/3/ac03dcf0a409c6a2f776772709262e278f804c2e_052468_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "store": "ahorramas",
+      "index": 4,
+      "source": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dw14e3d906/Assets/052468_C1C1/large/a/c/0/3/ac03dcf0a409c6a2f776772709262e278f804c2e_052468_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "width": 260,
+      "height": 260,
+      "bytes": 10860,
+      "format": "jpeg"
+    },
+    {
+      "id": "66273",
+      "thumbnail": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dwc4e5a2c8/Assets/066273_C1C1/large/d/6/5/4/d654aedd72bac0a884a27d3c79e95446d6ee0181_066273_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "store": "ahorramas",
+      "index": 5,
+      "source": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dwc4e5a2c8/Assets/066273_C1C1/large/d/6/5/4/d654aedd72bac0a884a27d3c79e95446d6ee0181_066273_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "width": 98,
+      "height": 260,
+      "bytes": 3771,
+      "format": "jpeg"
+    },
+    {
+      "id": "7224",
+      "thumbnail": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dw6bcf1544/Assets/07224_C1C1/large/c/b/8/e/cb8e1d764dec9cacefb6d5ca8a8998cd531b5cb3_07224_C1C1.png?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "store": "ahorramas",
+      "index": 3,
+      "source": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dw6bcf1544/Assets/07224_C1C1/large/c/b/8/e/cb8e1d764dec9cacefb6d5ca8a8998cd531b5cb3_07224_C1C1.png?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "width": 260,
+      "height": 186,
+      "bytes": 27330,
+      "format": "png"
+    },
+    {
+      "id": "15205",
+      "thumbnail": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dwb3656dba/Assets/015205_C1C1/large/a/2/b/5/a2b520b00ca82ea1412ca6152c7cb15f27734db2_015205_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "store": "ahorramas",
+      "index": 2,
+      "source": "https://www.ahorramas.com/dw/image/v2/BFNH_PRD/on/demandware.static/-/Sites-ahorramas-master/default/dwb3656dba/Assets/015205_C1C1/large/a/2/b/5/a2b520b00ca82ea1412ca6152c7cb15f27734db2_015205_C1C1.jpg?sw=400&sh=900&sm=fit&sw=260&sh=260&sm=fit",
+      "width": 159,
+      "height": 260,
+      "bytes": 9653,
+      "format": "jpeg"
+    },
+    {
+      "id": "01be4114-65e0-4d3b-8e4d-2865a7170632",
+      "thumbnail": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/683fa91d-7736-4fae-8dab-ffe347ef5df1/300x300.jpg",
+      "store": "alcampo",
+      "index": 1,
+      "source": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/683fa91d-7736-4fae-8dab-ffe347ef5df1/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 7407,
+      "format": "jpeg"
+    },
+    {
+      "id": "0c34a3d6-3258-41b0-b7e5-6860f61cf9ab",
+      "thumbnail": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/8f816041-ecf8-4279-b428-1d2d1d25578f/300x300.jpg",
+      "store": "alcampo",
+      "index": 2,
+      "source": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/8f816041-ecf8-4279-b428-1d2d1d25578f/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 10503,
+      "format": "jpeg"
+    },
+    {
+      "id": "ac68fdc6-6481-4c23-9f5b-e4d2aff0a101",
+      "thumbnail": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/ece71112-7bd0-4ddf-8fa1-f07a69537736/300x300.jpg",
+      "store": "alcampo",
+      "index": 0,
+      "source": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/ece71112-7bd0-4ddf-8fa1-f07a69537736/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 9783,
+      "format": "jpeg"
+    },
+    {
+      "id": "a645ec19-7939-475d-b9d0-d8f4864cfd1f",
+      "thumbnail": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/d818a217-61b7-4866-8a91-67587f9b0ee6/300x300.jpg",
+      "store": "alcampo",
+      "index": 5,
+      "source": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/d818a217-61b7-4866-8a91-67587f9b0ee6/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 15369,
+      "format": "jpeg"
+    },
+    {
+      "id": "040f1c10-5897-4c12-b663-476162040bca",
+      "thumbnail": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/04e46b22-6cb5-4615-8f2a-ba288a9aa887/300x300.jpg",
+      "store": "alcampo",
+      "index": 3,
+      "source": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/04e46b22-6cb5-4615-8f2a-ba288a9aa887/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 22860,
+      "format": "jpeg"
+    },
+    {
+      "id": "b8a795ad-89b0-4c9e-bf93-896130f2f8bd",
+      "thumbnail": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/3d2578a1-86fa-4272-86d7-24edabd3e07e/300x300.jpg",
+      "store": "alcampo",
+      "index": 4,
+      "source": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/3d2578a1-86fa-4272-86d7-24edabd3e07e/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 11870,
+      "format": "jpeg"
+    },
+    {
+      "id": "17400",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/174_pack_es_es_agua_con_gas_2024_cw33?wid=400&fmt=webp",
+      "store": "aldi",
+      "index": 2,
+      "source": "https://s7g10.scene7.com/is/image/aldinord/174_pack_es_es_agua_con_gas_2024_cw33?wid=400&fmt=webp",
+      "width": 400,
+      "height": 1426,
+      "bytes": 18574,
+      "format": "webp"
+    },
+    {
+      "id": "601726300",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6017263_emplatado_0_0_es_es_berlina_avellana_cacao_2025_cw22?wid=400&fmt=webp",
+      "store": "aldi",
+      "index": 5,
+      "source": "https://s7g10.scene7.com/is/image/aldinord/6017263_emplatado_0_0_es_es_berlina_avellana_cacao_2025_cw22?wid=400&fmt=webp",
+      "width": 400,
+      "height": 262,
+      "bytes": 8302,
+      "format": "webp"
+    },
+    {
+      "id": "270501",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/2705_pack_1_1_es_es_cepillos_de_dientes_suave_2_ud_2025_cw19?wid=400&fmt=webp",
+      "store": "aldi",
+      "index": 3,
+      "source": "https://s7g10.scene7.com/is/image/aldinord/2705_pack_1_1_es_es_cepillos_de_dientes_suave_2_ud_2025_cw19?wid=400&fmt=webp",
+      "width": 400,
+      "height": 1819,
+      "bytes": 52120,
+      "format": "webp"
+    },
+    {
+      "id": "528610",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/5286_pack_0_0_es_es_comida_humeda_gatos_2024_cw49?wid=400&fmt=webp",
+      "store": "aldi",
+      "index": 4,
+      "source": "https://s7g10.scene7.com/is/image/aldinord/5286_pack_0_0_es_es_comida_humeda_gatos_2024_cw49?wid=400&fmt=webp",
+      "width": 400,
+      "height": 671,
+      "bytes": 35452,
+      "format": "webp"
+    },
+    {
+      "id": "528116",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/5281_pack_6_0_es_es_tarrina_humeda_para_gatos_pollo_2025_cw07?wid=400&fmt=webp",
+      "store": "aldi",
+      "index": 1,
+      "source": "https://s7g10.scene7.com/is/image/aldinord/5281_pack_6_0_es_es_tarrina_humeda_para_gatos_pollo_2025_cw07?wid=400&fmt=webp",
+      "width": 400,
+      "height": 403,
+      "bytes": 30724,
+      "format": "webp"
+    },
+    {
+      "id": "67",
+      "thumbnail": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dwd6d9a50d/images/products/67/67_1.jpg",
+      "store": "ametller",
+      "index": 1,
+      "source": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dwd6d9a50d/images/products/67/67_1.jpg",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 155950,
+      "format": "jpeg"
+    },
+    {
+      "id": "20014",
+      "thumbnail": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dw4ae20e8d/images/products/20014/20014_1.jpg",
+      "store": "ametller",
+      "index": 2,
+      "source": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dw4ae20e8d/images/products/20014/20014_1.jpg",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 219396,
+      "format": "jpeg"
+    },
+    {
+      "id": "54197",
+      "thumbnail": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dwb33d1a22/images/products/54197/54197_1.jpg",
+      "store": "ametller",
+      "index": 4,
+      "source": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dwb33d1a22/images/products/54197/54197_1.jpg",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 114734,
+      "format": "jpeg"
+    },
+    {
+      "id": "206",
+      "thumbnail": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dw031ec06b/images/products/206/206_1.jpg",
+      "store": "ametller",
+      "index": 3,
+      "source": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dw031ec06b/images/products/206/206_1.jpg",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 215342,
+      "format": "jpeg"
+    },
+    {
+      "id": "2876",
+      "thumbnail": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dwa6e4fcac/images/products/2876/2876_1.jpg",
+      "store": "ametller",
+      "index": 0,
+      "source": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dwa6e4fcac/images/products/2876/2876_1.jpg",
+      "width": 3727,
+      "height": 3727,
+      "bytes": 1230806,
+      "format": "jpeg"
+    },
+    {
+      "id": "58679",
+      "thumbnail": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dw53ab4d52/images/products/58679/58679_1.jpg",
+      "store": "ametller",
+      "index": 5,
+      "source": "https://www.ametllerorigen.com/on/demandware.static/-/Sites-mastercatalog_AMETLLER/default/dw53ab4d52/images/products/58679/58679_1.jpg",
+      "width": 1200,
+      "height": 1200,
+      "bytes": 79873,
+      "format": "jpeg"
+    },
+    {
+      "id": "698100",
+      "thumbnail": "https://s7g10.scene7.com/is/image/aldinord/6981_emplatado_0_0_es_es_minibollo_prieto_2026_cw32?wid=400&fmt=webp",
+      "store": "aldi",
+      "index": 0,
+      "source": "https://s7g10.scene7.com/is/image/aldinord/6981_emplatado_0_0_es_es_minibollo_prieto_2026_cw32?wid=400&fmt=webp",
+      "width": 400,
+      "height": 400,
+      "bytes": 8934,
+      "format": "webp"
+    },
+    {
+      "id": "30840",
+      "thumbnail": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A30840_00.jpg?t=20261029030224",
+      "store": "bm",
+      "index": 3,
+      "source": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A30840_00.jpg?t=20261029030224",
+      "width": 300,
+      "height": 300,
+      "bytes": 11002,
+      "format": "jpeg"
+    },
+    {
+      "id": "38826",
+      "thumbnail": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A38826_00.jpg?t=20261029030132",
+      "store": "bm",
+      "index": 1,
+      "source": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A38826_00.jpg?t=20261029030132",
+      "width": 300,
+      "height": 300,
+      "bytes": 10634,
+      "format": "jpeg"
+    },
+    {
+      "id": "6527",
+      "thumbnail": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A06527_00.jpg?t=20261009030159",
+      "store": "bm",
+      "index": 0,
+      "source": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A06527_00.jpg?t=20261009030159",
+      "width": 300,
+      "height": 300,
+      "bytes": 5777,
+      "format": "jpeg"
+    },
+    {
+      "id": "17161",
+      "thumbnail": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A17161_00.jpg?t=20261002030033",
+      "store": "bm",
+      "index": 2,
+      "source": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A17161_00.jpg?t=20261002030033",
+      "width": 300,
+      "height": 300,
+      "bytes": 8280,
+      "format": "jpeg"
+    },
+    {
+      "id": "77050",
+      "thumbnail": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A77050_00.jpg?t=20260924030046",
+      "store": "bm",
+      "index": 4,
+      "source": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A77050_00.jpg?t=20260924030046",
+      "width": 300,
+      "height": 300,
+      "bytes": 11763,
+      "format": "jpeg"
+    },
+    {
+      "id": "76412",
+      "thumbnail": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A76412_00.jpg?t=20261020030126",
+      "store": "bm",
+      "index": 5,
+      "source": "https://cdn-bm.aktiosdigitalservices.com/tol/bm/media/product/img/300x300/A76412_00.jpg?t=20261020030126",
+      "width": 300,
+      "height": 300,
+      "bytes": 6314,
+      "format": "jpeg"
+    },
+    {
+      "id": "03*70730",
+      "thumbnail": "https://images.bonarea.com/03_70730_1.jpg",
+      "store": "bonarea",
+      "index": 3,
+      "source": "https://images.bonarea.com/03_70730_1.jpg",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 20266,
+      "format": "jpeg"
+    },
+    {
+      "id": "05*23543",
+      "thumbnail": "https://images.bonarea.com/05_23543_1.png",
+      "store": "bonarea",
+      "index": 2,
+      "source": "https://images.bonarea.com/05_23543_1.png",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 295013,
+      "format": "png"
+    },
+    {
+      "id": "05*68702",
+      "thumbnail": "https://images.bonarea.com/05_68702_1.png",
+      "store": "bonarea",
+      "index": 0,
+      "source": "https://images.bonarea.com/05_68702_1.png",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 489040,
+      "format": "png"
+    },
+    {
+      "id": "7e66fc0b-6a4a-4d25-b678-ad79900639b4",
+      "thumbnail": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/64f1b1bb-8e3f-4aaa-aeab-b0edb2033855/300x300.jpg",
+      "store": "bonpreu",
+      "index": 0,
+      "source": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/64f1b1bb-8e3f-4aaa-aeab-b0edb2033855/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 7980,
+      "format": "jpeg"
+    },
+    {
+      "id": "05*51556",
+      "thumbnail": "https://images.bonarea.com/05_51556_01.png",
+      "store": "bonarea",
+      "index": 1,
+      "source": "https://images.bonarea.com/05_51556_01.png",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 205980,
+      "format": "png"
+    },
+    {
+      "id": "7dd1518a-55a2-44e0-8f35-a9eace27d55e",
+      "thumbnail": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/72320769-a70c-4ae1-ba4d-eb98bff5f43d/300x300.jpg",
+      "store": "bonpreu",
+      "index": 4,
+      "source": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/72320769-a70c-4ae1-ba4d-eb98bff5f43d/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 9118,
+      "format": "jpeg"
+    },
+    {
+      "id": "b4efc118-1cc3-4894-a32e-dc3b8364feb0",
+      "thumbnail": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/fdf55f99-5e15-437e-bf61-cf9e54cea7d5/300x300.jpg",
+      "store": "bonpreu",
+      "index": 1,
+      "source": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/fdf55f99-5e15-437e-bf61-cf9e54cea7d5/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 17531,
+      "format": "jpeg"
+    },
+    {
+      "id": "7ba931cd-2227-46fc-a7fa-82ecee6d1673",
+      "thumbnail": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/81098256-3b0b-4fa6-b20c-9179793e46da/300x300.jpg",
+      "store": "bonpreu",
+      "index": 2,
+      "source": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/81098256-3b0b-4fa6-b20c-9179793e46da/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 7939,
+      "format": "jpeg"
+    },
+    {
+      "id": "3c318f3c-d915-45e5-b39f-667a95e7acf0",
+      "thumbnail": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/a790c092-1edc-4443-a950-5fc6a53bbf84/300x300.jpg",
+      "store": "bonpreu",
+      "index": 3,
+      "source": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/a790c092-1edc-4443-a950-5fc6a53bbf84/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 13515,
+      "format": "jpeg"
+    },
+    {
+      "id": "b0355eb7-43ec-48fa-b20b-c690347cf623",
+      "thumbnail": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/f00cc4dd-8cef-476b-ba38-227b0cc0fbcb/300x300.jpg",
+      "store": "bonpreu",
+      "index": 5,
+      "source": "https://www.compraonline.bonpreuesclat.cat/images-v3/dcbcfd72-cf23-44a2-8e14-8a38edd645a3/f00cc4dd-8cef-476b-ba38-227b0cc0fbcb/300x300.jpg",
+      "width": 300,
+      "height": 300,
+      "bytes": 13257,
+      "format": "jpeg"
+    },
+    {
+      "id": "05*66307",
+      "thumbnail": "https://images.bonarea.com/05_66307_1.png",
+      "store": "bonarea",
+      "index": 4,
+      "source": "https://images.bonarea.com/05_66307_1.png",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 503844,
+      "format": "png"
+    },
+    {
+      "id": "05*3918",
+      "thumbnail": "https://images.bonarea.com/05_3918_1.png",
+      "store": "bonarea",
+      "index": 5,
+      "source": "https://images.bonarea.com/05_3918_1.png",
+      "width": 1000,
+      "height": 1000,
+      "bytes": 542878,
+      "format": "png"
+    },
+    {
+      "id": "21313036",
+      "thumbnail": "https://www.capraboacasa.com/images/21313036_x.jpg",
+      "store": "caprabo",
+      "index": 3,
+      "source": "https://www.capraboacasa.com/images/21313036_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 21996,
+      "format": "jpeg"
+    },
+    {
+      "id": "5449558",
+      "thumbnail": "https://www.capraboacasa.com/images/5449558_x.jpg",
+      "store": "caprabo",
+      "index": 4,
+      "source": "https://www.capraboacasa.com/images/5449558_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 57507,
+      "format": "jpeg"
+    },
+    {
+      "id": "22302871",
+      "thumbnail": "https://www.capraboacasa.com/images/22302871_x.jpg",
+      "store": "caprabo",
+      "index": 0,
+      "source": "https://www.capraboacasa.com/images/22302871_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 23877,
+      "format": "jpeg"
+    },
+    {
+      "id": "379198",
+      "thumbnail": "https://www.capraboacasa.com/images/379198_x.jpg",
+      "store": "caprabo",
+      "index": 2,
+      "source": "https://www.capraboacasa.com/images/379198_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 38157,
+      "format": "jpeg"
+    },
+    {
+      "id": "25557794",
+      "thumbnail": "https://www.capraboacasa.com/images/25557794_x.jpg",
+      "store": "caprabo",
+      "index": 1,
+      "source": "https://www.capraboacasa.com/images/25557794_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 36014,
+      "format": "jpeg"
+    },
+    {
+      "id": "24265027",
+      "thumbnail": "https://www.capraboacasa.com/images/24265027_x.jpg",
+      "store": "caprabo",
+      "index": 5,
+      "source": "https://www.capraboacasa.com/images/24265027_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 53980,
+      "format": "jpeg"
+    },
+    {
+      "id": "VC4AECOMM-651729",
+      "thumbnail": "https://static.carrefour.es/hd_350x_/img_pim_food/651729_00_1.jpg",
+      "store": "carrefour",
+      "index": 3,
+      "source": "https://static.carrefour.es/hd_350x_/img_pim_food/651729_00_1.jpg",
+      "error": "HTTP 403"
+    },
+    {
+      "id": "prod970712",
+      "thumbnail": "https://static.carrefour.es/hd_350x_/img_pim_food/059624_00_1.jpg",
+      "store": "carrefour",
+      "index": 2,
+      "source": "https://static.carrefour.es/hd_350x_/img_pim_food/059624_00_1.jpg",
+      "error": "HTTP 403"
+    },
+    {
+      "id": "VC4AECOMM-669317",
+      "thumbnail": "https://static.carrefour.es/hd_350x_/img_pim_food/669317_00_1.jpg",
+      "store": "carrefour",
+      "index": 1,
+      "source": "https://static.carrefour.es/hd_350x_/img_pim_food/669317_00_1.jpg",
+      "error": "HTTP 403"
+    },
+    {
+      "id": "543602220",
+      "thumbnail": "https://static.carrefour.es/hd_350x_/img_pim_food/271184_00_1.jpg",
+      "store": "carrefour",
+      "index": 0,
+      "source": "https://static.carrefour.es/hd_350x_/img_pim_food/271184_00_1.jpg",
+      "error": "HTTP 403"
+    },
+    {
+      "id": "VC4AECOMM-412377",
+      "thumbnail": "https://static.carrefour.es/hd_350x_/img_pim_food/412377_00_1.jpg",
+      "store": "carrefour",
+      "index": 5,
+      "source": "https://static.carrefour.es/hd_350x_/img_pim_food/412377_00_1.jpg",
+      "error": "HTTP 403"
+    },
+    {
+      "id": "521005130",
+      "thumbnail": "https://static.carrefour.es/hd_350x_/img_pim_food/234955_00_1.jpg",
+      "store": "carrefour",
+      "index": 4,
+      "source": "https://static.carrefour.es/hd_350x_/img_pim_food/234955_00_1.jpg",
+      "error": "HTTP 403"
+    },
+    {
+      "id": "9014914",
+      "thumbnail": "https://cdn.condis.es/fit-in/600x600/es/products/9014914.jpg",
+      "store": "condis",
+      "index": 0,
+      "source": "https://cdn.condis.es/fit-in/600x600/es/products/9014914.jpg",
+      "width": 570,
+      "height": 600,
+      "bytes": 9216,
+      "format": "jpeg"
+    },
+    {
+      "id": "606504",
+      "thumbnail": "https://cdn.condis.es/fit-in/600x600/es/products/606504.jpg",
+      "store": "condis",
+      "index": 1,
+      "source": "https://cdn.condis.es/fit-in/600x600/es/products/606504.jpg",
+      "width": 570,
+      "height": 600,
+      "bytes": 50699,
+      "format": "jpeg"
+    },
+    {
+      "id": "7486848",
+      "thumbnail": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7486848.jpg?t=20261006080835",
+      "store": "consum",
+      "index": 0,
+      "source": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7486848.jpg?t=20261006080835",
+      "error": "HTTP 404"
+    },
+    {
+      "id": "7426906",
+      "thumbnail": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7426906_001.jpg?t=20260324130002",
+      "store": "consum",
+      "index": 1,
+      "source": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7426906_001.jpg?t=20260324130002",
+      "width": 300,
+      "height": 300,
+      "bytes": 11937,
+      "format": "jpeg"
+    },
+    {
+      "id": "7353720",
+      "thumbnail": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7353720_001.jpg?t=20201231083002",
+      "store": "consum",
+      "index": 3,
+      "source": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7353720_001.jpg?t=20201231083002",
+      "width": 300,
+      "height": 300,
+      "bytes": 24296,
+      "format": "jpeg"
+    },
+    {
+      "id": "63016",
+      "thumbnail": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/63016_001.jpg?t=20220607040002",
+      "store": "consum",
+      "index": 2,
+      "source": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/63016_001.jpg?t=20220607040002",
+      "width": 300,
+      "height": 300,
+      "bytes": 12925,
+      "format": "jpeg"
+    },
+    {
+      "id": "7471543",
+      "thumbnail": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7471543_001.jpg?t=20260126170002",
+      "store": "consum",
+      "index": 5,
+      "source": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7471543_001.jpg?t=20260126170002",
+      "width": 300,
+      "height": 300,
+      "bytes": 8694,
+      "format": "jpeg"
+    },
+    {
+      "id": "215875",
+      "thumbnail": "https://cdn.condis.es/fit-in/600x600/es/products/215875.jpg",
+      "store": "condis",
+      "index": 2,
+      "source": "https://cdn.condis.es/fit-in/600x600/es/products/215875.jpg",
+      "width": 570,
+      "height": 600,
+      "bytes": 47383,
+      "format": "jpeg"
+    },
+    {
+      "id": "7104164",
+      "thumbnail": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7104164.jpg?t=20260610080012",
+      "store": "consum",
+      "index": 4,
+      "source": "https://cdn-consum.aktiosdigitalservices.com/tol/consum/media/product/img/300x300/7104164.jpg?t=20260610080012",
+      "error": "HTTP 404"
+    },
+    {
+      "id": "117107",
+      "thumbnail": "https://cdn.condis.es/fit-in/600x600/es/products/117107.jpg",
+      "store": "condis",
+      "index": 3,
+      "source": "https://cdn.condis.es/fit-in/600x600/es/products/117107.jpg",
+      "width": 570,
+      "height": 600,
+      "bytes": 41135,
+      "format": "jpeg"
+    },
+    {
+      "id": "616030",
+      "thumbnail": "https://cdn.condis.es/fit-in/600x600/es/products/616030.jpg",
+      "store": "condis",
+      "index": 5,
+      "source": "https://cdn.condis.es/fit-in/600x600/es/products/616030.jpg",
+      "width": 570,
+      "height": 600,
+      "bytes": 46713,
+      "format": "jpeg"
+    },
+    {
+      "id": "800485",
+      "thumbnail": "https://cdn.condis.es/fit-in/600x600/es/products/800485.jpg",
+      "store": "condis",
+      "index": 4,
+      "source": "https://cdn.condis.es/fit-in/600x600/es/products/800485.jpg",
+      "width": 570,
+      "height": 600,
+      "bytes": 55052,
+      "format": "jpeg"
+    },
+    {
+      "id": "117243",
+      "thumbnail": "https://www.dia.es/product_images/117243/117243_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 3,
+      "source": "https://www.dia.es/product_images/117243/117243_ISO_0_ES.jpg?imwidth=384",
+      "width": 392,
+      "height": 392,
+      "bytes": 24845,
+      "format": "jpeg"
+    },
+    {
+      "id": "192",
+      "thumbnail": "https://www.dia.es/product_images/192/192_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 2,
+      "source": "https://www.dia.es/product_images/192/192_ISO_0_ES.jpg?imwidth=384",
+      "width": 392,
+      "height": 392,
+      "bytes": 27915,
+      "format": "jpeg"
+    },
+    {
+      "id": "37776",
+      "thumbnail": "https://www.dia.es/product_images/37776/37776_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 1,
+      "source": "https://www.dia.es/product_images/37776/37776_ISO_0_ES.jpg?imwidth=384",
+      "width": 392,
+      "height": 392,
+      "bytes": 14432,
+      "format": "jpeg"
+    },
+    {
+      "id": "20280",
+      "thumbnail": "https://www.dia.es/product_images/20280/20280_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 4,
+      "source": "https://www.dia.es/product_images/20280/20280_ISO_0_ES.jpg?imwidth=384",
+      "width": 392,
+      "height": 392,
+      "bytes": 20374,
+      "format": "jpeg"
+    },
+    {
+      "id": "274312",
+      "thumbnail": "https://www.dia.es/product_images/274312/274312_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 0,
+      "source": "https://www.dia.es/product_images/274312/274312_ISO_0_ES.jpg?imwidth=384",
+      "width": 392,
+      "height": 392,
+      "bytes": 32561,
+      "format": "jpeg"
+    },
+    {
+      "id": "300611",
+      "thumbnail": "https://www.dia.es/product_images/300611/300611_ISO_0_ES.jpg",
+      "store": "dia",
+      "index": 5,
+      "source": "https://www.dia.es/product_images/300611/300611_ISO_0_ES.jpg?imwidth=384",
+      "width": 392,
+      "height": 392,
+      "bytes": 20769,
+      "format": "jpeg"
+    },
+    {
+      "id": "53007319",
+      "thumbnail": "https://www.supermercadoseljamon.com/documents/10180/892067/53007319_M.jpg",
+      "store": "eljamon",
+      "index": 1,
+      "source": "https://www.supermercadoseljamon.com/documents/10180/892067/53007319_M.jpg",
+      "width": 535,
+      "height": 535,
+      "bytes": 37584
+    },
+    {
+      "id": "30035434",
+      "thumbnail": "https://www.supermercadoseljamon.com/documents/10180/892067/30035434_M.jpg",
+      "store": "eljamon",
+      "index": 2,
+      "source": "https://www.supermercadoseljamon.com/documents/10180/892067/30035434_M.jpg",
+      "width": 535,
+      "height": 535,
+      "bytes": 104134
+    },
+    {
+      "id": "30050126",
+      "thumbnail": "https://www.supermercadoseljamon.com/documents/10180/892067/30050126_M.jpg",
+      "store": "eljamon",
+      "index": 0,
+      "source": "https://www.supermercadoseljamon.com/documents/10180/892067/30050126_M.jpg",
+      "width": 535,
+      "height": 535,
+      "bytes": 49609
+    },
+    {
+      "id": "23001125",
+      "thumbnail": "https://www.supermercadoseljamon.com/documents/10180/892067/23001125_M.jpg",
+      "store": "eljamon",
+      "index": 5,
+      "source": "https://www.supermercadoseljamon.com/documents/10180/892067/23001125_M.jpg",
+      "width": 535,
+      "height": 535,
+      "bytes": 29416
+    },
+    {
+      "id": "23002084",
+      "thumbnail": "https://www.supermercadoseljamon.com/documents/10180/892067/23002084_M.jpg",
+      "store": "eljamon",
+      "index": 3,
+      "source": "https://www.supermercadoseljamon.com/documents/10180/892067/23002084_M.jpg",
+      "width": 535,
+      "height": 535,
+      "bytes": 29692
+    },
+    {
+      "id": "23002070",
+      "thumbnail": "https://www.supermercadoseljamon.com/documents/10180/892067/23002070_M.jpg",
+      "store": "eljamon",
+      "index": 4,
+      "source": "https://www.supermercadoseljamon.com/documents/10180/892067/23002070_M.jpg",
+      "width": 535,
+      "height": 535,
+      "bytes": 24949
+    },
+    {
+      "id": "21313036",
+      "thumbnail": "https://supermercado.eroski.es/images/21313036_x.jpg",
+      "store": "eroski",
+      "index": 4,
+      "source": "https://supermercado.eroski.es/images/21313036_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 21996,
+      "format": "jpeg"
+    },
+    {
+      "id": "21819248",
+      "thumbnail": "https://supermercado.eroski.es/images/21819248_x.jpg",
+      "store": "eroski",
+      "index": 0,
+      "source": "https://supermercado.eroski.es/images/21819248_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 34033,
+      "format": "jpeg"
+    },
+    {
+      "id": "27042589",
+      "thumbnail": "https://supermercado.eroski.es/images/27042589_x.jpg",
+      "store": "eroski",
+      "index": 5,
+      "source": "https://supermercado.eroski.es/images/27042589_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 97323,
+      "format": "jpeg"
+    },
+    {
+      "id": "5970199",
+      "thumbnail": "https://supermercado.eroski.es/images/5970199_x.jpg",
+      "store": "eroski",
+      "index": 3,
+      "source": "https://supermercado.eroski.es/images/5970199_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 24421,
+      "format": "jpeg"
+    },
+    {
+      "id": "25979998",
+      "thumbnail": "https://supermercado.eroski.es/images/25979998_x.jpg",
+      "store": "eroski",
+      "index": 2,
+      "source": "https://supermercado.eroski.es/images/25979998_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 28370,
+      "format": "jpeg"
+    },
+    {
+      "id": "10830842",
+      "thumbnail": "https://supermercado.eroski.es/images/10830842_x.jpg",
+      "store": "eroski",
+      "index": 1,
+      "source": "https://supermercado.eroski.es/images/10830842_x.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 40625,
+      "format": "jpeg"
+    },
+    {
+      "id": "5628",
+      "thumbnail": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/598695bb-83d3-4baf-fd65-ae9a96bf7300/desktop",
+      "store": "froiz",
+      "index": 1,
+      "source": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/598695bb-83d3-4baf-fd65-ae9a96bf7300/desktop",
+      "width": 200,
+      "height": 250,
+      "bytes": 7665,
+      "format": "jpeg"
+    },
+    {
+      "id": "83280",
+      "thumbnail": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/f30bc753-b742-4919-fe05-980c9b3f4800/desktop",
+      "store": "froiz",
+      "index": 2,
+      "source": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/f30bc753-b742-4919-fe05-980c9b3f4800/desktop",
+      "width": 200,
+      "height": 250,
+      "bytes": 14537,
+      "format": "jpeg"
+    },
+    {
+      "id": "52847",
+      "thumbnail": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/04d7d5ac-9a48-4fa2-3eb5-3b10e8b95300/desktop",
+      "store": "froiz",
+      "index": 4,
+      "source": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/04d7d5ac-9a48-4fa2-3eb5-3b10e8b95300/desktop",
+      "width": 200,
+      "height": 250,
+      "bytes": 7153,
+      "format": "jpeg"
+    },
+    {
+      "id": "27488",
+      "thumbnail": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/7f69b778-de23-4f4c-cba7-d6b7581de800/desktop",
+      "store": "froiz",
+      "index": 0,
+      "source": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/7f69b778-de23-4f4c-cba7-d6b7581de800/desktop",
+      "width": 200,
+      "height": 250,
+      "bytes": 9867,
+      "format": "jpeg"
+    },
+    {
+      "id": "56743",
+      "thumbnail": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/7623cf29-eb8f-4b01-dd7a-7e5257daf700/desktop",
+      "store": "froiz",
+      "index": 5,
+      "source": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/7623cf29-eb8f-4b01-dd7a-7e5257daf700/desktop",
+      "width": 200,
+      "height": 250,
+      "bytes": 6933,
+      "format": "jpeg"
+    },
+    {
+      "id": "4562",
+      "thumbnail": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/0752fe9f-fb44-4c7e-bd4c-3f0ff0eb1800/desktop",
+      "store": "froiz",
+      "index": 3,
+      "source": "https://imagedelivery.net/laxGYDNZyT04iZVpzPzryw/0752fe9f-fb44-4c7e-bd4c-3f0ff0eb1800/desktop",
+      "width": 200,
+      "height": 250,
+      "bytes": 12509,
+      "format": "jpeg"
+    },
+    {
+      "id": "07d5fd4d-c409-408e-a305-8a30959928a9",
+      "thumbnail": "https://storage.gadisline.com/catalog/8973c4f8-19c0-4061-b316-d4abc78774ab",
+      "store": "gadis",
+      "index": 0,
+      "source": "https://storage.gadisline.com/catalog/8973c4f8-19c0-4061-b316-d4abc78774ab",
+      "width": 200,
+      "height": 200,
+      "bytes": 7811,
+      "format": "jpeg"
+    },
+    {
+      "id": "88871963-6d6b-4ab2-aa88-fa853a337655",
+      "thumbnail": "https://storage.gadisline.com/catalog/fec1a10b-b9f8-4ed9-bf41-74ad6cbc7e4b",
+      "store": "gadis",
+      "index": 2,
+      "source": "https://storage.gadisline.com/catalog/fec1a10b-b9f8-4ed9-bf41-74ad6cbc7e4b",
+      "width": 200,
+      "height": 200,
+      "bytes": 15923,
+      "format": "jpeg"
+    },
+    {
+      "id": "39f36097-40a4-4c00-8d64-36b232e5effb",
+      "thumbnail": "https://storage.gadisline.com/catalog/7521d68a-a1f5-42b0-9c8c-565ba922d09f",
+      "store": "gadis",
+      "index": 3,
+      "source": "https://storage.gadisline.com/catalog/7521d68a-a1f5-42b0-9c8c-565ba922d09f",
+      "width": 200,
+      "height": 200,
+      "bytes": 23890,
+      "format": "jpeg"
+    },
+    {
+      "id": "97d6ed6d-265c-4b8f-ae1a-735744ae6b36",
+      "thumbnail": "https://storage.gadisline.com/catalog/cf0dacfd-773b-4c89-a2df-77e99f713f1f",
+      "store": "gadis",
+      "index": 1,
+      "source": "https://storage.gadisline.com/catalog/cf0dacfd-773b-4c89-a2df-77e99f713f1f",
+      "width": 200,
+      "height": 200,
+      "bytes": 9217,
+      "format": "jpeg"
+    },
+    {
+      "id": "59dc562b-b7e5-41d8-8b34-3cafe92c5b8d",
+      "thumbnail": "https://storage.gadisline.com/catalog/1389879c-62cb-480e-a000-04fa3c8021bb",
+      "store": "gadis",
+      "index": 5,
+      "source": "https://storage.gadisline.com/catalog/1389879c-62cb-480e-a000-04fa3c8021bb",
+      "width": 200,
+      "height": 200,
+      "bytes": 16058,
+      "format": "jpeg"
+    },
+    {
+      "id": "ecc603c7-07c2-4667-954d-a239aeb2ee33",
+      "thumbnail": "https://storage.gadisline.com/catalog/83380a49-200c-42bc-b783-b778f8fe9edd",
+      "store": "gadis",
+      "index": 4,
+      "source": "https://storage.gadisline.com/catalog/83380a49-200c-42bc-b783-b778f8fe9edd",
+      "width": 200,
+      "height": 200,
+      "bytes": 26616,
+      "format": "jpeg"
+    },
+    {
+      "id": "000000000000606202",
+      "thumbnail": "https://cdn.hiperdino.es/catalog/product/x/000000000000606202_1.jpg",
+      "store": "hiperdino",
+      "index": 2,
+      "source": "https://cdn.hiperdino.es/catalog/product/x/000000000000606202_1.jpg",
+      "width": 692,
+      "height": 692,
+      "bytes": 48126,
+      "format": "jpeg"
+    },
+    {
+      "id": "000000000003548738",
+      "thumbnail": "https://cdn.hiperdino.es/catalog/product/x/000000000003548738_1.jpg",
+      "store": "hiperdino",
+      "index": 0,
+      "source": "https://cdn.hiperdino.es/catalog/product/x/000000000003548738_1.jpg",
+      "width": 650,
+      "height": 650,
+      "bytes": 25054,
+      "format": "jpeg"
+    },
+    {
+      "id": "000000000001948608",
+      "thumbnail": "https://cdn.hiperdino.es/catalog/product/x/000000000001948608_1.jpg",
+      "store": "hiperdino",
+      "index": 1,
+      "source": "https://cdn.hiperdino.es/catalog/product/x/000000000001948608_1.jpg",
+      "width": 692,
+      "height": 692,
+      "bytes": 54668,
+      "format": "jpeg"
+    },
+    {
+      "id": "000000000001964332",
+      "thumbnail": "https://cdn.hiperdino.es/catalog/product/x/000000000001964332_1.jpg",
+      "store": "hiperdino",
+      "index": 3,
+      "source": "https://cdn.hiperdino.es/catalog/product/x/000000000001964332_1.jpg",
+      "width": 692,
+      "height": 692,
+      "bytes": 49966,
+      "format": "jpeg"
+    },
+    {
+      "id": "000000000001117868",
+      "thumbnail": "https://cdn.hiperdino.es/catalog/product/x/000000000001117868_1.jpg",
+      "store": "hiperdino",
+      "index": 4,
+      "source": "https://cdn.hiperdino.es/catalog/product/x/000000000001117868_1.jpg",
+      "width": 692,
+      "height": 692,
+      "bytes": 43882,
+      "format": "jpeg"
+    },
+    {
+      "id": "000000000001983562",
+      "thumbnail": "https://cdn.hiperdino.es/catalog/product/x/000000000001983562_1.jpg",
+      "store": "hiperdino",
+      "index": 5,
+      "source": "https://cdn.hiperdino.es/catalog/product/x/000000000001983562_1.jpg",
+      "width": 692,
+      "height": 692,
+      "bytes": 49119,
+      "format": "jpeg"
+    },
+    {
+      "id": "8830826784619_ES",
+      "thumbnail": "https://mam.cdn.schwarz/m/5195785_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 2,
+      "source": "https://mam.cdn.schwarz/m/5195785_m.png?t=1902958&im=Resize%3d(384)",
+      "width": 384,
+      "height": 288,
+      "bytes": 46321,
+      "format": "png"
+    },
+    {
+      "id": "INT_1007509_ES",
+      "thumbnail": "https://mam.cdn.schwarz/m/6434680_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 0,
+      "source": "https://mam.cdn.schwarz/m/6434680_m.png?t=1902958&im=Resize%3d(384)",
+      "width": 384,
+      "height": 288,
+      "bytes": 39127,
+      "format": "png"
+    },
+    {
+      "id": "8806726149995_ES",
+      "thumbnail": "https://mam.cdn.schwarz/m/5924970_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 3,
+      "source": "https://mam.cdn.schwarz/m/5924970_m.png?t=1902958&im=Resize%3d(384)",
+      "width": 384,
+      "height": 288,
+      "bytes": 22147,
+      "format": "png"
+    },
+    {
+      "id": "8807648765803_ES",
+      "thumbnail": "https://mam.cdn.schwarz/m/2422053_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 1,
+      "source": "https://mam.cdn.schwarz/m/2422053_m.png?t=1902958&im=Resize%3d(384)",
+      "width": 384,
+      "height": 288,
+      "bytes": 51558,
+      "format": "png"
+    },
+    {
+      "id": "8828401035115_ES",
+      "thumbnail": "https://mam.cdn.schwarz/m/4930636_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 5,
+      "source": "https://mam.cdn.schwarz/m/4930636_m.png?t=1902958&im=Resize%3d(384)",
+      "width": 384,
+      "height": 288,
+      "bytes": 41696,
+      "format": "png"
+    },
+    {
+      "id": "8806445459307_ES",
+      "thumbnail": "https://mam.cdn.schwarz/m/4366217_m.png?t=1902958&im=Resize%3d(384)",
+      "store": "lidl",
+      "index": 4,
+      "source": "https://mam.cdn.schwarz/m/4366217_m.png?t=1902958&im=Resize%3d(384)",
+      "width": 384,
+      "height": 288,
+      "bytes": 50842,
+      "format": "png"
+    },
+    {
+      "id": "28470",
+      "thumbnail": "https://prod-mercadona.imgix.net/images/0fb6d546e75e19feb0ace18a46c62bc0.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 2,
+      "source": "https://prod-mercadona.imgix.net/images/0fb6d546e75e19feb0ace18a46c62bc0.jpg?fit=crop&h=300&w=300",
+      "width": 300,
+      "height": 300,
+      "bytes": 5202,
+      "format": "jpeg"
+    },
+    {
+      "id": "69443",
+      "thumbnail": "https://prod-mercadona.imgix.net/images/ace6cddb107859b9d019cdd773ffda00.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 0,
+      "source": "https://prod-mercadona.imgix.net/images/ace6cddb107859b9d019cdd773ffda00.jpg?fit=crop&h=300&w=300",
+      "width": 300,
+      "height": 300,
+      "bytes": 5192,
+      "format": "jpeg"
+    },
+    {
+      "id": "12978",
+      "thumbnail": "https://prod-mercadona.imgix.net/images/fd26e40a89a4aa97040ff1a8e9f1a90a.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 3,
+      "source": "https://prod-mercadona.imgix.net/images/fd26e40a89a4aa97040ff1a8e9f1a90a.jpg?fit=crop&h=300&w=300",
+      "width": 300,
+      "height": 300,
+      "bytes": 4751,
+      "format": "jpeg"
+    },
+    {
+      "id": "22139",
+      "thumbnail": "https://prod-mercadona.imgix.net/images/3e2137b23f63805384c0242a03187644.jpeg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 1,
+      "source": "https://prod-mercadona.imgix.net/images/3e2137b23f63805384c0242a03187644.jpeg?fit=crop&h=300&w=300",
+      "width": 300,
+      "height": 300,
+      "bytes": 7993,
+      "format": "jpeg"
+    },
+    {
+      "id": "28973",
+      "thumbnail": "https://prod-mercadona.imgix.net/images/099086436c7013dfd5c389e6c61cc89d.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 4,
+      "source": "https://prod-mercadona.imgix.net/images/099086436c7013dfd5c389e6c61cc89d.jpg?fit=crop&h=300&w=300",
+      "width": 300,
+      "height": 300,
+      "bytes": 8173,
+      "format": "jpeg"
+    },
+    {
+      "id": "28689",
+      "thumbnail": "https://prod-mercadona.imgix.net/images/ad99fabc3e2332435c5bcea78b320bac.jpg?fit=crop&h=300&w=300",
+      "store": "mercadona",
+      "index": 5,
+      "source": "https://prod-mercadona.imgix.net/images/ad99fabc3e2332435c5bcea78b320bac.jpg?fit=crop&h=300&w=300",
+      "width": 300,
+      "height": 300,
+      "bytes": 6733,
+      "format": "jpeg"
+    },
+    {
+      "id": "011153",
+      "thumbnail": "https://compra.plusfresc.cat/ImatgesProductes/011153_Gasosa_ALTEZA_ampolla_500_ml_gran.jpg",
+      "store": "plusfresc",
+      "index": 1,
+      "source": "https://compra.plusfresc.cat/ImatgesProductes/011153_Gasosa_ALTEZA_ampolla_500_ml_gran.jpg",
+      "width": 400,
+      "height": 400,
+      "bytes": 15823,
+      "format": "jpeg"
+    },
+    {
+      "id": "012764",
+      "thumbnail": "https://compra.plusfresc.cat/ImatgesProductes/012764_Beguda_energetica_POWERKING_llauna_250_ml_gran.jpg",
+      "store": "plusfresc",
+      "index": 3,
+      "source": "https://compra.plusfresc.cat/ImatgesProductes/012764_Beguda_energetica_POWERKING_llauna_250_ml_gran.jpg",
+      "width": 400,
+      "height": 400,
+      "bytes": 30400,
+      "format": "jpeg"
+    },
+    {
+      "id": "019935",
+      "thumbnail": "https://compra.plusfresc.cat/ImatgesProductes/019935_Menjar_per_a_gat_humit_de_salmo_TANDY_terrina_100_grams_gran.jpg",
+      "store": "plusfresc",
+      "index": 2,
+      "source": "https://compra.plusfresc.cat/ImatgesProductes/019935_Menjar_per_a_gat_humit_de_salmo_TANDY_terrina_100_grams_gran.jpg",
+      "width": 400,
+      "height": 400,
+      "bytes": 31048,
+      "format": "jpeg"
+    },
+    {
+      "id": "026535",
+      "thumbnail": "https://compra.plusfresc.cat/ImatgesProductes/026535_Bossa_de_paper_32&14&36_marro_PLUSFRESC_85_gramos_gran.jpg",
+      "store": "plusfresc",
+      "index": 0,
+      "source": "https://compra.plusfresc.cat/ImatgesProductes/026535_Bossa_de_paper_32&14&36_marro_PLUSFRESC_85_gramos_gran.jpg",
+      "width": 400,
+      "height": 400,
+      "bytes": 16443,
+      "format": "jpeg"
+    },
+    {
+      "id": "021976",
+      "thumbnail": "https://compra.plusfresc.cat/ImatgesProductes/021976_Aperitiu_conos_de_panis_sabor_bacon_formatge_ALTEZA_85_grs_gran.jpg",
+      "store": "plusfresc",
+      "index": 4,
+      "source": "https://compra.plusfresc.cat/ImatgesProductes/021976_Aperitiu_conos_de_panis_sabor_bacon_formatge_ALTEZA_85_grs_gran.jpg",
+      "width": 400,
+      "height": 400,
+      "bytes": 39562,
+      "format": "jpeg"
+    },
+    {
+      "id": "035818",
+      "thumbnail": "https://compra.plusfresc.cat/ImatgesProductes/035818_Caramels_sensation_mix_regalissia_vermell_ALTEZA_125_g_gran.jpg",
+      "store": "plusfresc",
+      "index": 5,
+      "source": "https://compra.plusfresc.cat/ImatgesProductes/035818_Caramels_sensation_mix_regalissia_vermell_ALTEZA_125_g_gran.jpg",
+      "width": 400,
+      "height": 400,
+      "bytes": 28167,
+      "format": "jpeg"
+    },
+    {
+      "id": "96610",
+      "thumbnail": "https://cdn.sorliclic.com/imagenes/articulos/300x300/96610.png",
+      "store": "sorli",
+      "index": 1,
+      "source": "https://cdn.sorliclic.com/imagenes/articulos/300x300/96610.png",
+      "width": 300,
+      "height": 300,
+      "bytes": 76038,
+      "format": "png"
+    },
+    {
+      "id": "250811",
+      "thumbnail": "https://cdn.sorliclic.com/imagenes/articulos/300x300/250811.png",
+      "store": "sorli",
+      "index": 0,
+      "source": "https://cdn.sorliclic.com/imagenes/articulos/300x300/250811.png",
+      "width": 300,
+      "height": 300,
+      "bytes": 52324,
+      "format": "png"
+    },
+    {
+      "id": "51",
+      "thumbnail": "https://cdn.sorliclic.com/imagenes/articulos/300x300/51.png",
+      "store": "sorli",
+      "index": 2,
+      "source": "https://cdn.sorliclic.com/imagenes/articulos/300x300/51.png",
+      "width": 300,
+      "height": 300,
+      "bytes": 69288,
+      "format": "png"
+    },
+    {
+      "id": "164179",
+      "thumbnail": "https://cdn.sorliclic.com/imagenes/articulos/300x300/164179.png",
+      "store": "sorli",
+      "index": 4,
+      "source": "https://cdn.sorliclic.com/imagenes/articulos/300x300/164179.png",
+      "width": 300,
+      "height": 300,
+      "bytes": 58953,
+      "format": "png"
+    },
+    {
+      "id": "47455",
+      "thumbnail": "https://cdn.sorliclic.com/imagenes/articulos/300x300/47455.png",
+      "store": "sorli",
+      "index": 3,
+      "source": "https://cdn.sorliclic.com/imagenes/articulos/300x300/47455.png",
+      "width": 300,
+      "height": 300,
+      "bytes": 60664,
+      "format": "png"
+    },
+    {
+      "id": "23702",
+      "thumbnail": "https://cdn.sorliclic.com/imagenes/articulos/300x300/23702.png",
+      "store": "sorli",
+      "index": 5,
+      "source": "https://cdn.sorliclic.com/imagenes/articulos/300x300/23702.png",
+      "width": 300,
+      "height": 300,
+      "bytes": 59889,
+      "format": "png"
+    }
+  ]
+}

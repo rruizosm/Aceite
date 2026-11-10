@@ -1,5 +1,5 @@
 import { PagerNativeFlatList as FlatList } from '../components/bottom-tabs-pager/PagerNativeScroll';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fonts } from '../constants/typography';
 import {
@@ -21,18 +21,20 @@ import { useProfile } from '../context/ProfileContext';
 import { useToast } from '../context/ToastContext';
 import { useThemedStyles } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
-import { fetchMyGroups, fetchMyCartMemberships, createGroup, type GroupSummary } from '../api/groups';
+import { fetchMyGroups, fetchMyCartMemberships, createGroup, updateGroupIcon, type GroupSummary } from '../api/groups';
 import MemberAvatars from '../components/MemberAvatars';
 import NameInputSheet from '../components/NameInputSheet';
 import GlassSurface, { glassAvailable } from '../components/GlassSurface';
 import { useHeaderTopPadding } from '../hooks/useHeaderTopPadding';
 import { useTabBarBottomPadding } from '../hooks/useTabBarBottomPadding';
-import { peekStartupCache, startupKeys, writeStartupCache } from '../lib/startupCache';
+import { peekStartupCache, readStartupCache, startupKeys, writeStartupCache } from '../lib/startupCache';
 import AmbientBubbleBackdrop from '../components/AmbientBubbleBackdrop';
 import PaywallModal from '../components/PaywallModal';
 import { FREE_GROUP_CART_LIMIT, limitsApply } from '../constants/limits';
 import { GroupCartLimitError, groupCartIsLocked } from '../lib/groupCartLimit';
 import { GROUP_CART_LIMIT_MIN_VERSION, GROUP_CART_LIMIT_RELEASE_ENABLED } from '../lib/groupCartRelease';
+import { DEFAULT_GROUP_ICON } from '../constants/groupIcons';
+import { subscribeDeletedGroups } from '../lib/deletedGroups';
 
 // CTA "crear grupo" del estado vacío, con el ancla del tour (paso 1). Es un
 // componente propio para que el ancla se monte/desmonte CON el botón: al crear
@@ -45,8 +47,8 @@ export default function GroupsScreen() {
   const navigation = useNavigation<any>();
   const { session } = useAuth();
   const userId = session?.user.id;
-  const { isActive, activateCart, deactivateCart, busy } = useCart();
-  const { isPremium, loading: profileLoading } = useProfile();
+  const { isActive, activateCart, deactivateCart, updateActiveCartIcon, busy } = useCart();
+  const { profile, isPremium, loading: profileLoading } = useProfile();
   const toast = useToast();
   const [activatingId, setActivatingId] = useState<string | null>(null);
 
@@ -67,9 +69,28 @@ export default function GroupsScreen() {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
+  const loadVersion = useRef(0);
+  const reloadFresh = useRef(false);
+  const currentUserId = useRef(userId);
+  currentUserId.current = userId;
+  const [newGroupIcon, setNewGroupIcon] = useState(DEFAULT_GROUP_ICON);
 
   const [refreshing, setRefreshing] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(0);
+
+  useEffect(() => {
+    if (!userId) return;
+    groups.forEach((group) => { void readStartupCache(startupKeys.groupCart(userId, group.id)); });
+  }, [groups, userId]);
+
+  useEffect(() => subscribeDeletedGroups((ownerId, groupId) => {
+    if (ownerId !== userId) return;
+    loadVersion.current += 1;
+    reloadFresh.current = true;
+    setGroups((current) => current.filter((group) => group.id !== groupId));
+    setLoading(false);
+  }), [userId]);
 
   useEffect(() => {
     if (!GROUP_CART_LIMIT_RELEASE_ENABLED || !userId || !limitNoticeKey) return;
@@ -108,7 +129,8 @@ export default function GroupsScreen() {
     AsyncStorage.setItem(limitNoticeKey, '1').catch(() => {});
   };
 
-  const load = useCallback(() => {
+  const load = useCallback((fresh = false) => {
+    const version = ++loadVersion.current;
     setError(false);
     if (!userId) {
       setGroups([]);
@@ -116,17 +138,22 @@ export default function GroupsScreen() {
       setLoading(false);
       return Promise.resolve();
     }
-    return fetchMyGroups(userId)
+    return fetchMyGroups(userId, fresh)
       .then((next) => {
+        if (version !== loadVersion.current) return;
         setGroups(next);
         setHasGroupSnapshot(true);
         if (userId) writeStartupCache(startupKeys.groups(userId), next);
       })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+      .catch(() => { if (version === loadVersion.current) setError(true); })
+      .finally(() => { if (version === loadVersion.current) setLoading(false); });
   }, [userId]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    const fresh = reloadFresh.current;
+    reloadFresh.current = false;
+    load(fresh);
+  }, [load]));
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -155,22 +182,60 @@ export default function GroupsScreen() {
     }
   };
 
-  const handleNewGroup = () => setModalVisible(true);
+  const handleNewGroup = () => {
+    setNewGroupIcon(DEFAULT_GROUP_ICON);
+    setModalVisible(true);
+  };
 
   const handleCreate = async (name: string) => {
-    if (!userId) return;
+    if (!userId || creatingRef.current) return;
     const normalizedName = name.trim();
     const shouldActivate = groups.length === 0;
+    creatingRef.current = true;
     setCreating(true);
     try {
       const groupId = await createGroup(normalizedName, userId);
+      if (currentUserId.current !== userId) return;
+      // Descarta cualquier lectura iniciada antes de confirmar la creación.
+      loadVersion.current += 1;
+      const now = new Date().toISOString();
+      const member = profile?.id === userId ? [{
+        id: userId, name: profile.name, username: profile.username,
+        initials: profile.initials, color: profile.color, avatarUrl: profile.avatarUrl,
+        verified: profile.verified, isAdmin: true,
+      }] : [];
+      const created: GroupSummary = {
+        id: groupId, name: normalizedName, iconEmoji: newGroupIcon,
+        createdBy: userId, ownerId: userId, createdAt: now, joinedAt: now, members: member,
+      };
+      setGroups((current) => {
+        const next = [created, ...current.filter((group) => group.id !== groupId)];
+        writeStartupCache(startupKeys.groups(userId), next);
+        return next;
+      });
+      setHasGroupSnapshot(true);
+      setError(false);
       setModalVisible(false);
-      setLoading(true);
-      load();
+      setLoading(false);
+
+      // El icono se guarda con el RPC existente en una petición independiente.
+      // No bloquear la aparición; una lectura posterior confirma el estado real.
+      void (async () => {
+        try {
+          await updateGroupIcon(groupId, newGroupIcon);
+        } catch {
+          if (currentUserId.current === userId) {
+            toast.show(t('group.createdIconError'), 'error');
+            if (shouldActivate) void updateActiveCartIcon(groupId, DEFAULT_GROUP_ICON).catch(() => {});
+          }
+        } finally {
+          if (currentUserId.current === userId) void load(true);
+        }
+      })();
 
       if (shouldActivate) {
         try {
-          await activateCart(groupId, normalizedName, null);
+          await activateCart(groupId, normalizedName, newGroupIcon);
         } catch {
           // La creación ya terminó: no mostrar un error que invite a duplicarla.
           toast.show(t('group.createdActivationError'), 'error');
@@ -184,6 +249,7 @@ export default function GroupsScreen() {
       setError(true);
       toast.show(t('group.createError'), 'error');
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
   };
@@ -292,7 +358,7 @@ export default function GroupsScreen() {
   return (
     <View style={styles.container}>
       <AmbientBubbleBackdrop variant="groups" showGradient={false} />
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.paper} />
+      <StatusBar barStyle={colors.statusBar} />
 
       {!glassAvailable && header}
 
@@ -360,7 +426,7 @@ export default function GroupsScreen() {
                 <Ionicons name="close" size={18} color={colors.inkSoft} />
               </TouchableOpacity>
             </View>
-          ) : null}
+          ) : undefined}
           contentContainerStyle={[
             styles.list,
             { paddingTop: glassAvailable ? headerHeight + 8 : 0, paddingBottom: bottomPad },
@@ -380,6 +446,8 @@ export default function GroupsScreen() {
         subtitle={t('group.newGroupSubtitle')}
         submitLabel={t('group.createCta')}
         busy={creating}
+        selectedEmoji={newGroupIcon}
+        onEmojiChange={setNewGroupIcon}
         onSubmit={handleCreate}
         onClose={() => setModalVisible(false)}
       />

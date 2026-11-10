@@ -4,7 +4,7 @@ import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
 import { useThemedStyles } from '../context/ThemeContext';
 import type { NutriScoreGrade } from '../lib/productAdapters';
-import ProductImage from './ProductImage';
+import ProductDetailPhoto from './ProductDetailPhoto';
 import GlassSurface from './GlassSurface';
 import type { CatalogStore } from '../constants/stores';
 import ProductPriceLine from './ProductPriceLine';
@@ -37,7 +37,8 @@ export default function ProductDetailHero({
   const validGrade = grade && Object.prototype.hasOwnProperty.call(grades, grade) ? grade : null;
   return <View style={styles.hero}>
     <GlassSurface style={styles.imageWrap} fallbackColor={colors.white}>
-      {imageUri ? <ProductImage uri={imageUri} style={styles.image} /> : <Ionicons name="image-outline" size={42} color={colors.inkFaint} />}
+      <ProductDetailPhoto uri={imageUri} style={styles.image}
+        fallback={<Ionicons name="image-outline" size={42} color={colors.inkFaint} />} />
       {store && productId ? <ProductAlertButton store={store} productId={productId} overlay /> : null}
       {badgeLabel ? <ProductDetailBadge label={badgeLabel} /> : null}
     </GlassSurface>

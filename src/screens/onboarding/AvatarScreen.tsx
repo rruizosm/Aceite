@@ -11,7 +11,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Image as ExpoImage } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -27,7 +26,6 @@ import { updateProfile, uploadAvatar } from '../../api/profile';
 import AmbientBubbleBackdrop from '../../components/AmbientBubbleBackdrop';
 import UserAvatar from '../../components/UserAvatar';
 
-const SELFIE_MASCOT = require('../../../assets/mascot/berenjena-selfie.png');
 const APP_BLUE = colors.blue;
 
 export default function AvatarScreen() {
@@ -99,19 +97,12 @@ export default function AvatarScreen() {
   const bg = profile?.color ?? APP_BLUE;
   const shellWidth = Math.min(width - 40, 560);
   const compactHeight = height < 700;
-  const mascotBaseWidth = Math.min(
-    width - 160,
-    width >= 620 ? 140 : 112,
-    height < 560 ? 72 : height < 700 ? 88 : 112,
-  );
-  const mascotWidth = mascotBaseWidth + 50;
-  const mascotHeight = mascotBaseWidth * 1.5 + 50;
   const avatarSize = compactHeight ? 118 : 136;
   const avatarLabel = preview ? t('editProfile.changePhoto') : t('onboarding.avatarPick');
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="light-content" backgroundColor={APP_BLUE} />
+      <StatusBar barStyle="light-content" />
       <AmbientBubbleBackdrop showGradient={false} onBlue />
 
       <TouchableOpacity
@@ -190,13 +181,6 @@ export default function AvatarScreen() {
           </View>
           <Text style={styles.pickText}>{avatarLabel}</Text>
         </TouchableOpacity>
-        <ExpoImage
-          source={SELFIE_MASCOT}
-          style={[styles.mascot, { width: mascotWidth, height: mascotHeight }]}
-          contentFit="contain"
-          transition={0}
-          accessible={false}
-        />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom + 14, 24) }]}>
@@ -300,9 +284,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'rgba(255,255,255,0.76)',
     backgroundColor: '#ffffff',
-  },
-  mascot: {
-    marginTop: 12,
   },
   avatarWrap: { position: 'relative' },
   avatar: {

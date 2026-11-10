@@ -149,7 +149,7 @@ test('the missing campaign limit scales with large runs', async () => {
   assert.equal([...completed].filter(key => key.startsWith('api:offer-missing:')).length, 27);
 });
 
-test('old browser promotion checkpoints cannot skip the new API traversal', () => {
+test('old browser promotion checkpoints retain catalog progress and run the new API traversal', async () => {
   const input = { catalogTasks: [{ key: 'catalog:a', leaf: { n1: 'root', n2: 'child' } }],
     promotionTasks: [{ key: 'promotion:all' }], catName: new Map(), catParent: new Map() };
   const before = describeTraversal(input);
@@ -158,10 +158,22 @@ test('old browser promotion checkpoints cannot skip the new API traversal', () =
     products: [{ id: 'a', raw: product('a'), promo_details: [] }] };
   const restored = restoreCheckpoint(checkpoint);
   input.promotionTasks = [{ key: 'api:promotion:all' }];
-  assert.equal(reconcileTraversal(checkpoint, restored, describeTraversal(input)).revalidate, true);
+  assert.equal(reconcileTraversal(checkpoint, restored, describeTraversal(input)).revalidate, false);
   assert.equal(restored.products.size, 1);
-  assert.equal(restored.completed.size, 0);
-  assert.equal(restored.seenProductIds.size, 0);
+  assert.equal(restored.completed.has('catalog:a'), true);
+  assert.equal(restored.completed.has('promotion:all'), false);
+  assert.equal(restored.seenProductIds.has('a'), true);
+  const calls = [];
+  await runAlcampoOffers(offerInput(async url => {
+    const { pathname } = new URL(url);
+    calls.push(pathname);
+    if (pathname.endsWith('/pages/promotions')) return json({ productGroups: [], metadata: {} });
+    assert.ok(pathname.endsWith('/retailer-id/x'));
+    return json({ retailerPromotionId: 'x', promotionGroups: [] });
+  }, campaignMap('x'), restored.completed, { promotionTasks: input.promotionTasks }));
+  assert.equal(calls.length, 2);
+  assert.ok(restored.completed.has('api:promotion:all'));
+  assert.ok(restored.completed.has('api:offer:x'));
   assert.deepEqual(checkpoint.completed, ['catalog:a', 'promotion:all', 'offer:x']);
 });
 

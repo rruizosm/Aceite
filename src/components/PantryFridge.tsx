@@ -12,13 +12,15 @@ type Props = Omit<PantryShelfProps, 'scrollGesture' | 'finish' | 'dark' | 'testI
   bottomPadding: number;
   onAddShelf: () => void;
   footer: ReactNode;
+  addingShelfDisabled?: boolean;
 };
 
 /** The same shelf editor as the cupboard, with an independently supplied inventory. */
-function PantryFridge({ bottomPadding, onAddShelf, footer, ...shelfProps }: Props) {
+function PantryFridge({ bottomPadding, onAddShelf, footer, addingShelfDisabled = false, ...shelfProps }: Props) {
   const { scheme } = useTheme();
   const { t } = useTranslation();
   const dark = scheme === 'dark';
+  const addingDisabled = !shelfProps.canAdd || shelfProps.editingLabels || addingShelfDisabled;
   const pager = useContext(PagerGestureContext);
   const scrollGesture = useMemo(() => {
     const native = Gesture.Native();
@@ -28,13 +30,14 @@ function PantryFridge({ bottomPadding, onAddShelf, footer, ...shelfProps }: Prop
   return <View style={[styles.container, { backgroundColor: dark ? '#152E42' : '#D6EAF5' }]}>
     <GestureDetector gesture={scrollGesture}>
       <ScrollView showsVerticalScrollIndicator={false} style={styles.container}
-        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding + 16 }]}>
-        <PantryShelf {...shelfProps} scrollGesture={scrollGesture} finish="ice" dark={dark} testIDPrefix="fridge" />
-        <Pressable disabled={!shelfProps.canAdd} testID="fridge-add-shelf" onPress={onAddShelf}
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
+        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding + 88 }]}>
+        {shelfProps.canAdd && <PantryShelf {...shelfProps} scrollGesture={scrollGesture} finish="ice" dark={dark} testIDPrefix="fridge" />}
+        <Pressable disabled={addingDisabled} testID="fridge-add-shelf" onPress={() => { if (!addingDisabled) onAddShelf(); }}
           accessibilityRole="button" accessibilityLabel={t('pantry.addShelf')}
-          accessibilityState={{ disabled: !shelfProps.canAdd }}
-          style={({ pressed }) => [styles.addShelf, (!shelfProps.canAdd || pressed) && styles.pressed]}>
-          <Ionicons name="add" size={22} color="#F2FAFF" />
+          accessibilityState={{ disabled: addingDisabled }}
+          style={({ pressed }) => [styles.addShelf, (addingDisabled || pressed) && styles.pressed]}>
+          <Ionicons name="add" size={18} color="#F2FAFF" />
           <Text style={styles.addShelfLabel}>{t('pantry.addShelf')}</Text>
         </Pressable>
         {footer}
@@ -45,11 +48,11 @@ function PantryFridge({ bottomPadding, onAddShelf, footer, ...shelfProps }: Prop
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { flexGrow: 1, paddingTop: 12, paddingHorizontal: 16, gap: 8 },
-  addShelf: { minHeight: 48, alignSelf: 'center', maxWidth: '100%', flexDirection: 'row',
-    alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 12,
+  content: { flexGrow: 1, paddingTop: 12, paddingHorizontal: 10, gap: 8 },
+  addShelf: { minHeight: 40, alignSelf: 'center', maxWidth: '100%', flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 15, paddingVertical: 8,
     borderRadius: 24, backgroundColor: '#285C7F', borderWidth: 1, borderColor: '#A9D3EB' },
-  addShelfLabel: { flexShrink: 1, color: '#F2FAFF', fontFamily: fonts.semibold, fontSize: 14 },
+  addShelfLabel: { flexShrink: 1, color: '#F2FAFF', fontFamily: fonts.semibold, fontSize: 13 },
   pressed: { opacity: 0.65 },
 });
 

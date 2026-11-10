@@ -23,6 +23,8 @@ interface Props {
   cancelLabel?: string;
   /** Pinta el botón de confirmar en rojo (acciones destructivas). */
   destructive?: boolean;
+  /** Redondea los botones y, con 'all', también la tarjeta opaca. */
+  rounded?: 'buttons' | 'all';
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -34,6 +36,7 @@ export default function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   destructive = false,
+  rounded,
   onConfirm,
   onCancel,
 }: Props) {
@@ -42,17 +45,18 @@ export default function ConfirmDialog({
   const reducedMotion = useReducedMotion();
   const confirmText = confirmLabel ?? t('common.ok');
   const cancelText = cancelLabel ?? t('common.cancel');
+  const roundedButtons = rounded !== undefined;
 
   const content = (
     <>
       <Text style={styles.title}>{title}</Text>
       {message ? <Text style={styles.message}>{message}</Text> : null}
       <View style={styles.actions}>
-        <TouchableOpacity style={[styles.btn, styles.btnCancel]} onPress={onCancel} activeOpacity={0.7} accessibilityRole="button">
+        <TouchableOpacity style={[styles.btn, styles.btnCancel, roundedButtons && styles.btnRounded, roundedButtons && styles.btnCancelRounded]} onPress={onCancel} activeOpacity={0.7} accessibilityRole="button">
           <Text style={styles.btnCancelText}>{cancelText}</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.btn, destructive ? styles.btnDanger : styles.btnConfirm]}
+          style={[styles.btn, destructive ? styles.btnDanger : styles.btnConfirm, roundedButtons && styles.btnRounded]}
           onPress={onConfirm}
           activeOpacity={0.85}
           accessibilityRole="button"
@@ -68,9 +72,9 @@ export default function ConfirmDialog({
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessible={false} />
         {glassAvailable ? (
-          <GlassSurface style={styles.cardGlass} accessibilityViewIsModal>{content}</GlassSurface>
+          <GlassSurface style={[styles.card, styles.cardRounded]} accessibilityViewIsModal>{content}</GlassSurface>
         ) : (
-          <HardShadow style={styles.card} accessibilityViewIsModal>{content}</HardShadow>
+          <HardShadow style={[styles.card, rounded === 'all' && styles.cardRounded]} accessibilityViewIsModal>{content}</HardShadow>
         )}
       </View>
     </Modal>
@@ -83,13 +87,13 @@ const themedStyles = () => StyleSheet.create({
     paddingHorizontal: 28, backgroundColor: 'rgba(0,0,0,0.45)',
   },
   card: { width: '100%', padding: 22, gap: 12 },
-  // Tarjeta de cristal: mismas medidas, con esquinas redondeadas (el borde y
-  // el material los pone el propio glass).
-  cardGlass: { width: '100%', padding: 22, gap: 12, borderRadius: 24, overflow: 'hidden' },
+  cardRounded: { borderRadius: 24, overflow: 'hidden' },
   title: { fontSize: 19, fontFamily: fonts.bold, color: colors.ink },
   message: { fontSize: 14, fontFamily: fonts.medium, color: colors.inkSoft, lineHeight: 20 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
   btn: { flex: 1, minHeight: 44, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
+  btnRounded: { borderRadius: 999, overflow: 'hidden' },
+  btnCancelRounded: { borderWidth: 1.5, borderColor: colors.inkSoft },
   btnCancel: { borderWidth: 1, borderColor: colors.border },
   btnCancelText: { fontSize: 14, fontFamily: fonts.semibold, color: colors.inkSoft },
   btnConfirm: { backgroundColor: colors.accent },

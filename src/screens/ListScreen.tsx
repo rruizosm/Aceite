@@ -11,7 +11,6 @@ import {
   StyleSheet,
   StatusBar,
   ActivityIndicator,
-  Image,
   RefreshControl,
   LayoutAnimation,
   Platform,
@@ -25,18 +24,22 @@ import { useFocusEffect } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { colors } from '../constants/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useProfile } from '../context/ProfileContext';
 import { useToast } from '../context/ToastContext';
 import { useThemedStyles } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 import { fetchListItems, setListItemsInCart, setListItemsDeferred, assignListItems, clearListItems, deleteListItems, updateListItemQuantity, updateListItemsComment, mergeCartItems, type LinkedNoteProduct, type ListItemRow, type MergedCartItem } from '../api/lists';
 import { fetchMercadonaNames } from '../api/catalog';
+import { hasGroupedCartCategories, resolveCartCategories } from '../api/cartCategories';
 import { fetchGroupMembers, type GroupSummary } from '../api/groups';
 import { finishPurchase } from '../api/purchases';
 import type { GroupMember } from '../types';
 import ProductImage from '../components/ProductImage';
+import { prefetchProductImages } from '../lib/prefetchProductImages';
 import StoreProductModal, { type ProductRef } from '../components/StoreProductModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import UserAvatar from '../components/UserAvatar';
@@ -47,7 +50,7 @@ import GlassSurface, { glassAvailable } from '../components/GlassSurface';
 import { useHeaderTopPadding } from '../hooks/useHeaderTopPadding';
 import { useTabBarBottomPadding } from '../hooks/useTabBarBottomPadding';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { peekStartupCache, startupKeys, writeStartupCache } from '../lib/startupCache';
+import { peekStartupCache, readStartupCache, startupKeys, writeStartupCache } from '../lib/startupCache';
 
 import { STORE_META, groupByStore, storeOfItem, type Store } from '../constants/stores';
 import { groupByZone, sortZoneItems, type ShopZone } from '../constants/zones';
@@ -143,13 +146,14 @@ export default function ListScreen() {
   const { t, lang } = useTranslation();
   const { session } = useAuth();
   const { activeCart } = useCart();
+  const lidlStoreId = useProfile().profile?.lidlStoreId ?? null;
   const toast = useToast();
   const userId = session?.user.id ?? '';
   const listId = activeCart?.listId;
   const groupId = activeCart?.groupId;
 
   const cachedItems = listId && userId
-    ? peekStartupCache<ListItemRow[]>(startupKeys.listItems(userId, listId))
+    ? peekStartupCache<ListItemRow[]>(startupKeys.groupedListItems(userId, listId))
     : null;
   const cachedMembers = groupId && userId
     ? peekStartupCache<GroupMember[]>(startupKeys.groupMembers(userId, groupId))
@@ -197,6 +201,7 @@ export default function ListScreen() {
   const previouslyCompletedZones = useRef<Set<string>>(new Set(initialCompletedZones));
   const renderedListId = useRef(listId);
   const activeListId = useRef(listId);
+  const itemsLoadVersion = useRef(0);
   const activeGroupId = useRef(groupId);
   // El primer toque se aplica sin demora. Si el siguiente llega sobre la misma
   // zona dentro del umbral, extendemos esa misma dirección a toda la tienda.
@@ -269,12 +274,24 @@ export default function ListScreen() {
   }, [reducedMotion]);
 
   const load = useCallback(() => {
+    const version = ++itemsLoadVersion.current;
     if (!listId) { setItems([]); setLoading(false); return Promise.resolve(); }
     const requestedListId = listId;
     const requestedGroupId = groupId;
+    const isCurrent = () => activeListId.current === requestedListId && itemsLoadVersion.current === version;
     setError(false);
-    const itemsP = fetchListItems(listId).then((next) => {
-      if (activeListId.current !== requestedListId) return;
+    const groupedKey = userId ? startupKeys.groupedListItems(userId, listId) : null;
+    const itemsP = fetchListItems(listId).catch(async (failure: unknown) => {
+      if (!userId || !isCurrent()) throw failure;
+      const cached = (groupedKey ? await readStartupCache<ListItemRow[]>(groupedKey) : null)
+        ?? await readStartupCache<ListItemRow[]>(startupKeys.listItems(userId, listId));
+      if (!cached) throw failure;
+      return cached;
+    }).then(async (rows) => {
+      if (!isCurrent()) return;
+      const previous = groupedKey ? peekStartupCache<ListItemRow[]>(groupedKey) : null;
+      const next = await resolveCartCategories(rows, lidlStoreId, lang, previous ?? []);
+      if (!isCurrent()) return;
       // Una revalidación puede confirmar zonas ya completadas en el snapshot
       // remoto. Sincronízalas antes de publicar las filas y sin animación: el
       // barrido queda reservado a marcar el último producto desde esta pantalla.
@@ -306,9 +323,15 @@ export default function ListScreen() {
         });
       }
       setItems(next);
-      if (userId) writeStartupCache(startupKeys.listItems(userId, listId), next);
+      if (userId) {
+        writeStartupCache(startupKeys.listItems(userId, listId), next);
+        if (groupedKey && hasGroupedCartCategories(next)) {
+          writeStartupCache(groupedKey, next);
+          if (groupId) writeStartupCache(startupKeys.groupCart(userId, groupId), next);
+        }
+      }
     }).catch(() => {
-      if (activeListId.current === requestedListId) setError(true);
+      if (isCurrent()) setError(true);
     });
     const membersP = groupId
       ? fetchGroupMembers(groupId).then((next) => {
@@ -318,9 +341,9 @@ export default function ListScreen() {
         }).catch(() => {})
       : Promise.resolve();
     return Promise.all([itemsP, membersP]).finally(() => {
-      if (activeListId.current === requestedListId) setLoading(false);
+      if (isCurrent()) setLoading(false);
     });
-  }, [listId, groupId, userId]);
+  }, [listId, groupId, userId, lidlStoreId, lang]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -329,8 +352,12 @@ export default function ListScreen() {
   useEffect(() => {
     if (!loading && itemsListId === listId && listId && userId) {
       writeStartupCache(startupKeys.listItems(userId, listId), items);
+      if (hasGroupedCartCategories(items)) {
+        writeStartupCache(startupKeys.groupedListItems(userId, listId), items);
+        if (groupId) writeStartupCache(startupKeys.groupCart(userId, groupId), items);
+      }
     }
-  }, [items, itemsListId, listId, loading, userId]);
+  }, [groupId, items, itemsListId, listId, loading, userId]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -712,6 +739,11 @@ export default function ListScreen() {
     });
   }), [preparedStores, collapsedStores, collapsedZones]);
 
+  const firstPhotoBatchKey = useMemo(() => JSON.stringify(
+    sections.flatMap((section) => section.data.slice(0, 12)).slice(0, 12).map((item) => item.imageUrl),
+  ), [sections]);
+  useEffect(() => prefetchProductImages(JSON.parse(firstPhotoBatchKey)), [firstPhotoBatchKey]);
+
   const renderItem = useCallback(({ item }: { item: MergedCartItem }) => (
     <CartItemRow
       item={item}
@@ -802,7 +834,7 @@ export default function ListScreen() {
   return (
     <View style={styles.container}>
       <AmbientBubbleBackdrop showGradient={false} />
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.paper} />
+      <StatusBar barStyle={colors.statusBar} />
 
       {!glassAvailable && (
         <GlassSurface style={styles.chromeGlass} fallbackColor={colors.paper}>
@@ -834,7 +866,15 @@ export default function ListScreen() {
                       accessibilityState={{ expanded: !section.storeCollapsed }}
                     >
                       {meta.icon ? (
-                        <Image source={meta.icon} style={styles.storeHeaderIcon} resizeMode="cover" />
+                        <Image
+                          source={meta.icon}
+                          placeholder={meta.icon}
+                          style={styles.storeHeaderIcon}
+                          contentFit="cover"
+                          placeholderContentFit="cover"
+                          cachePolicy="memory-disk"
+                          transition={0}
+                        />
                       ) : (
                         <Ionicons name="pricetag-outline" size={14} color={colors.inkSoft} />
                       )}
@@ -851,11 +891,11 @@ export default function ListScreen() {
                     <CompletedZoneHeader
                       completed={zoneCompleted}
                       collapsed={section.zoneCollapsed}
-                      label={t(`zones.${section.zone.key}`)}
+                      label={section.zone.label}
                       emoji={section.zone.emoji}
                       count={`${section.zoneInCart}/${section.zoneCount}`}
                       onPress={() => handleZonePress(section)}
-                      accessibilityLabel={t('list.toggleZoneA11y', { zone: t(`zones.${section.zone.key}`) })}
+                      accessibilityLabel={t('list.toggleZoneA11y', { zone: section.zone.label })}
                     />
                   )}
                 </View>
@@ -1014,6 +1054,9 @@ function CompletedZoneHeader({ completed, collapsed, label, emoji, count, onPres
   // `onLayout` llega después del primer dibujo. Si la zona ya estaba completa,
   // ese primer frame debe tener también su aspecto final; cuando conocemos el
   // ancho, las capas animadas lo sustituyen en el mismo render.
+  // No montar las capas con ancho cero: su translateX sería 0 incluso para
+  // una zona pendiente. Actualizar después el rango y la opacidad por drivers
+  // distintos podía revelar el fondo de completado durante un frame.
   const completedBeforeMeasurement = completed && width === 0;
 
   useEffect(() => {
@@ -1041,13 +1084,12 @@ function CompletedZoneHeader({ completed, collapsed, label, emoji, count, onPres
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ expanded: !collapsed }}
     >
-      <Animated.View
+      {width > 0 && <Animated.View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, styles.zoneHeaderDone, {
-          opacity: width > 0 ? 1 : 0,
           transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }],
         }]}
-      />
+      />}
       <Text style={styles.zoneHeaderEmoji}>{emoji}</Text>
       <Text style={[styles.zoneHeaderText, completedBeforeMeasurement && styles.zoneHeaderTextDone]}>{label}</Text>
       <Text style={[styles.zoneHeaderCount, completedBeforeMeasurement && styles.zoneHeaderTextDone]}>{count}</Text>
@@ -1056,11 +1098,11 @@ function CompletedZoneHeader({ completed, collapsed, label, emoji, count, onPres
         size={13}
         color={completedBeforeMeasurement ? '#ffffff' : colors.inkFaint}
       />
-      <Animated.View
+      {width > 0 && <Animated.View
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[StyleSheet.absoluteFill, { overflow: 'hidden', opacity: width > 0 ? 1 : 0,
+        style={[StyleSheet.absoluteFill, { overflow: 'hidden',
           transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }],
         }]}
       >
@@ -1072,7 +1114,7 @@ function CompletedZoneHeader({ completed, collapsed, label, emoji, count, onPres
         <Text style={[styles.zoneHeaderCount, styles.zoneHeaderTextDone]}>{count}</Text>
         <Ionicons name={collapsed ? 'chevron-forward' : 'chevron-down'} size={13} color="#ffffff" />
         </Animated.View>
-      </Animated.View>
+      </Animated.View>}
     </TouchableOpacity>
   );
 }
@@ -1168,7 +1210,7 @@ const CartItemRow = memo(function CartItemRow({ item, members, onToggle, onOpenD
           onPress={() => detailTarget && onOpenDetail(detailTarget)}
         >
           {item.imageUrl ? (
-            <ProductImage uri={item.imageUrl} style={styles.itemThumb} />
+            <ProductImage thumbnail uri={item.imageUrl} style={styles.itemThumb} />
           ) : item.categoryEmoji ? (
             <View style={styles.itemThumbPlaceholder}>
               <Text style={styles.itemEmoji}>{item.categoryEmoji}</Text>
@@ -1378,7 +1420,7 @@ const themedStyles = () => StyleSheet.create({
   itemSeparator: { height: 2 },
   itemRow: {
     flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 13, paddingVertical: 12,
+    paddingHorizontal: 13, paddingVertical: 8,
     gap: 10,
   },
   checkbox: {
@@ -1440,7 +1482,7 @@ const themedStyles = () => StyleSheet.create({
   footerAction: {
     flex: 1, minWidth: 0,
     flexDirection: 'row', alignItems: 'center', gap: 7,
-    paddingHorizontal: 12, paddingVertical: 8,
+    paddingHorizontal: 12, paddingVertical: 0,
   },
   footerActionContent: { flex: 1, minWidth: 0 },
   footerActionTitle: {

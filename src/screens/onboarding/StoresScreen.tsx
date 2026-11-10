@@ -1,6 +1,5 @@
 /** Paso 2 (OBLIGATORIO) — Elegir supermercados del catálogo. Mínimo uno.
- *  Replica la persiana azul del primer paso, sin indicador de progreso. La
- *  mascota con carrito permanece fija y completa sobre la selección. */
+ *  Replica la persiana azul del primer paso, sin indicador de progreso. */
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -30,7 +29,6 @@ import AmbientBubbleBackdrop from '../../components/AmbientBubbleBackdrop';
 import { writeLidlReleaseAnswer } from '../../lib/lidlReleasePrompt';
 import { writeStoreReleaseAnswer } from '../../lib/storeReleasePrompt';
 
-const CART_MASCOT = require('../../../assets/mascot/berenjena-carrito-transicion.png');
 const APP_BLUE = colors.blue;
 const lidlStore = CATALOG_STORES.find((store) => store.key === 'lidl');
 const ONBOARDING_STORES = CATALOG_STORES.flatMap((store) => {
@@ -63,13 +61,6 @@ export default function StoresScreen() {
   const columns = width >= 620 ? 3 : 2;
   const gap = 10;
   const cardWidth = (shellWidth - gap * (columns - 1)) / columns;
-  const maxMascotWidthForHeight = height < 500 ? 190 : height < 700 ? 280 : 420;
-  const mascotWidth = Math.min(
-    width - 64,
-    width >= 620 ? 420 : 340,
-    maxMascotWidthForHeight,
-  );
-  const mascotHeight = mascotWidth / 1.5;
   const compactHeight = height < 700;
 
   const toggle = (key: CatalogStore) => {
@@ -103,7 +94,7 @@ export default function StoresScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="light-content" backgroundColor={APP_BLUE} />
+      <StatusBar barStyle="light-content" />
       <AmbientBubbleBackdrop showGradient={false} onBlue />
 
       <TouchableOpacity
@@ -129,7 +120,7 @@ export default function StoresScreen() {
         style={[
           styles.header,
           {
-            paddingTop: insets.top + (compactHeight ? 12 : 18),
+            paddingTop: insets.top + 60,
             width: shellWidth,
           },
         ]}
@@ -137,13 +128,6 @@ export default function StoresScreen() {
         accessibilityRole="header"
         accessibilityLabel={t('onboarding.storesTitle')}
       >
-        <Image
-          source={CART_MASCOT}
-          style={{ width: mascotWidth, height: mascotHeight }}
-          contentFit="contain"
-          transition={0}
-          accessible={false}
-        />
         <Text
           style={[styles.title, compactHeight && styles.titleCompact]}
           numberOfLines={1}
@@ -254,6 +238,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
     alignItems: 'center',
     paddingHorizontal: 12,
+    paddingBottom: 18,
   },
   title: {
     alignSelf: 'stretch',

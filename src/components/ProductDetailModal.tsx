@@ -1,6 +1,5 @@
-import { cacheCatalogRequest, catalogRequestKey, peekCatalogRequest } from '../lib/catalogRequestCache';
-import type { UIProduct } from '../lib/productAdapters';
-import ProductLoadingPreview from './ProductLoadingPreview';
+import { peekCatalogRequest } from '../lib/catalogRequestCache';
+import { useDetailPhotoReady } from './ProductDetailPresentation';
 import { useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
@@ -10,8 +9,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
-import { fetchProduct } from '../api/mercadona';
-import { fetchProductMirror } from '../api/catalog';
+import { fetchMercadonaDetail, mercadonaDetailKey, mercadonaDetailPhoto, type MercadonaDetail } from '../api/productDetail';
 import type { MercadonaProductDetail } from '../types';
 import { useFavorites } from '../context/FavoritesContext';
 import { useToast } from '../context/ToastContext';
@@ -35,7 +33,6 @@ interface Props {
    *  56 a pantalla completa (cesta, despeja el notch); 16 en la hoja (catálogo). */
   topInset?: number;
   badgeLabel?: string;
-  preview?: UIProduct;
 }
 
 const formatEuro = (s?: string | null): string | null => {
@@ -60,16 +57,15 @@ const clean = (text?: string | null): string | null => {
   return out || null;
 };
 
-export default function ProductDetailModal({ productId, onClose, topInset = 16, badgeLabel, preview }: Props) {
+export default function ProductDetailModal({ productId, onClose, topInset = 16, badgeLabel }: Props) {
   const styles = useThemedStyles(themedStyles);
   const footerPaddingBottom = useProductDetailFooterPadding();
   const { t, lang } = useTranslation();
   const { isProductFavorite, toggleProductFavorite } = useFavorites();
   const { activeCart, addToActiveCart } = useCart();
   const toast = useToast();
-  const detailKey = catalogRequestKey('mercadonaDetail', [productId, lang]);
-  type Detail = { product: MercadonaProductDetail; mirror: Awaited<ReturnType<typeof fetchProductMirror>> };
-  const cachedDetail = peekCatalogRequest<Detail>(detailKey);
+  const detailKey = mercadonaDetailKey(productId, lang);
+  const cachedDetail = peekCatalogRequest<MercadonaDetail>(detailKey);
   const [product, setProduct] = useState<MercadonaProductDetail | null>(cachedDetail?.product ?? null);
   const [loading, setLoading] = useState(!cachedDetail && !!productId);
   const [error, setError] = useState(false);
@@ -78,15 +74,17 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
   const [mirrorEan, setMirrorEan] = useState<string | null>(cachedDetail?.mirror.ean ?? null);
   const [mirrorNutrition, setMirrorNutrition] = useState<unknown | null>(cachedDetail?.mirror.nutrition ?? null);
   const [mirrorCategoryName, setMirrorCategoryName] = useState<string | null>(cachedDetail?.mirror.categoryName ?? null);
+  const [mirrorGlutenFree, setMirrorGlutenFree] = useState(cachedDetail?.mirror.glutenFreeByName ?? false);
 
   useEffect(() => {
     if (!productId) { setProduct(null); return; }
-    const cached = peekCatalogRequest<Detail>(detailKey);
+    const cached = peekCatalogRequest<MercadonaDetail>(detailKey);
     if (cached) {
       setProduct(cached.product);
       setMirrorEan(cached.mirror.ean);
       setMirrorNutrition(cached.mirror.nutrition);
       setMirrorCategoryName(cached.mirror.categoryName);
+      setMirrorGlutenFree(cached.mirror.glutenFreeByName ?? false);
       setLoading(false);
       setError(false);
       setQty(1);
@@ -98,26 +96,18 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
     setMirrorEan(null);
     setMirrorNutrition(null);
     setMirrorCategoryName(null);
+    setMirrorGlutenFree(false);
     setQty(1);
     let cancelled = false;
     (async () => {
       try {
-        const { product: p, mirror } = await cacheCatalogRequest(detailKey, async () => {
-          const mirrorRequest = fetchProductMirror(productId);
-          // Start both sources together; only regional fallback needs the mirror.
-          const productRequest = fetchProduct(productId).catch(async (error: unknown) => {
-            const mirror = await mirrorRequest;
-            if (!mirror.wh) throw error;
-            return fetchProduct(productId, mirror.wh);
-          });
-          const [product, mirror] = await Promise.all([productRequest, mirrorRequest]);
-          return { product, mirror };
-        });
+        const { product: p, mirror } = await fetchMercadonaDetail(productId, detailKey);
         if (!cancelled) {
           setProduct(p);
           setMirrorEan(mirror.ean);
           setMirrorNutrition(mirror.nutrition);
           setMirrorCategoryName(mirror.categoryName);
+          setMirrorGlutenFree(mirror.glutenFreeByName);
         }
       } catch {
         if (!cancelled) setError(true);
@@ -128,11 +118,7 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
     return () => { cancelled = true; };
   }, [productId, detailKey]);
 
-  const photo =
-    product?.photos?.[0]?.regular ??
-    product?.photos?.[0]?.zoom ??
-    product?.thumbnail ??
-    null;
+  const photo = mercadonaDetailPhoto(product);
 
   const pi = product?.price_instructions;
   const price = formatEuro(pi?.unit_price);
@@ -198,8 +184,8 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
         productName: product.display_name,
         quantity: qty,
         unit: 'ud',
-        // La 1ª categoría del detalle es la N1 de Mercadona → zona de la lista.
-        categoryName: product.categories?.[0]?.name ?? null,
+        // El último nivel de la ruta del producto es su subcategoría propia.
+        categoryName: product.categories?.at(-1)?.name ?? null,
         unitPrice: pi?.unit_price != null ? parseFloat(pi.unit_price) : null,
         imageUrl: photo ?? product.thumbnail ?? null,
         mercadonaProductId: product.id,
@@ -216,11 +202,12 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
     }
   };
 
-  if (productId == null) return null;
+  useDetailPhotoReady(error);
+  if (productId == null || loading) return null;
 
   return (
     <View style={styles.overlay}>
-        <StatusBar barStyle={colors.statusBar} backgroundColor={colors.paper} />
+        <StatusBar barStyle={colors.statusBar} />
 
         {/* Header */}
         <View style={[styles.header, { paddingTop: topInset }]}>
@@ -237,9 +224,7 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
           )}
         </View>
 
-        {loading ? (
-          <ProductLoadingPreview product={preview} />
-        ) : error || !product ? (
+        {error || !product ? (
           <View style={styles.centerBox}>
             <Ionicons name="alert-circle-outline" size={44} color={colors.inkFaint} />
             <Text style={styles.errorText}>{t('product.detailLoadError')}</Text>
@@ -266,6 +251,7 @@ export default function ProductDetailModal({ productId, onClose, topInset = 16, 
               items={[
                 { key: 'nutrition', icon: 'nutrition-outline', title: t('product.sections.nutrition'), nutritionInfo: nutrition.info },
                 { key: 'description', icon: 'reader-outline', title: t('product.sections.description'), text: clean(d?.description) },
+                { key: 'glutenFree', icon: 'barley-off', title: t('catalog.glutenFree'), text: mirrorGlutenFree ? t('product.glutenFreeDescription') : null },
                 { key: 'info', icon: 'information-circle-outline', title: t('product.sections.info'), text: clean(d?.counter_info) },
                 { key: 'ingredients', icon: 'leaf-outline', title: t('product.sections.ingredients'), text: clean(ingredients) },
                 { key: 'storage', icon: 'time-outline', title: t('product.sections.storage'), text: clean(d?.storage_instructions) },

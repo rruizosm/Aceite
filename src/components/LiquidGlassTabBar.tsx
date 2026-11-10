@@ -28,6 +28,8 @@ import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
 import { useTheme } from '../context/ThemeContext';
 import GlassSurface from './GlassSurface';
+import PantryTabIcon from './PantryTabIcon';
+import CatalogTabIcon from './CatalogTabIcon';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 /** Alto de la barra de cristal (sin contar hueco inferior ni área segura). */
@@ -51,8 +53,6 @@ const PILL_SIDE_INSET = 2;
 /** Iconos (Ionicons outline, el set de la app) por nombre de ruta. */
 const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   Home:    'home-outline',
-  Catalog: 'library-outline',
-  Pantry:  'file-tray-stacked-outline',
   QueCocino: 'restaurant-outline',
   List:    'basket-outline',
   Groups:  'people-outline',
@@ -183,7 +183,10 @@ export default function LiquidGlassTabBar({
                 accessibilityLabel={label}
               >
                 <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
-                  <Ionicons name={ICONS[route.name] ?? 'ellipse-outline'} size={23} color={color} />
+                  {route.name === 'Pantry'
+                    ? <PantryTabIcon size={23} color={color} />
+                    : route.name === 'Catalog' ? <CatalogTabIcon size={23} color={color} />
+                    : <Ionicons name={ICONS[route.name] ?? 'ellipse-outline'} size={23} color={color} />}
                   {badge != null && (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>{badge}</Text>

@@ -10,7 +10,7 @@
  * anidar GlassSurface) — su pista es un velo translúcido. En fallback cada
  * pantalla conserva su switcher clásico intacto (ver PriceChangesScreen).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   Animated, Easing, Pressable, StyleSheet, Text, View,
   type LayoutChangeEvent, type StyleProp, type ViewStyle,
@@ -41,6 +41,7 @@ export interface Segment<K extends string> {
   /** Etiqueta de texto; omítela para un segmento SOLO icono (modo compact). */
   label?: string;
   icon?: keyof typeof Ionicons.glyphMap;
+  iconComponent?: ComponentType<{ size: number; color: string }>;
   accessibilityLabel?: string;
 }
 
@@ -53,6 +54,10 @@ interface Props<K extends string> {
   height?: number;
   /** Segmentos cuadrados de ancho fijo y solo icono (p. ej. lista/cuadrícula). */
   compact?: boolean;
+  /** Solo iconos pulsables, sin pista ni fondo de selección. */
+  iconsOnly?: boolean;
+  /** Muestra solo la opción actual y avanza a la siguiente al pulsarla. */
+  currentOnly?: boolean;
   /** Variante más estrecha para filas con varios controles compactos. */
   dense?: boolean;
   /** Refuerza el perímetro para selectores principales sobre Liquid Glass. */
@@ -63,9 +68,14 @@ interface Props<K extends string> {
   transparentTrack?: boolean;
   /** Contraste sólido cuando el control no se apoya sobre Liquid Glass. */
   opaqueSelection?: boolean;
+  /** Color de texto e icono activos sin alterar la transparencia de la selección. */
+  selectedContentColor?: string;
   /** Permite usar un segmento activo como botón de acción sin perder su estado visual. */
   allowReselect?: boolean;
   activationDirection?: 'fromStart' | 'fromEnd';
+  disabled?: boolean;
+  /** Una sola opción visible con superficie circular, sin pista exterior. */
+  circularCurrentOnly?: boolean;
 }
 
 function hexToRgba(hex: string, a: number): string {
@@ -76,9 +86,9 @@ function hexToRgba(hex: string, a: number): string {
 }
 
 export default function SlidingSegments<K extends string>({
-  segments, value, onChange, style, height, compact = false, dense = false, emphasized = false,
-  condensed = false, transparentTrack = false, opaqueSelection = false,
-  allowReselect = false, activationDirection,
+  segments, value, onChange, style, height, compact = false, iconsOnly = false, currentOnly = false, dense = false, emphasized = false,
+  condensed = false, transparentTrack = false, opaqueSelection = false, selectedContentColor,
+  allowReselect = false, activationDirection, disabled = false, circularCurrentOnly = false,
 }: Props<K>) {
   const { scheme } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -105,7 +115,9 @@ export default function SlidingSegments<K extends string>({
       return;
     }
     if (activeX == null || activeW <= 0) return;
-    const target = activeX;
+    // onLayout incluye el borde de la pista; la capa absoluta ya parte
+    // de su cara interior. Descontarlo evita desplazar el círculo 1 pt.
+    const target = activeX - (compact && dense ? 1 : 0);
     if (reducedMotion) {
       translateX.setValue(target);
       stretch.setValue(0);
@@ -137,7 +149,7 @@ export default function SlidingSegments<K extends string>({
       Animated.timing(stretch, { toValue: 1, duration: 170, easing: Easing.out(Easing.quad), useNativeDriver: true }),
       Animated.spring(stretch, { toValue: 0, useNativeDriver: true, stiffness: 120, damping: 9, mass: 0.7 }),
     ]).start();
-  }, [active, activeW, activeX, activationDirection, reducedMotion, stretch, translateX]);
+  }, [active, activeW, activeX, activationDirection, compact, dense, reducedMotion, stretch, translateX]);
 
   const scaleX = stretch.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
   const scaleY = stretch.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] });
@@ -180,15 +192,17 @@ export default function SlidingSegments<K extends string>({
         emphasized && emphasizedTrackColors,
         transparentTrack && styles.trackTransparent,
         opaqueSelection && { backgroundColor: colors.white, borderColor: colors.border },
-        !emphasized && style,
+        iconsOnly && styles.iconsOnlyTrack,
+        circularCurrentOnly && styles.circularTrack,
+        (!emphasized || iconsOnly || circularCurrentOnly) && style,
       ]}
     >
-      {emphasized && !transparentTrack && scheme !== 'dark' && (
+      {!iconsOnly && emphasized && !transparentTrack && !circularCurrentOnly && scheme !== 'dark' && (
         <View pointerEvents="none" style={styles.trackHighlight} />
       )}
 
       {/* Píldora deslizante de acento. */}
-      {activeW > 0 && active >= 0 && (
+      {!iconsOnly && activeW > 0 && active >= 0 && (
         <Animated.View
           pointerEvents="none"
           style={[
@@ -197,6 +211,7 @@ export default function SlidingSegments<K extends string>({
             emphasized && !compact && styles.pillEmphasized,
             condensed && styles.pillCondensed,
             height != null && { borderRadius: height / 2 - PAD },
+            circularCurrentOnly && styles.circularPill,
             opaqueSelection && styles.pillOpaque,
             { width: activeW, transform: [{ translateX }, { scaleX }, { scaleY }] },
           ]}
@@ -209,33 +224,36 @@ export default function SlidingSegments<K extends string>({
                   : [hexToRgba(accent, 0.30), hexToRgba(accent, 0.16)]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.pillFill, condensed && styles.pillFillCondensed]}
+                style={[styles.pillFill, condensed && styles.pillFillCondensed, circularCurrentOnly && styles.circularPillFill]}
               />}
         </Animated.View>
       )}
 
       {segments.map((s, i) => {
+        if (currentOnly && i !== Math.max(0, active)) return null;
         const focused = i === active;
-        const color = focused ? (opaqueSelection ? '#fff' : accent) : colors.inkSoft;
+        const color = focused ? (selectedContentColor ?? (opaqueSelection && !iconsOnly ? '#fff' : accent)) : colors.inkSoft;
+        const IconComponent = s.iconComponent;
         return (
           <Pressable
             key={s.key}
-            style={[styles.seg, compact && styles.segCompact, dense && styles.segDense]}
+            disabled={disabled}
+            style={[styles.seg, compact && styles.segCompact, dense && styles.segDense, iconsOnly && styles.iconsOnlySegment, circularCurrentOnly && styles.circularSegment, disabled && { opacity: 0.5 }]}
             onLayout={(e) => onSegmentLayout(i, e)}
             accessibilityRole="button"
-            accessibilityState={{ selected: focused }}
+            accessibilityState={{ selected: focused, disabled }}
             accessibilityLabel={s.accessibilityLabel ?? s.label}
             onPress={() => {
-              if (!focused || allowReselect) {
+              if (currentOnly || !focused || allowReselect) {
                 Haptics.selectionAsync();
-                onChange(s.key);
+                onChange(currentOnly ? segments[(i + 1) % segments.length].key : s.key);
               }
             }}
           >
-            {s.icon ? (
+            {IconComponent ? <IconComponent size={s.label ? 13 : iconsOnly ? 22 : 19} color={color} /> : s.icon ? (
               <Ionicons
                 name={s.icon}
-                size={s.label ? 13 : 19}
+                size={s.label ? 13 : iconsOnly ? 22 : 19}
                 color={color}
                 style={s.icon === 'grid' && !s.label ? styles.gridIconOptical : undefined}
               />
@@ -257,7 +275,7 @@ export default function SlidingSegments<K extends string>({
     </View>
   );
 
-  if (!emphasized) return track;
+  if (!emphasized || iconsOnly || circularCurrentOnly) return track;
 
   return (
     <View
@@ -287,6 +305,15 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)',
     overflow: 'hidden',
   },
+  iconsOnlyTrack: {
+    height: 44, padding: 0, borderWidth: 0,
+    backgroundColor: 'transparent', justifyContent: 'space-between',
+  },
+  iconsOnlySegment: { flex: 0, width: 44, minHeight: 44 },
+  circularTrack: { width: 40, height: 40, padding: 0, borderWidth: 0, borderRadius: 20, backgroundColor: 'transparent' },
+  circularSegment: { width: 40, height: 40 },
+  circularPill: { top: 0, bottom: 0, borderRadius: 20 },
+  circularPillFill: { borderRadius: 20 },
   // Compact: la pista se ciñe a su contenido (segmentos de ancho fijo).
   trackCompact: { alignSelf: 'center' },
   emphasizedShell: {
@@ -330,11 +357,11 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)',
     overflow: 'hidden',
   },
-  // El segmento dense mide 32 pt y empieza tras borde + padding (4 pt).
-  // Usar el mismo inset vertical crea un círculo 32×32 concéntrico.
+  // La posición absoluta parte de dentro del borde: PAD deja 4 pt exteriores
+  // por lado y produce un círculo 32×32 en la pista de 40 pt.
   pillDenseCompact: {
-    top: PAD + 1,
-    bottom: PAD + 1,
+    top: PAD,
+    bottom: PAD,
     borderRadius: DENSE_COMPACT_SEG_W / 2,
   },
   pillEmphasized: { borderRadius: EMPHASIZED_PILL_RADIUS },

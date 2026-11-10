@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
 import type { CatalogStore } from '../constants/stores';
-import { fetchOpenFoodFactsNutrition, type OpenFoodFactsNutrition } from '../api/openFoodFacts';
+import { fetchOpenFoodFactsNutrition, peekOpenFoodFactsNutrition, type OpenFoodFactsNutrition } from '../api/openFoodFacts';
 import { parseCatalogNutrition, parseMercadonaNutrition } from '../api/mercadonaNutrition';
 import {
   foodIndexColor, foodIndexTextColor, foodPointColor, foodPointTextColor,
@@ -169,10 +169,11 @@ export function useNutritionInfoDisclosure({
     [active, ean, fallbackInfo],
   );
   const [resolvedIdentity, setResolvedIdentity] = useState<object | null>(null);
-  const resolved = !active || (!ean && !!fallbackInfo) || resolvedIdentity === requestIdentity;
+  const cached = ean ? peekOpenFoodFactsNutrition(ean) : null;
+  const resolved = !active || cached !== undefined || resolvedIdentity === requestIdentity;
   const currentInfo = resolvedIdentity === requestIdentity
     ? info
-    : (!ean ? fallbackInfo : null);
+    : cached === undefined ? null : resolveNutritionSource(cached, fallbackInfo);
 
   useEffect(() => {
     setInfo(null);
@@ -184,10 +185,12 @@ export function useNutritionInfoDisclosure({
       setResolvedIdentity(requestIdentity);
       return;
     }
-    if (!ean) {
+    const cached = ean ? peekOpenFoodFactsNutrition(ean) : null;
+    if (!ean || cached !== undefined) {
+      const readyInfo = resolveNutritionSource(cached ?? null, fallbackInfo);
       setLoading(false);
-      setInfo(fallbackInfo);
-      if (!fallbackInfo) setNotFound(true);
+      setInfo(readyInfo);
+      if (!readyInfo) setNotFound(true);
       setResolvedIdentity(requestIdentity);
       return;
     }

@@ -5,6 +5,26 @@
 > Cada fase es visible y evaluable por separado: se implementa, se mira en el
 > dispositivo, y se decide si gusta antes de pasar a la siguiente.
 
+## Contenido de productos sin efectos de cristal (2026-11-06)
+
+`StoreProductList` y `ProductGridCard` vuelven a superficies `View` opacas.
+Eliminan un material nativo por fila/imagen durante la inercia de scroll y
+conservan estilos, selección y geometría. Cabeceras y controles flotantes
+mantienen `GlassSurface`. En iOS, las listas de productos tampoco fuerzan
+`removeClippedSubviews`; mantienen la virtualización. Es una corrección de
+rendimiento y de la regla de contenido opaco, sin publicación.
+
+## Cambio de apariencia sin remontaje (2026-11-06)
+
+`GlassSurface` vuelve a pasar `colorScheme={scheme}` y retira `key={scheme}`.
+El workaround de F1 documentado abajo queda obsoleto: expo/expo#43743 está
+resuelto desde `expo-glass-effect@55.0.8` y el código nativo instalado (58.0.5)
+reaplica el efecto desde `setColorScheme`. Conservar la identidad evita desmontar
+los controles hijos y repetir efectos/mediciones en todas las superficies al
+cambiar de tema. `ThemeContext` sigue alineando los traits de las ventanas.
+Tres regresiones y TypeScript/ESLint dirigido correctos; pendiente QA nativa y
+medición de latencia. Sin publicación.
+
 ## Navegación por pager (2026-09-14)
 
 Por petición posterior del usuario, la barra flotante con pill continuo y swipe
@@ -230,6 +250,9 @@ Consum via `ProductInfoSections`).
 ---
 
 ## Estado
+
+- **Ficha de despensa y nevera (local):** botones de cantidad, añadir al carrito
+  y borrar con `GlassSurface`, conservando colores opacos de fallback. Pendiente de QA en dispositivo.
 
 - **Catálogo en apariencia oscura (2026-10-01, local):** los segmentados
   Productos/Categorías, orden de precio y lista/cuadrícula dejan que el material

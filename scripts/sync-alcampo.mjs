@@ -57,6 +57,7 @@
 //      SKIP_DETAIL=1        (no tocar la ficha; preserva la existente)
 //      DETAIL_CONCURRENCY=4 · DETAIL_TTL_DAYS=30 · DETAIL_MAX=N (tope de fichas/run)
 //      UPSERT_BATCH_SIZE=50  (lote pequeño para no exceder statement_timeout)
+import { hasGlutenFreeName } from './lib/gluten-free-names.mjs';
 import { canonicalPricePerUnit } from './lib/price.mjs';
 import { normalizeAlcampoOffer } from './lib/retailer-offers.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
@@ -277,6 +278,7 @@ function normalize(p, { n1, n2 }, catName) {
     price_per_unit_unit: ppu?.unit ?? null,
     available: p.available !== false,
     published: true,
+    gluten_free_label: n2 === 'OC101204' || hasGlutenFreeName(p.name),
     raw: p,
     synced_at: runStart,
   };
@@ -483,6 +485,8 @@ async function main() {
         if (!products.has(id)) {
           products.set(id, normalize(p, leaf, catName));
           for (const c of [leaf.n1, leaf.n2]) if (c) catCount.set(c, (catCount.get(c) ?? 0) + 1);
+        } else if (leaf.n2 === 'OC101204' || hasGlutenFreeName(p.name)) {
+          products.get(id).gluten_free_label = true;
         }
       }
       if (++done % 50 === 0) console.log(`[alcampo] ${done}/${leaves.length} hojas · ${products.size} productos`);

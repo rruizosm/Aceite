@@ -1,3 +1,1507 @@
+## Integración Mac y Windows (2026-11-10)
+
+- Integrados los cambios de Mac y los syncs de Windows para Carrefour, Alcampo
+  y Lidl. Se conserva el runner de El Jamón de main y se usa el checkpoint de
+  Alcampo de Windows, referenciado mediante Git LFS.
+- Sin nuevos lotes de recortes en Git. Las migraciones incluidas se versionan
+  junto con el código; esta integración no las aplica ni lanza una OTA.
+
+## Android: transición al cerrar fichas de producto (local, 2026-11-10)
+
+- En Despensa y Nevera, la ficha amplía la imagen desde la balda y la devuelve
+  a su posición actual al cerrar. La ficha espera a que cargue la imagen antes
+  de ocultar la de la balda. Con Reducir movimiento, o si falta una posición
+  válida, la imagen de la ficha se funde. Pendiente comprobación visual en Android.
+- La ficha de Mercadona desplaza su contenido dentro de la ventana en Android
+  y lo conserva montado hasta acabar el cierre. Reducir movimiento conserva
+  el cierre inmediato. Pendiente comprobación visual en Android.
+
+## Despensa/Nevera: navegación por categorías del catálogo (local, 2026-11-10)
+
+- El selector comparte las filas de categorías y las pantallas de
+  subcategorías y productos con Catálogo. Conserva las rutas específicas de
+  cada tienda, los controles de búsqueda y filtro y la vista lista/cuadrícula.
+- El botón «+» selecciona productos para Despensa o Nevera. La selección
+  persiste al volver y se confirma en conjunto. Se recuperan la ilustración
+  y el formato por ID cuando el producto procede de una subcategoría.
+  El flujo de colocación y sus reglas de elegibilidad siguen siendo los mismos.
+
+## Cesta: agrupar por la categoría principal (local, 2026-11-10)
+
+- La lista de la compra y la cesta de grupo agrupan por el primer nivel de
+  cada supermercado. «Congelados › Pescado» y «Congelados › Verduras» comparten
+  una cabecera con el icono de Congelados.
+- Para las líneas que solo guardan la subcategoría se consulta el árbol del
+  catálogo. Si el nombre falta, cambió o tiene varias raíces, se busca por ID
+  de producto. Si la raíz no se puede resolver, se conserva el nombre guardado
+  o se muestra «Otros» para los artículos sin categoría.
+- El dato guardado en la cesta y en el historial se conserva. El cambio
+  reutiliza los catálogos existentes y no requiere migración.
+- La lista y la cesta de grupo abren directamente su copia ya agrupada.
+  Una copia antigua se prepara antes de mostrarla. Inicio conserva su propia
+  copia y sus lecturas no sobrescriben el agrupado de la cesta.
+
+## Navegación: gestos de favoritos y productos sin colocar (local, 2026-11-10)
+
+- Deslizar una fila de producto hacia la derecha alterna el favorito. La fila
+  vuelve a su posición al soltar y muestra el borde de acento si queda marcada.
+  Hacia la izquierda la fila cede al paginador y en vertical a la lista.
+- El scroll horizontal de «Sin colocar» tiene prioridad sobre el paginador
+  en Despensa y Nevera. La pulsación larga sigue reservada para mover un
+  producto a la balda.
+
+## Alertas personalizadas: detalle de notificación (local, 2026-11-09)
+
+- El detalle reserva la altura de la cabecera solo cuando esta flota sobre el
+  contenido; en Android la lista comienza junto a la cabecera en flujo. Pendiente
+  comprobación visual nativa.
+
+## Despensa/Nevera: bienvenida en la primera visita (local, 2026-11-07)
+
+- Popup «Tu despensa ya disponible en QuéFalta», en español/catalán. Explica
+  organización, ubicación y fecha de caducidad; avisos 3 días antes con las
+  notificaciones activadas en Perfil. Muestra Mercadona, Lidl y bonÀrea y anuncia
+  más cadenas próximamente, sin cambiar el selector real de supermercados.
+- Demostración local sin red ni escrituras de inventario: reutiliza
+  `PantryWoodBackground` y `PantryWoodShelf`, tres productos ilustrativos ya
+  colocados y dos que se desplazan desde pendientes a las baldas en secuencia.
+  Reducir movimiento muestra el resultado estático; la animación se desmonta
+  al cerrar. Contenido desplazable y botón fijo, tema claro/oscuro y texto
+  alternativo de la demostración.
+- `PantryWelcomeModal` se activa por el foco real de Pantry en AppPagerTabBar,
+  incluso sin grupo activo. No depende del reclamo brillante ni de la cohorte:
+  bienvenida para todas las cuentas en su primera visita, también las nuevas.
+  Se recuerda al cerrar mediante `@pantry_welcome_seen:v1:${userId}`, por cuenta
+  y dispositivo; las precargas y lecturas tardías no abren/consumen el popup.
+- TypeScript, ESLint dirigido y 18 pruebas de bienvenida/descubrimiento/barra
+  correctos. Pendiente QA visual nativa. Sin SQL ni publicación.
+
+## Navegación: reclamo reluciente de Despensa (local, 2026-11-07)
+
+- `AppPagerTabBar` muestra un halo de acento vivo y reflejo diagonal periódico
+  junto al icono de Despensa. Por ajuste del usuario se retiran las estrellas y
+  se intensifica el fondo (40 % claro / 50 % oscuro), el borde y el reflejo.
+  Con Reducir movimiento queda estático; no intercepta pulsaciones ni añade
+  elementos de accesibilidad. El reclamo ocupa la misma cápsula que la selección
+  (ancho de la pestaña menos 4 pt, altura 48 pt, radio 24 pt), dentro de la misma
+  superficie; acompaña su posición y escala al compactar la barra. El reflejo
+  recorre todo ese ancho.
+- Solo cuentas con `profile.createdAt` anterior a `2026-11-07T22:00:36Z`
+  (cohorte fija al implementar). Las altas posteriores no reciben el reclamo.
+- Se consume inmediatamente al pulsar y también al enfocar Despensa por otra
+  vía; el precalentamiento del pager no lo consume. Persistencia en AsyncStorage
+  `@pantry_discovery_opened:v1:${userId}`, por cuenta y dispositivo, más memoria
+  de sesión para evitar reaparición si hay una lectura tardía o falla la escritura.
+  No se sincroniza entre dispositivos; no requiere SQL ni cambios remotos.
+- TypeScript, ESLint dirigido y 16 pruebas de descubrimiento/navegación correctos.
+  Pendiente QA visual nativa. Sin publicación.
+
+## Navegación: icono de Despensa/Nevera (local, 2026-11-07)
+
+- Corrección de alcance: el armario cerrado con dos puertas y tiradores (opción 1
+  de «Armarios y almacenaje») se usa en el segmento Despensa y el botón de vista
+  de baldas cuando Despensa está activa, mediante `PantryCupboardIcon`.
+  `SlidingSegments` admite iconos de componente con el mismo tamaño/color.
+- La navegación principal recupera el armario con baldas y bote en `PantryTabIcon`.
+  Nevera conserva el copo y la vista lista su icono de lista.
+- Catálogo usa la tienda de la propuesta B elegida por el usuario mediante
+  `CatalogTabIcon`, con el mismo trazo y tamaño/color heredados de ambas barras.
+  Pendiente QA visual nativa. Sin SQL ni publicación.
+
+## Alcampo: filtro sin gluten (local / backfill remoto, 2026-11-07)
+
+- Alcampo ofrece la categoría explícita `OC101204`, «Sin Gluten apto Celíacos»,
+  además de declaraciones en nombres. Ambos syncs marcan `gluten_free_label`
+  por pertenencia a esa categoría o por el detector compartido de nombres; al
+  encontrar duplicados acumulan la señal sin alterar la categoría visual.
+- Backfill remoto de filas NULL usando nombre y `category_ids` conservados:
+  607 productos publicados positivos, 0 NULL y 0 discrepancias para esa regla.
+  La categoría anterior solo guardaba la primera aparición: falta un recorrido
+  completo con el sync actualizado para recuperar todas las pertenencias. No
+  reanudar checkpoints antiguos sin esta clasificación; iniciar recorrido nuevo.
+- Filtro de catálogo y selector de despensa, fichas y adaptador conectados en
+  local; el código de app y sync aún no se ha publicado. No se ha ejecutado el
+  recorrido completo ni verificado la interfaz en dispositivo.
+
+## Navegación: reducción al desplazar (local, 2026-11-07)
+
+- La barra compacta reduce su altura visual aproximadamente un 20 % más: de 56,42 a 54,95 pt desde 64 pt. Se mantiene la protección de objetivos táctiles y Reducir movimiento. Pendiente QA visual nativa.
+
+## Catálogo: nombre del grupo en la barra de añadir (local, 2026-11-07)
+
+- La barra de productos seleccionados muestra el nombre del grupo sin flecha y con texto de mayor contraste. Pendiente QA visual nativa.
+
+## Catálogos: selección de productos en oscuro (local, 2026-11-07)
+
+- La fila seleccionada compone el tinte original del accent al 12 % sobre la superficie de tarjeta, en un color opaco. Así la acción de favoritos situada detrás no intensifica el fondo. Afecta a los listados que comparten StoreProductList; pendiente QA visual nativa.
+
+## Despensa/Nevera: transición del selector de productos (local, 2026-11-07)
+
+- El selector entra desde la parte inferior y sale hacia abajo al cerrarlo o confirmar productos. Respeta Reducir movimiento y permanece montado durante la salida. Pendiente QA visual nativa.
+
+## Despensa/Nevera: selector y vista compartida (local, 2026-11-07)
+
+- El botón de vista conserva la superficie interior del selector Despensa/Nevera, sin contorno exterior y con forma circular. La vista de baldas o lista se conserva al cambiar de sección; la edición de baldas vuelve a la vista de baldas. Pendiente QA visual nativa.
+
+## Despensa/Nevera: controles durante el borrado (local, 2026-11-07)
+
+- Al activar el borrado se deshabilitan los selectores, añadir productos o baldas, editar y pendientes; permanecen disponibles borrar productos, borrar todo y terminar. Se cierra el panel de pendientes. Pendiente QA visual nativa.
+
+## Froiz — lote 04 completo (2026-11-10)
+
+- Publicados y verificados los 145 recortes pendientes. La selección de Froiz
+  suma 1.800 ilustraciones en cuatro lotes completos (500, 500, 400 y 400).
+  La auditoría de 7.452 fichas confirmó las 1.800 URL, cero pendientes en la
+  selección y conservación de los demás campos del catálogo.
+
+## Froiz — 86 recuperados y 255 nuevos publicados (2026-11-09)
+
+- Lote 03 completo con 400 publicaciones. Lote 04 con 255 publicados y verificados y 145
+  pendientes por cuota. Reinicio comunicado el 10 de noviembre a las 08:51:07
+  de Madrid. Claim fallido 9526. Estado y fuentes en el lote 04.
+- La sincronización externa actualizó fotos durante la generación. Evidencia
+  y decisiones en `sync-source-audit.json` y `sync-source-decisions.json`.
+  Para la conciliación global, usar el `catalog-before.json` del lote 04 como
+  `FROIZ_CATALOG_BASELINE`, que captura el catálogo tras esa sincronización.
+
+## Froiz — reanudación de 86 y selección de 400 adicionales (2026-11-09)
+
+- Alcance autorizado: 486 publicaciones nuevas, objetivo acumulado de 1.800.
+  Los 86 pendientes del lote 03 se procesan primero. El lote 04 está en
+  `assets/product-cutouts/froiz-20261109-imagegen-400-04`.
+- Selección de 1.800 IDs, URLs y hashes distintos. El lote 04 incorporó las
+  49 reservas inéditas del 03 a su selección inicial. Excluidos 7217 y 8847
+  por reutilización visual de las fotos de 1854 y 6626. Entraron 10568 y 10570.
+  Las variantes de etiqueta distintas se conservan. Quedan 91 reservas del 04.
+- El estado operativo y la conciliación remota están en
+  `assets/product-cutouts/froiz-20261107-continuation/`.
+  Consultar recibos y claims antes de reanudar cualquier generación.
+
+## Froiz: 1.314 publicados; 86 pendientes por cuota (2026-11-08)
+
+- Lotes 01/02 completos (500+500), lote 03 en 314/400. Todas las 1.314 publicaciones
+  verificadas HTTP/MIME/SHA256/anon. No quedan imágenes recibidas por revisar o
+  publicar; no hay generación activa. PNG principales publicados retirados tras
+  auditoría; fuentes, WebP, QA, recibos y originales archivados conservados.
+- HTTP429 usage_limit_reached: reinicio comunicado 2026-11-08 a las 22:40:33 de
+  Madrid. Claims 6606/6620 fallidos conservados; comprobar caché y archivar fallos
+  con motivo antes de reservarlos otra vez. Sin reanudación automática programada.
+- Selección de 1.400 IDs/URLs/hashes únicos. Caché: 357 salidas, todas referenciadas,
+  ninguna huérfana. Los 86 pendientes no tienen ilustración remota. Leer recibos,
+  claims, generation-block.json y pending-current.json antes de continuar; no init.
+- Jabón 2825 excluido tras tres correcciones desde fuente 98x58. Evidencia en
+  excluded/2825 y attempts del 02. Sustituto 7086, reserva inédita transferida del 03;
+  quedan 49 libres. Las 47 reservas antiguas del 02 están seleccionadas en el 03.
+- Método integrado y limpieza exterior/margen expresamente autorizados. CLI/API
+  no autorizado ni utilizado. Sin cliente, SQL, commit, push ni borrados remotos.
+- Estado/evidencias: assets/product-cutouts/froiz-20261107-continuation/progress.md.
+  Prompt reutilizable: docs/froiz-fondo-transparente-prompt.md. TypeScript correcto.
+
+## Froiz: 1.129 publicados y bloqueo de red de ImageGen (2026-11-08)
+
+- **172 adicionales publicados/verificados**, total **1.129**: 500 + 499 + 130.
+  Lote 02 completo salvo **2825 rechazado** tras tres correcciones (fuente 98x58,
+  texto inventado); no repetirlo automáticamente. Lote 03: 130/400 aprobados y
+  publicados; **270 pendientes de generación**.
+- ImageGen integrado devolvió errores de red al enviar 5651/5653, sin salida
+  recibida. No hay nuevo error de cuota, generaciones activas ni reanudación
+  programada. Los claims fallidos se conservan; revisar conexión/recibos/estado
+  remoto antes de archivarlos y reintentar. CLI/API requiere autorización expresa
+  y OPENAI_API_KEY local; pregunta opcional presentada, método no ejecutado.
+- Reconciliados los 957 enlaces iniciales y las 1.129 publicaciones: cero
+  discrepancias. Los 1.400 productos seleccionados tienen ID/URL/hash de fuente
+  únicos. Las 47 reservas antiguas del lote 02 están seleccionadas en el 03.
+  Caché de este chat: 172 salidas, todas registradas, ninguna huérfana. Se
+  reutilizaron 4680/4722 y revisiones existentes de 2778/2790.
+- Limpieza alfa exterior y margen con código autorizados por el usuario.
+  `froiz-clean-alpha.py` conserva todo RGB y RGBA protegido; solo alfa 1–7 fuera
+  del bbox alfa>=8 + 8 px y añade margen transparente >=5%, con originales,
+  hashes e informe. `alpha-cleanup-required.json` obliga a terminar la limpieza
+  antes de aceptar/preparar; 5242 recuperado sin regenerar. Dos regresiones OK.
+- `claim` reserva un ID de forma exclusiva; `next` omite recibos y claims;
+  `fail` conserva el error. No ejecutar init ni regenerar aprobados. Usar
+  FROIZ_BATCH_DIR correcto. `cleanup-froiz-published-png.py` valida auditoría,
+  hashes y publicación; --apply solo retira PNG principales de images/.
+- WebP lossless RGBA <=768 px; HTTP/MIME/SHA-256 y lectura anónima correctos.
+  Retirados 499 y 130 PNG principales publicados de lotes 02/03. Conservados
+  fuentes, WebP, recibos, QA y originales previos a limpieza. Catálogo: 7.368
+  filas; nombre, thumbnail, estado, precio y synced_at comprobados sin cambios.
+  Ninguno de los 270 pendientes ya tiene illustration_url remota.
+- Estado/evidencias: `assets/product-cutouts/froiz-20261107-continuation/progress.md`
+  y `docs/froiz-imagegen-pending-20261107.json`. TypeScript, dos regresiones y
+  sintaxis Python correctos. Sin cambios de cliente, SQL, commit ni push.
+
+## Froiz: 43 pendientes y 400 adicionales autorizados (preparación, 2026-11-07)
+
+- Petición ampliada: completar los **43 pendientes del segundo lote** y después
+  **400 nuevos**. Cola total **443**; 957 ya publicados, objetivo acumulado 1.400.
+- Nuevo lote `assets/product-cutouts/froiz-20261107-imagegen-400-03/README.md`:
+  400 seleccionados (IDs 4893–7085), fuentes descargadas y revisadas en 13 hojas,
+  hashes 400/400 coincidentes con auditoría, sin fuentes vacías ni duplicados
+  con los dos lotes previos. 18 prompts específicos; 50 reservas separadas.
+- **0 generados/publicados nuevos en esta preparación**. Cuota ImageGen previa
+  aún agotada a las 08:43 de Madrid; reinicio indicado **7/11/2026 19:38:15**.
+  No se repitieron llamadas antes del reinicio ni se cambió a API/CLI. No hay
+  ejecución automática programada. API/CLI requiere autorización explícita y key.
+- `docs/froiz-imagegen-pending-20261107.json` fija orden y cantidades. Segundo
+  lote conserva sus 38 generaciones + 5 correcciones con prompts v2. No mezclar
+  manifiestos, recibos ni las reservas consumidas; no regenerar aprobados.
+- Helpers usan `target` del manifiesto para soportar 400 y 500. Mantener
+  `FROIZ_BATCH_DIR` correcto. Flujo autorizado incluye publicar WebP/enlazar en
+  illustration_url, verificar y eliminar solo PNG publicados del proyecto.
+- Supabase confirma 7.368 filas, 957 ilustraciones y digest sin illustration_url
+  `0c16800b55ddc337e0a9df90294a63b4`; sin escrituras remotas en esta preparación.
+  TypeScript y sintaxis Python/Node correctos; sin cambios de cliente ni commit.
+
+## Palabra de hoy: contraste de selectores en oscuro (local, 2026-11-06)
+
+- Jugar/Ranking/Grupo y los periodos de Ranking y Grupo usan texto e iconos
+  blancos en la selección oscura mediante `selectedContentColor`. Conserva
+  Liquid Glass, animaciones, fallback y modo claro. Sin SQL ni publicación;
+  pendiente revisión visual nativa.
+
+## Grupos: listado tras eliminar (local, 2026-11-06)
+
+- Tras confirmar el borrado se retira el grupo del estado y la caché por usuario
+  antes de volver al listado. Una lectura antigua no puede reintroducirlo y al
+  enfocar se solicita una revalidación nueva. La limpieza del carrito activo va
+  aparte y un fallo no se presenta como error de borrado. Sin SQL ni publicación;
+  pendiente comprobar la transición en dispositivo.
+
+## Grupos y cuenta: confirmación de eliminación (local, 2026-11-10)
+
+- Los diálogos de eliminar grupo y cuenta comparten la tarjeta redondeada
+  en Android e iOS, botones en forma de pastilla y el color de apariencia
+  elegido para confirmar.
+
+## Froiz: segundo lote de 500, publicación parcial verificada (2026-11-07)
+
+- Publicadas y enlazadas **457 adicionales** en `froiz_products.illustration_url`:
+  WebP lossless RGBA, máximo 768 px, `product-illustrations/froiz/{id}/{sha16}.webp`.
+  148.732.990 bytes nuevos; total Froiz **957 URLs y objetos**, 293.474.242 bytes.
+- Las 457 descargas públicas pasan HTTP/MIME/SHA-256 y lectura anónima. Las 500
+  URLs anteriores siguen intactas. Las 7.368 filas y campos ajenos a
+  illustration_url conservan el digest `0c16800b55ddc337e0a9df90294a63b4`.
+- Eliminados solo sus 457 PNG del proyecto tras verificar: 798.671.701 bytes
+  liberados. Conservados WebP, fuentes, recibos, QA y los cinco PNG rechazados.
+- **Quedan 43 del lote**: 38 sin generar (`pending-current.json`) y 5 revisiones
+  (`pending-revisions.json`: 2778, 2790, 2838, 2825, 3647). Prompts v2 preparados.
+  462 salidas generadas y revisadas; 457 aprobadas. No declarar los 500 terminados.
+- ImageGen integrado bloqueado por `usage_limit_reached`; reinicio indicado
+  **7/11/2026 19:38:15 Europe/Madrid**. No repetir llamadas antes. CLI/API solo
+  con autorización expresa del usuario y `OPENAI_API_KEY` (skill imagegen).
+- Lote: `assets/product-cutouts/froiz-20261106-imagegen-500-02/README.md`.
+  Usar `FROIZ_BATCH_DIR` con los helpers. Preparación/publicación aceptan
+  `--allow-partial` y conservan los WebP publicados con limpieza documentada.
+  `status` separa generación/revisión/publicación; no ejecutar init ni regenerar
+  los productos aprobados. Completar los 43 pendientes de ese lote primero;
+  los 400 nuevos se gestionan en el tercer lote.
+- Sustituciones trazadas: fuente vacía 4363 por 4879; bloqueos de moderación
+  4001/4473 por 4883/4887. Fuentes sustitutas revisadas; no reintentar los bloqueos.
+- Sin migraciones nuevas ni cambios de cliente. Allowlist de Despensa/Nevera
+  de Froiz pendiente fuera de este alcance. TypeScript correcto; sin commit/push.
+
+## Grupos: apertura rápida del detalle (local, 2026-11-06)
+
+- El detalle reutiliza el resumen de la lista por usuario y muestra nombre y
+  miembros sin esperar a la cesta. La consulta del grupo y la de la cesta se
+  resuelven por separado; la cesta indica carga o error/reintento en su sección.
+- Se conserva la comprobación de acceso antes de pedir productos y se descartan
+  respuestas de cargas anteriores. Gestión de miembros también reutiliza el
+  resumen y revalida al entrar. Sin SQL ni publicación; pendiente QA en dispositivo
+  y medición de latencia real.
+
+## Froiz: limpieza de PNG del proyecto tras publicación (2026-11-06)
+
+- Por petición expresa del usuario, eliminadas las 500 copias PNG de
+  `assets/product-cutouts/froiz-20261104-imagegen-500/images/`: 868.273.599
+  bytes liberados. Verificados hashes y publicación antes de borrar.
+- Supabase comprobado de nuevo: 500 enlaces a 500 objetos WebP, 144.741.252
+  bytes; no se modifica Storage ni la BD. Conservados WebP locales, fuentes,
+  prompts, recibos, comparativas QA y cinco pruebas anteriores.
+- `png-cleanup-plan.json` registra cada archivo/hash y `png-cleanup-report.json`
+  confirma la eliminación. El helper `status` acepta esta limpieza documentada
+  y verifica los WebP conservados. `next` sigue sin devolver pendientes.
+- Informes de generación/publicación previos son históricos: los PNG del
+  proyecto ya no existen. Los scripts de preparación/publicación necesitan
+  restaurar esos maestros para volver a ejecutarse; no regenerar el lote.
+- TypeScript correcto. Sin cambios de cliente ni commit/push.
+
+## Grupos: aparición inmediata tras crear (local, 2026-11-06)
+
+- Tras confirmar el RPC de creación se muestra el grupo sin pantalla de carga;
+  la activación de la primera cesta y el guardado del icono continúan en paralelo.
+  La revalidación posterior fuerza una consulta nueva y descarta respuestas anteriores.
+- El icono aún usa una escritura separada compatible con el backend existente: si
+  falla, se avisa de que el grupo sí existe y se recupera su estado real. No hay SQL
+  ni cambios remotos. Pendiente QA en dispositivo y medir latencia real.
+
+## Froiz: 500 ilustraciones publicadas en Supabase (2026-11-06)
+
+- Por petición expresa del usuario, subidas las 500 imágenes del lote ImageGen
+  a Storage `product-illustrations/froiz/{id}/{sha256-16}.webp` y enlazadas en
+  `public.froiz_products.illustration_url` (500/500). Los cinco ensayos previos
+  quedan fuera de esta publicación; PEZ 1482 excluido, Flora 2368 incluido.
+- Migración aplicada y alineada con historial remoto:
+  `20261106174136_froiz_pantry_illustrations.sql`: columna nullable e índice
+  parcial para productos publicados/disponibles con ilustración.
+- WebP lossless RGBA, máximo 768 px, 144.741.252 bytes en total. Los 500 PNG
+  nativos se conservaron al publicar y luego se eliminaron del proyecto por
+  petición del usuario (ver limpieza posterior). Píxeles de cada conversión reducida
+  verificados por decodificación completa; no se repite la retirada de fondo.
+- 500 descargas públicas con HTTP/MIME/SHA-256 correctos; 500 URLs verificadas
+  por lectura `anon`; 500 objetos existentes en Storage, cero enlaces rotos.
+  Huella del catálogo excluyendo `illustration_url` antes/después idéntica:
+  `0c16800b55ddc337e0a9df90294a63b4` (7.368 productos). Fotos, precios y sync
+  intactos; no se modifican políticas RLS ni permisos de escritura.
+- Scripts: `prepare-froiz-publication.py` y `publish-froiz-cutouts.mjs` (dry-run
+  por defecto, publicación idempotente, guardas de fuente/estado/campo previo).
+  Recibos por ID y auditorías en `assets/product-cutouts/froiz-20261104-imagegen-500/`.
+- Cliente no modificado. El allowlist actual de `src/api/pantry.ts` aún no
+  selecciona `illustration_url` para Froiz: esta entrega publica y enlaza los
+  recursos del backend; no activa por sí sola su uso visual en el cliente.
+- TypeScript y sintaxis correctos; sin commit/push.
+
+## Grupos: selector de icono al crear (local, 2026-11-06)
+
+- Creación desde Grupos incluye el botón de icono junto al nombre. Campo y
+  botón comparten fila y altura, con etiqueta y contador fuera de esa fila.
+- Reutiliza GroupIconPickerSheet dentro del modal de NameInputSheet para
+  permitir su presentación en iOS. Cierra el teclado al abrirlo y conserva
+  el nombre al guardar/cancelar el selector. Mismas opciones que en edición.
+- El alta guarda el icono mediante updateGroupIcon y lo pasa a la activación
+  de la primera cesta. Sin SQL ni publicación. TypeScript correcto;
+  pendiente comprobar interacción y aspecto en dispositivo.
+
+## Despensa/Nevera: acceso solo con grupo activo (local, 2026-11-06)
+
+- Sin grupo activo, la pantalla muestra un aviso para crear un grupo o activar
+  su carrito en Grupos, siguiendo el requisito de la lista de la compra.
+  Mensajes en español y catalán; no monta inventarios, selectores ni controles.
+- Espera la hidratación del carrito antes de decidir. Al activar/cambiar grupo
+  conserva el montaje aislado por cuenta/grupo; al desactivarlo desmonta la
+  despensa/nevera y sus modales. El contenido requiere groupId en TypeScript.
+- El inventario personal anterior deja de ser accesible desde esta pantalla;
+  no se borran ni migran existencias locales. Sin SQL ni publicación.
+- TypeScript, ESLint dirigido y 83 pruebas de selección/inventario compartido
+  correctos. Cubren el bloqueo sin grupo, hidratación y reactivación/cambio.
+  Pendiente QA visual nativa.
+
+## Despensa/Nevera: botones anclados con ficha de altura variable (local, 2026-11-06)
+
+- Carrito y borrar quedan fuera del desplazamiento de los campos y anclados
+  al pie del panel. Abrir/cerrar Baldas o Ubicación mantiene su posición.
+- Se conserva la altura variable sin el antiguo tope 480 pt/65 %: la medición
+  suma campos, nota, altura real de acciones y bordes. El panel crece hacia
+  arriba y conserva la reducción de imagen; al llenarse la pantalla desplaza
+  los campos, incluida la nota, manteniendo disponibles las acciones.
+- Sustituye el comportamiento de acciones desplazables de la entrada anterior.
+  TypeScript, ESLint dirigido y 83 pruebas correctos. QA visual nativa pendiente.
+  Sin SQL ni publicación.
+
+## Despensa/Nevera: ficha de altura variable para todo el contenido (local, 2026-11-06)
+
+- Sustituye la solución anterior de franja fija, rechazada por el usuario:
+  nombre, campos, nota y acciones vuelven al mismo contenido desplazable.
+- Retirado el tope de 480 pt/65 %. La altura sigue la medición completa más
+  los bordes; crece y decrece al cambiar el contenido. El único máximo es el
+  espacio de pantalla, reservando sitio para la imagen exterior y áreas seguras.
+- Se mantiene margen interior para los botones junto a las esquinas. La nota
+  no se encoge; al superar el espacio disponible se desplaza el formulario completo.
+- TypeScript, ESLint dirigido y 83 pruebas correctos, incluida altura variable
+  por encima del límite anterior y reducción posterior. QA visual nativa pendiente.
+  Sin SQL ni publicación.
+
+## Despensa/Nevera: acciones de ficha fuera del recorte del contenido (local, 2026-11-06)
+
+- Carrito y borrar pasan a una franja fija fuera del ScrollView de los campos,
+  sin encogerse y con margen interior lateral/inferior para las esquinas.
+  Al desplegar baldas/ubicación o crecer el texto, solo se desplazan los campos.
+- La altura ajustada al contenido suma la franja medida y los dos bordes del
+  panel. Conserva expansión y botón de terminar con teclado.
+- TypeScript, ESLint dirigido y 83 pruebas de ficha/selección correctos.
+  Pendiente QA visual nativa. Sin SQL ni publicación.
+
+## Dia: comparación de imágenes y miniaturas del catálogo (local, 2026-11-06)
+
+- El usuario volvió a confirmar tirones solo en Dia. Comparados datos de
+  150 productos por supermercado y seis fotos reales de Dia, Mercadona, Lidl y
+  bonÀrea. Dia: 2400×2400 px; Mercadona: 300×300; Lidl: 384×288; bonÀrea: 1000×1000.
+  En esa muestra, Dia tiene dos promociones sobre 150, igual que Lidl; la
+  diferencia relevante encontrada es el tamaño de sus originales fotográficos.
+- El CDN de Dia acepta `imwidth=384`: las seis fotos responden HTTP 200 con
+  392×392 px y caché privada de 24 h. Media de 260 a 22,9 KiB; bitmap RGBA
+  teórico de 22 a 0,59 MiB. Benchmark local ImageIO (72 muestras/grupo, datos en
+  RAM, decodificación + dibujo a 180×180): Dia 23,98 ms de mediana; miniatura
+  2,16 ms; Mercadona 1,14; Lidl 2,33; bonÀrea 20,66. No es una medida de FPS.
+- `productImageSource(uri, thumbnail)` pide esa variante solo para imágenes de
+  producto HTTPS del dominio de Dia. Lista y cuadrícula marcan `thumbnail` y la
+  precarga usa la misma URL. Ficha, previsualización de ficha y zoom mantienen
+  sus originales. Se conserva fallback al original y aislamiento por URI de
+  imágenes recicladas. No se cambian URLs en BD ni el render de otros supers.
+- Comprobado en la caché del simulador conectado a Metro: productos Dia 37776 y
+  192 guardados como 392×392 y 14.432/27.915 bytes. Recorrido en ambos sentidos.
+  TypeScript, ESLint dirigido y 76 pruebas seleccionadas correctos, incluidas
+  cuatro regresiones de fuentes/fallback/precarga y prueba de URL Dia.
+- Evidencia y método: `docs/dia-scroll-comparison-20261106.json`. El tamaño y el
+  coste aislado son medidos; su atribución al tirón es la hipótesis respaldada
+  por esa comparación, no una garantía de fluidez ni un perfil de FPS. Los
+  cambios genéricos anteriores no habían resuelto el síntoma comunicado.
+  Sin SQL, sincronizaciones, publicación ni cambios remotos.
+
+## Catálogo: lista con reciclado de celdas (local, 2026-11-06)
+
+- El usuario confirmó que la inercia de Dia seguía fallando en vista lista,
+  con Expo/Metro. Las verificaciones y el vídeo anteriores NO demostraron la
+  resolución de ese síntoma; se conserva ese histórico con esta rectificación.
+- `StoreProductList` usa FlashList 2.3.3 en modo lista, mediante
+  `PagerNativeRecyclingList`; la cuadrícula mantiene FlatList. Las filas se
+  reutilizan con grupos separados para ofertas/cambios de precio, identidad
+  súper+producto y margen de preparación de dos alturas de pantalla. Se retiran
+  las opciones de lotes/ventana de FlatList de esta rama. Nueva dependencia solo
+  JavaScript, compatible con la arquitectura nueva de Expo 58; no requiere pods.
+- Conserva el scroll/gesto del pager, footer dinámico y barra inferior. Desactiva
+  el anclaje automático de offset del reciclador: los catálogos añaden páginas
+  por abajo y mantienen la posición al visitar Categorías.
+- El gesto de favoritos se reinicia al cambiar la identidad de una celda;
+  descarta callbacks de una identidad anterior. Cantidades y selección siguen
+  en el padre por súper+id; las imágenes mantienen su guardia por URI.
+- TypeScript, ESLint dirigido y 64 pruebas seleccionadas correctos. Incluyen
+  reciclado, identidades, callbacks tardíos, paginación, selector de despensa,
+  retención de pestañas y física del pager/barra. Dia recorrido en simulador
+  conectado a Metro. La confirmación del síntoma en la sesión del usuario queda
+  pendiente; no se afirma una mejora porcentual ni una garantía de FPS.
+- La captura ampliada es funcional, no un benchmark aislado: las consultas de
+  accesibilidad de la automatización coinciden con los gestos y pueden afectar
+  la grabación. No comparar sus intervalos con la captura corta anterior.
+  Sin SQL, publicación ni cambios remotos.
+
+## Rebajas: precio completo al mostrar ficha y tarjetas de Ofertas (local, 2026-11-06)
+
+- El dispatcher carga el cambio semanal en paralelo a la ficha y espera a su
+  resolución antes de revelar el detalle. `ProductPriceLine` lee ese resultado
+  desde el primer render; caché de sesión acotada y aislada por producto,
+  supermercado, CP, tienda Lidl y generación de cuenta. Los fallos no bloquean
+  la ficha. Mercadona mantiene sus consultas de detalle en paralelo.
+- Bonpreu incluye los campos de promoción en listados y conserva precio actual
+  rebajado y anterior en Ofertas, también al buscar. Reconoce «Precio rebajado»
+  y «Preu rebaixat»; lotes/segundas unidades no se convierten en rebaja directa.
+- Lista y cuadrícula comparten precio anterior tachado y actual verde para las
+  ofertas con rebaja confirmada de cualquier supermercado. La previsualización
+  conserva la promoción conocida mientras llega la ficha.
+- ESLint dirigido y 82 pruebas de ofertas/detalle correctos (incluidas siete
+  nuevas). TypeScript y las seis pruebas de render pasaron inicialmente; la
+  última ejecución detectó cambios simultáneos del reciclador: TS2345 en
+  `PagerNativeScroll.tsx` y seis fallos del harness de `product-list-rendering`.
+  Consulta remota de solo lectura confirma 264 rebajas Bonpreu con ambos precios.
+  Pendiente QA visual nativa y repetir validación tras cerrar el trabajo paralelo
+  del reciclador. Sin migración ni publicación.
+
+## Inicio: alerta de ahorro con el color de Apariencia (local, 2026-11-06)
+
+- El botón de alertas de ahorro usa el accent elegido para iconos, borde y
+  fondo translúcido, incluidos colores personalizados. Reutiliza la fábrica
+  de estilos y `useThemedStyles` de Inicio para actualizarse al cambiarlo.
+- Conserva texto, navegación y diseño. Sin SQL ni publicación.
+
+## Catálogo: inercia de retorno y superficies de producto (local, 2026-11-06)
+
+- Filas de `StoreProductList` e imágenes de `ProductGridCard` usan `View`
+  opaca con los mismos estilos, tamaños, selección y bordes. Eliminados los
+  efectos Liquid Glass por producto, que seguían componiéndose durante el
+  scroll aunque React no renderizase de nuevo. El cristal permanece en chrome
+  y controles flotantes, según la regla de `LIQUID-GLASS.md`.
+- `removeClippedSubviews` solo se fuerza en Android. En iOS se conserva la
+  jerarquía nativa dentro de la ventana virtualizada, evitando reinserciones
+  del recorte al volver hacia arriba. La virtualización sigue activa y acotada.
+  Separador de lista estable entre renders. No se cambian alturas ni tipografía.
+- TypeScript, ESLint dirigido y 53 pruebas correctos. Nuevas regresiones de
+  superficie opaca en lista/cuadrícula, recorte por plataforma y separador.
+- Recorrido nativo en Dia (iPhone 15 Pro/iOS 26.5, desarrollo): inercia hacia
+  arriba y retorno al inicio. Grabación de lista analizada: 165 intervalos de
+  muestras en movimiento tras excluir el intervalo inicial estático, máximo
+  36,667 ms, p95 20 ms, ninguno >50 ms. Son intervalos de vídeo del simulador,
+  no FPS del dispositivo ni una comparativa antes/después. Detalle en
+  `docs/catalog-reverse-scroll-20261106.md`. Sin SQL ni publicación.
+
+## Catálogo: pestañas conservadas y menor trabajo al paginar (local, 2026-11-06)
+
+- Productos permanece montado, oculto y sin interacción/accesibilidad bajo
+  Categorías. Conserva posición, cantidades, preparación de imágenes y páginas
+  acumuladas; no reinicia la carga inicial al volver. Una sola lista del súper
+  activo, compartida por los 21 supermercados y «Todos».
+- La carga depende del contexto (cuenta/generación, súper, idioma, ubicación,
+  orden y filtro), no de la pestaña. Mantiene el paginador combinado y sus
+  buffers; la caché de peticiones existente sigue siendo de sesión (5 minutos),
+  sin añadir almacenamiento persistente. Cambiar de súper conserva la política
+  existente de primera página en caché; no se guardan todas las listas montadas.
+- Paginación protegida frente a eventos repetidos antes del siguiente render,
+  respuestas canceladas y limpiezas de peticiones anteriores. El panel oculto
+  no solicita páginas siguientes ni controla la barra inferior.
+- Celdas memoizadas con callbacks estables e índice de favoritos por identidad
+  súper/producto. Añadir páginas o cambiar una cantidad no reconstruye las
+  demás celdas. Ventana de 7 pantallas y lotes cada 24 ms para dar más margen
+  al scroll rápido, sin montar el catálogo completo ni cambiar alturas/textos.
+- TypeScript, ESLint dirigido y 42 pruebas correctos, incluidas retención de
+  páginas/peticiones, matriz de tiendas, aislamiento de contexto, render de
+  lista/cuadrícula y selección de despensa. En iPhone 15 Pro/iOS 26.5 simulado,
+  Dia conserva el primer producto visible y las mismas celdas nativas tras
+  scroll y Productos → Categorías → Productos, tanto en lista como en
+  cuadrícula. Categorías verificada visualmente. Pendiente medir FPS/latencia
+  y memoria en dispositivo físico con build Release. Sin SQL ni publicación.
+
+## Sin gluten: contorno horario continuo (local, 2026-11-06)
+
+- `GlutenFilterBorder` anima por separado los extremos del tramo coloreado:
+  relleno y vaciado avanzan en sentido horario desde la posición actual,
+  sin cambiar bruscamente el signo del desplazamiento al pulsar de nuevo.
+- El patrón mantiene un periodo igual al perímetro para cruzar la unión
+  superior sin saltos. Las transiciones parciales ajustan su duración a la
+  distancia; los cierres de animaciones anteriores quedan descartados.
+- Compartido por Catálogo y categorías. Novedades, Ofertas y Cambios conservan
+  su variante existente sin contorno. Mantiene Reducir movimiento y cierre
+  automático. TypeScript, ESLint dirigido y cuatro regresiones correctos.
+  Sin SQL ni publicación; pendiente QA visual nativa.
+
+## Apariencia: cambio de tema sin remontar controles (local, 2026-11-06)
+
+- `GlassSurface` pasa `colorScheme={scheme}` al cristal y elimina `key={scheme}`:
+  cambiar claro/oscuro conserva la vista, los controles hijos, sus estados,
+  efectos y mediciones. Antes se desmontaba todo ese subárbol en cada superficie,
+  incluidas las pantallas del pager que permanecen montadas fuera de pantalla.
+- La solución antigua compensaba expo/expo#43743. Expo la resolvió en
+  `expo-glass-effect@55.0.8`; comprobado también `setColorScheme → updateEffect`
+  en la versión local 58.0.5. Se conserva el override nativo de ThemeContext
+  para materiales del sistema y el fallback temado de Android/iOS sin cristal.
+- TypeScript, ESLint dirigido y tres regresiones de identidad/tema/fallback
+  correctos. Pendiente medir latencia y revisar claro/oscuro/Automático en
+  dispositivo iOS 26; no se afirma una mejora medida. Sin SQL ni publicación.
+
+## Despensa/Nevera: «Sin colocar» restringido a tres supers con ilustración (local, 2026-11-06)
+
+- Panel, contador y botón de pendientes solo incluyen Mercadona, Lidl y bonÀrea
+  con `shelfEligible: true` y URL de imagen válida. Ese metadato confirma que
+  `illustration_url` estaba relleno; `illustrationUrl` por sí solo puede ser
+  un thumbnail de fallback. Existencias antiguas sin confirmación esperan al
+  refresco de imágenes ya existente.
+- El resto permanece en lista y no se elimina. El inicio de arrastre del panel
+  también valida elegibilidad. No se cambia el selector ni el catálogo general.
+- 69 pruebas de selección correctas, incluida matriz de los 21 supermercados,
+  ilustración ausente/desconocida y URL vacía. Sin SQL ni publicación.
+  Pendiente QA visual nativa.
+
+## Despensa/Nevera: ficha ajustada al contenido y elevada (local, 2026-11-06)
+
+- Eliminado el margen automático que separaba la nota de carrito/eliminar.
+  Los botones siguen el contenido con 8 pt de separación más 4 pt internos.
+- El panel mide su contenido y ajusta su altura hasta el máximo disponible,
+  sin relleno flexible. Deja 48 pt sobre el área segura inferior para elevar
+  el bloque. Conserva scroll para contenido largo y expansión con teclado.
+- TypeScript, ESLint dirigido y 81 pruebas de ficha/selección correctos.
+  Pendiente QA visual nativa. Sin SQL ni publicación.
+
+## Despensa/Nevera: foto original menor, redondeada y sin «Baldas» (local, 2026-11-06)
+
+- Productos sin ilustración: foto exterior al 80 % del tamaño anterior,
+  manteniendo el centro; fondo blanco con radio de 20 pt y recorte real de
+  la imagen. Eliminado el bloque «Baldas», incluidas sus opciones accesibles.
+- Conserva la geometría del panel, cierre y campos restantes. Los productos
+  con ilustración mantienen imagen y selector de baldas.
+- 80 pruebas de ficha/selección correctas; QA visual nativa pendiente.
+  Sin SQL ni publicación.
+
+## Despensa/Nevera: ficha única con fondo blanco para fotos originales (local, 2026-11-06)
+
+- Todos los productos comparten geometría del panel, imagen exterior, campos,
+  cierre y animaciones. Retirada la variante de foto dentro del panel y su
+  altura especial. Sustituye las diferencias de diseño documentadas antes.
+- Sin ilustración (`shelfEligible: false`), usa `originalImageUrl` con fallback
+  existente y fondo blanco; con ilustración mantiene el fondo transparente.
+- TypeScript, ESLint dirigido y 80 pruebas de ficha/selección correctos, incluida
+  igualdad de geometría y origen de imagen. QA visual nativa pendiente.
+  Sin SQL ni publicación.
+
+## Despensa/Nevera: cierre exterior unificado para todas las fichas (local, 2026-11-06)
+
+- Productos sin ilustración usan la misma «X» exterior que los ilustrados:
+  esquina superior derecha, 8 pt bajo el área segura, mismo tamaño y fundido.
+- Retirado el cierre integrado y el espacio superior reservado para él.
+  Conserva la foto integrada de 176 × 160 pt y el cierre nativo/accesible.
+- 80 pruebas de ficha/selección correctas; sin SQL ni publicación.
+  Pendiente revisión visual nativa.
+
+## Despensa/Nevera: foto de ficha con su tamaño anterior (local, 2026-11-06)
+
+- Restaurado el contenedor de foto integrada a 176 × 160 pt y margen inferior
+  de 6 pt, retirando su reducción a 144 × 120 pt. Conserva el resto de la
+  compactación de la ficha. Sin SQL ni publicación.
+
+## Despensa/Nevera: ficha de producto más compacta (local, 2026-11-05)
+
+- Menor altura del panel sin teclado: máximo de 480 pt y 65 % del espacio
+  disponible en productos ilustrados; máximo de 640 pt con foto integrada.
+  Mantiene scroll y expansión con teclado para editar en pantallas pequeñas.
+- Reducidos padding, separación entre campos y cabecera; título de 18/22 pt,
+  logo de 24 pt y foto integrada de 144 × 120 pt. Conserva controles y acciones.
+- 80 pruebas de ficha/selección correctas. Sin SQL ni publicación;
+  pendiente revisión visual nativa, incluido texto grande.
+
+## Despensa/Nevera: filas de producto más bajas en lista (local, 2026-11-05)
+
+- Padding vertical de 4 pt y foto en un contenedor de 44 × 40 pt; la fila
+  habitual baja de 64 a 50 pt. Altura flexible para nombres largos y caducidad.
+  Conserva padding horizontal de 6 pt y controles táctiles existentes.
+- Sin SQL ni publicación; revisión visual nativa pendiente.
+
+## Despensa/Nevera: menor padding de productos en lista (local, 2026-11-05)
+
+- Padding interior de las filas de producto reducido de 8 a 6 pt, conservando
+  el margen horizontal de 8 pt respecto a las cabeceras de supermercado.
+- Sin SQL ni publicación; revisión visual nativa pendiente.
+
+## Despensa/Nevera: logos de lista un 20 % menores (local, 2026-11-05)
+
+- Logos de cabecera reducidos de 30 × 30 a 24 × 24 pt, con radio proporcional
+  de 4,8 pt. Aplicado a los estilos compartidos de lista de Despensa/Nevera.
+- Sin SQL ni publicación; revisión visual nativa pendiente.
+
+## Despensa/Nevera: tamaños de nombres en lista (local, 2026-11-05)
+
+- Nombre del supermercado a 13,5 pt y nombre de producto a 13 pt en los estilos
+  compartidos de lista. Ambos conservan semibold y los colores del tema.
+- Sin SQL ni publicación; revisión visual nativa pendiente.
+
+## Despensa/Nevera: lista estable al abrir ficha y cierre de «X» sincronizado (local, 2026-11-05)
+
+- Abrir una ficha desde lista mantiene visibles los botones de nota de todos
+  los productos y los controles flotantes del fondo. La ficha modal conserva
+  la captura de interacción. Baldas mantiene su comportamiento existente.
+- La «X» exterior comparte la opacidad animada de la ficha; desaparece durante
+  el cierre, sin esperar al desmontaje del modal. La «X» integrada en tarjetas
+  de foto original continúa dentro del panel animado.
+- 80 pruebas de selección/ficha correctas; sin SQL ni publicación.
+  Pendiente revisión visual en dispositivo.
+
+## Despensa/Nevera: cabeceras de supermercado más compactas (local, 2026-11-05)
+
+- Padding vertical de las cabeceras de lista reducido de 10 a 5 pt: altura
+  habitual de 52 a 42 pt. Conserva logo de 30 pt, texto de 14 pt, fondo y borde.
+- Sin SQL ni publicación; revisión visual nativa pendiente.
+
+## Despensa/Nevera: nota en la esquina superior izquierda de la fila (local, 2026-11-05)
+
+- El icono de nota queda centrado sobre el borde redondeado de la esquina
+  superior izquierda del bloque en lista. `top/left: -18` compensa el botón de
+  44 × 44 pt y el radio de 14 pt: centro a unos 4 pt de los bordes rectos.
+  La cantidad mantiene su posición. Sustituye el desplazamiento exterior -26.
+- Sin SQL ni publicación; revisión visual nativa pendiente.
+
+## Despensa/Nevera: productos remetidos bajo la cabecera (local, 2026-11-05)
+
+- Filas de producto en lista con margen horizontal de 8 pt por lado respecto
+  a las cabeceras de supermercado, que conservan su ancho. Refuerza el agrupado
+  visual en ambas secciones. Sin SQL ni publicación; QA visual nativa pendiente.
+
+## Despensa/Nevera: cabeceras de supermercado con superficie propia (local, 2026-11-05)
+
+- Cabeceras de lista con fondo `surfaceAlt`, borde `border` de 1 pt,
+  esquinas de 14 pt y margen interior. Conservan el logo y adaptan los colores
+  al tema. Nombre en 14 pt y semibold, igual que el nombre de los productos.
+- Sin SQL ni publicación; revisión visual nativa pendiente.
+
+## Despensa/Nevera: retorno suave de «Sin colocar» al cerrar una ficha (local, 2026-11-05)
+
+- Abrir un producto colocado oculta temporalmente el panel mediante su animación
+  de visibilidad, manteniéndolo montado y conservando el modo de colocación.
+  Al cerrar la ficha reaparece con fundido de 240 ms desde su estado actual.
+- La navegación sigue oculta durante la ficha para evitar desplazar el panel al
+  restaurarlo. Conserva cierre explícito, arrastre y Reducir movimiento.
+- TypeScript, ESLint dirigido y 73 pruebas de selección/panel correctos.
+  Sin SQL ni publicación; pendiente comprobar visualmente en dispositivo.
+
+## Despensa/Nevera: lista agrupada por supermercado (local, 2026-11-05)
+
+- La vista lista usa secciones por supermercado, con nombre y logo local de
+  `CATALOG_STORES`, en su orden canónico y omitiendo grupos vacíos. Los productos
+  antiguos sin tienda se agrupan en Mercadona; se incluyen los pendientes.
+- Conserva las acciones por instancia, fotos originales, notas y existencias
+  independientes de ambas secciones. Cabeceras accesibles y colores según tema.
+- TypeScript, ESLint dirigido y 65 pruebas de selección correctos. Sin SQL ni
+  publicación; pendiente revisión visual nativa.
+
+## Despensa/Nevera: transición suave del panel durante la colocación (local, 2026-11-05)
+
+- Sustituido el cambio instantáneo de visibilidad por animación nativa:
+  salida de 160 ms y reaparición de 240 ms, con fundido, desplazamiento
+  vertical de 10 pt y escala uniforme de 0,98 a 1. Conserva gesto montado,
+  imagen flotante y navegación oculta durante el modo de colocación.
+- Las inversiones parten del progreso actual. Colocar el último pendiente
+  cierra sin iniciar una reaparición; Reducir movimiento aplica el destino
+  directamente. Pruebas de inversión, último producto y accesibilidad.
+- Sin SQL ni publicación; pendiente revisión visual/táctil en dispositivo.
+
+## Despensa/Nevera: navegación oculta durante toda la colocación pendiente (local, 2026-11-05)
+
+- La navegación y la posición de los controles dependen del modo «Sin colocar»
+  activo, no de la visibilidad temporal del panel. Arrastrar oculta solo el
+  popup; cancelar o colocar con más pendientes mantiene la navegación fuera.
+- Sustituye el comportamiento previo que restauraba la barra al arrastrar.
+  Regresión cubre apertura, arrastre, cancelación y cierre explícito.
+  Sin SQL ni publicación; QA nativa pendiente.
+
+## Tus favoritos: contraste de selectores en oscuro (local, 2026-11-05)
+
+- Productos/Categorías y ordenación por precio y precio por unidad usan texto
+  e iconos blancos en la selección oscura mediante `selectedContentColor`.
+  Conserva Liquid Glass, transparencias, animaciones y modo claro.
+  Sin SQL ni publicación; pendiente revisión visual nativa.
+
+## Novedades, Cambios y Ofertas: contraste de ordenación en oscuro (local, 2026-11-05)
+
+- Selección de precio y precio por unidad con texto e iconos blancos en oscuro
+  mediante `selectedContentColor`, conservando el Liquid Glass translúcido y sus
+  animaciones. Incluye variantes con ordenación por unidad bloqueada o habilitada.
+  Modo claro intacto; sin SQL ni publicación.
+
+## Catálogo: contraste de selectores Liquid Glass en oscuro (local, 2026-11-05)
+
+- Productos/Categorías y la ordenación por precio y precio por unidad usan
+  texto e iconos blancos en la selección oscura, conservando transparencias y
+  animaciones. Incluye la barra de productos dentro de categorías y búsqueda.
+  Reutiliza `selectedContentColor`; modo claro intacto. Sin SQL ni publicación.
+
+## Despensa/Nevera: contraste del selector en oscuro (local, 2026-11-05)
+
+- Ambas secciones conservan la píldora translúcida Liquid Glass y usan texto
+  e icono blancos al seleccionar en oscuro. `selectedContentColor` permite
+  ajustar el contraste sin cambiar fondos ni animaciones; modo claro intacto.
+- Sin SQL ni publicación; pendiente revisión visual nativa.
+
+## Despensa/Nevera: foto visible durante el arrastre pendiente (local, 2026-11-05)
+
+- El origen de la capa flotante se mide al iniciar cada arrastre, en lugar
+  de conservar coordenadas de onLayout al montar una pestaña fuera de pantalla.
+  Evita desplazar la foto fuera del viewport tras navegar a Despensa.
+- Mantiene visible el panel hasta posicionar la imagen flotante con la última
+  coordenada del dedo. Descarta mediciones de arrastres finalizados y conserva
+  `illustrationUrl`, cancelación y colocación existentes.
+- Regresión de coordenadas, movimiento y medición tardía; sin SQL ni
+  publicación. Pendiente validar visualmente el gesto nativo.
+
+## Onboarding sin mascotas (local, 2026-11-05)
+
+- Retiradas las ilustraciones de mascota de usuario, supermercados, foto,
+  amigos, grupo y confirmación final, con sus imports, medidas y estilos.
+- Eliminado el espacio reservado del primer paso; cabeceras y confirmación
+  ajustadas. Conserva fotos de usuario, logos de supermercados y navegación.
+- Ocho pruebas de onboarding correctas; QA visual nativa pendiente.
+  Sin SQL ni publicación.
+
+## Login: contorno continuo al contraer correo (local, 2026-11-05)
+
+- El acordeón tiene un único borde redondeado exterior y fondo compartido.
+  El contorno acompaña la altura animada sin recortarse ni restaurar de golpe
+  las esquinas del botón al terminar. Eliminado `emailPanelAttached`.
+- Conserva opacidad del contenido, Reducir movimiento y accesibilidad.
+  TypeScript y ESLint dirigido correctos; pendiente QA visual nativa.
+
+## Login: contraste en modo oscuro (local, 2026-11-05)
+
+- Logo sobre fondo blanco tenue `#DADAD6`, con esquinas de 20 pt y margen
+  interior de 10 pt en oscuro. Google y correo llevan contorno blanco al 45 % de
+  1 pt, incluido el formulario desplegado para conservar una pieza continua.
+- Estilos reactivos al tema; modo claro conserva su acabado. TypeScript y
+  ESLint dirigido correctos. Pendiente QA visual nativa; sin publicación.
+
+## Despensa/Nevera: respuesta inmediata al abrir «Sin colocar» (local, 2026-11-05)
+
+- La pulsación inicia directamente la animación nativa compartida antes de
+  actualizar el panel, eliminando la cadena de renders/efectos que retrasaba
+  la salida de la navegación. Sin reiniciar animaciones con el mismo destino.
+- Curva cúbica de salida para movimiento visible desde el inicio; conserva
+  duración de 280 ms y Reducir movimiento. Cambios automáticos del panel se
+  sincronizan en layout y la limpieza sigue ligada a su ruta propietaria.
+- Regresión comprueba el inicio antes del siguiente render. Sin publicación;
+  pendiente confirmar fluidez en dispositivo.
+
+## Despensa/Nevera: navegación inferior sincronizada con «Sin colocar» (local, 2026-11-05)
+
+- Al abrir el panel visible, la barra de navegación sale por abajo y el panel
+  y los botones fijos bajan hasta el área segura inferior. Comparten un único
+  progreso nativo de 280 ms; el cierre invierte el movimiento. Reducir
+  movimiento aplica el destino inmediatamente.
+- `FloatingNavigationProvider` limita la ocultación a la ruta propietaria;
+  al cambiar de pestaña la barra se restaura. La barra oculta no recibe toques
+  ni foco accesible. No cambia la geometría ni el scroll de las baldas.
+- Ocultar el panel durante un arrastre, abrir una ficha/buscador o colocar
+  el último pendiente restaura la navegación y los botones; al reaparecer
+  el panel vuelven a bajar. Sin SQL ni publicación; QA nativa pendiente.
+
+## Despensa/Nevera: logos del aviso sin recorte de línea (local, 2026-11-05)
+
+- Logos fuera del componente Text: cada nombre y su imagen de 18 × 18 pt
+  forman un grupo centrado que salta completo de línea. Evita el recorte
+  causado por incrustar imágenes de 18 pt en texto con interlineado de 17 pt.
+- Conserva el aviso ES/CA y una sola lectura accesible. Sustituye la
+  disposición inline anterior. Sin SQL ni publicación; QA nativa pendiente.
+
+## Despensa/Nevera: aviso de disponibilidad con logos (local, 2026-11-05)
+
+- «Sin colocar» indica: «Disponible para Mercadona, Lidl y BonArea.
+  Próximamente más.» Cada nombre lleva su logo local a la derecha, integrado
+  en el texto para permitir saltos de línea; lectura accesible sin duplicados.
+- Traducción catalana actualizada. Sustituye el aviso genérico anterior;
+  sin cambios de elegibilidad, SQL ni publicación. QA visual pendiente.
+
+## Despensa/Nevera: «Sin colocar» en una fila fija (local, 2026-11-05)
+
+- Sustituida la cuadrícula de altura dinámica por una sola fila con scroll
+  horizontal: área de 104 pt y tarjetas de 76 × 88 pt, independientemente
+  del número de pendientes. Conserva pulsación larga, arrastre y ocultación.
+- Aviso ES/CA bajo la fila: las imágenes para baldas solo están disponibles
+  en algunos supermercados y productos. El texto puede crecer con el tamaño
+  de letra accesible; la fila conserva su altura. No cambia la elegibilidad
+  ni bloquea la colocación de fotos originales existente.
+- Sin SQL ni publicación; pendiente revisión visual/táctil nativa.
+
+## Despensa/Nevera: corrección de ocultación del popup al arrastrar (local, 2026-11-05)
+
+- La opacidad de «Sin colocar» permanece en el grafo nativo de Animated:
+  `progress × visibility`, sin alternar entre un valor animado y un cero fijo.
+  La visibilidad pasa a cero al mantener pulsado y se restaura al finalizar,
+  conservando montados los productos y el gesto.
+- TypeScript, ESLint dirigido y 38 pruebas de popup/superficie correctos.
+  Pendiente confirmar el comportamiento táctil nativo. Sin publicación.
+
+## Despensa/Nevera: huecos y previsualización al colocar pendientes (local, 2026-11-05)
+
+- Mantener pulsado 350 ms en «Sin colocar» inicia el arrastre y oculta
+  temporalmente el panel, conservando el gesto montado. Al soltar reaparece
+  si quedan pendientes; al colocar el último se cierra.
+- Comparte los huecos verdes y la previsualización de vecinos del movimiento
+  entre baldas. Usa geometría medida y offsets de carteles; cancelar restaura
+  posiciones y descarta mediciones tardías, sin guardar cambios.
+- El gesto bloquea el scroll nativo del panel durante la pulsación larga.
+- TypeScript, ESLint dirigido y 34 pruebas de superficie correctos.
+  Pendiente QA táctil en dispositivo. Sin SQL ni publicación.
+
+## Despensa/Nevera: ilustraciones en «Sin colocar» (local, 2026-11-05)
+
+- El panel y la imagen flotante al arrastrar usan `illustrationUrl`
+  (`illustration_url` del catálogo), ahora sin fondo gris en la miniatura.
+  Sin ilustración se conserva el fallback existente a la foto original.
+- Sin SQL ni publicación; pendiente revisión visual nativa.
+
+## Despensa/Nevera: fondo y borde recuperados en lista (local, 2026-11-05)
+
+- Cada fila recupera fondo sólido `colors.white` y borde de 1 pt con
+  `colors.border`, adaptados al tema. Sustituye la retirada de fondo anterior.
+- Sin SQL ni publicación; pendiente revisión visual nativa.
+
+## Despensa/Nevera: filas sin fondo en lista (local, 2026-11-05)
+
+- Retirado el fondo blanco de las filas de producto: muestran el fondo de
+  cada sección en claro y oscuro. Sustituye la superficie blanca anterior.
+- Sin SQL ni publicación; pendiente revisión visual nativa.
+
+## Despensa/Nevera: pendientes solo en baldas (local, 2026-11-05)
+
+- El botón de productos pendientes y su panel solo se muestran en la vista
+  de baldas. En lista los productos pendientes siguen apareciendo como filas.
+- Sustituye el acceso anterior a la caja desde lista. Sin SQL ni publicación.
+
+## Despensa: fondo de lista del color de la cabecera (local, 2026-11-05)
+
+- El fondo del contenido de Despensa en lista comparte el color de la cabecera:
+  beige `#E8D7C3` en claro y marrón `#49392D` en oscuro. Sustituye el fondo
+  blanco anterior; las filas conservan su superficie blanca adaptada al tema.
+- Nevera y baldas conservan su diseño. Sin SQL ni publicación.
+
+## Despensa/Nevera: altas pendientes y colocación manual desde la caja (local, 2026-11-05)
+
+- Catálogo y compras guardan todas las nuevas instancias con `awaitingPlacement`
+  y `pendingPlacement`, sin reservar baldas ni esperar la medición de imágenes.
+  Aparecen inmediatamente en lista y en «Sin colocar»; la caja se abre tras
+  añadir desde baldas. Retirado el paso de ubicación previa del selector.
+- La caja admite pulsación larga (350 ms) y arrastre: oculta temporalmente el
+  panel, conserva el gesto montado y muestra una foto flotante bajo el dedo.
+  Convierte coordenadas de ventana al lienzo medido (incluidos carteles) y
+  revalida espacio al guardar. Cancelar, soltar fuera o sin espacio conserva
+  el producto pendiente. Bloqueado durante edición/borrado; sesiones antiguas
+  no pueden colocar productos en otra sección. Abrir la caja desde lista
+  cambia a baldas. Incluye alternativa de selección accesible en la ficha.
+- `awaitingPlacement` sobrevive a persistencia personal/compartida, recarga,
+  mediciones, nuevas baldas y eliminación de baldas: no pertenece aún a ninguna.
+  Solo se retira al colocar. El overflow antiguo conserva su recuperación.
+  Las fotos originales también pueden colocarse manualmente; la elegibilidad
+  de imagen se conserva como metadato. Textos ES/CA actualizados.
+- TypeScript, ESLint dirigido y 240 pruebas de despensa correctos: arrastre,
+  coordenadas, cancelación, destino obsoleto, lista, persistencia y concurrencia.
+  Pendiente QA táctil/visual en dispositivo. Sin SQL, publicación ni commit.
+
+## Despensa/Nevera: selector unificado con todos los supermercados (local, 2026-11-05)
+
+- Los 21 supermercados están habilitados desde baldas y lista. Eliminados
+  `listMode`/`pantryListMode`, la allowlist restringida y la ruta de búsqueda
+  duplicada: selector, categorías, catálogo e importación de compras comparten
+  comportamiento. Se retiran también exclusiones especiales de Carrefour.
+- Disponibilidad, comunidad, tienda Lidl y ubicación BM se conservan. La foto
+  original permite añadir productos sin ilustración desde cualquier vista;
+  `shelfEligible` sigue describiendo la imagen de cada producto: los que solo
+  tienen foto original se guardan en lista, sin ocupar baldas. No hay bloqueo
+  por supermercado ni por vista. Mensaje de búsqueda vacía actualizado ES/CA.
+- TypeScript, ESLint dirigido y 103 pruebas correctos. Comprobación pública
+  de solo lectura: 42 búsquedas (21 supers × ES/CA), todas con 30 resultados,
+  e importación por identidad de una muestra por supermercado correctas.
+  BM probado con una ubicación pública existente. QA nativa pendiente.
+- Sustituye las restricciones históricas de Ametller/Esclat/Carrefour y la
+  separación anterior de catálogos entre lista y baldas. Sin SQL ni publicación.
+
+## Despensa/Nevera: carrito finaliza producto sin aviso de pertenencia (local, 2026-11-05)
+
+- Verificado el flujo de la ficha: carrito añade una unidad a la lista activa
+  y después elimina la instancia seleccionada con toda su cantidad y cierra.
+  Los errores conservan existencias y permiten reintentar.
+- Eliminados aviso «Incluido en la lista de la compra actual», traducciones,
+  estilos, prop y hook de consulta, incluida su suscripción a AppState.
+  No se consulta la lista al abrir la ficha ni al volver al primer plano.
+- Pruebas de ficha cubren éxito, errores y doble pulsación; selección cubre
+  reposición con categoría/identidad y retirada posterior. Sin SQL ni publicación.
+
+## Despensa/Nevera: rediseño de acciones sin texto (local, 2026-11-05)
+
+- Acciones agrupadas a la derecha, separadas 12 pt, con altura común de 52 pt
+  y esquinas de 14,4 pt. Ambos botones reducidos un 20 %: 41,6 × 41,6 pt,
+  con hitSlop de 4 pt (área táctil de 49,6 pt). Carrito con fondo accent e icono
+  blanco de 20 pt; eliminar con superficie neutra e icono rojo de 16,8 pt.
+- Retirados GlassSurface y los círculos interiores de estos botones. Sombra
+  suave solo en la acción principal y escala al pulsar con Reducir movimiento.
+  Conservan lógica y accesibilidad. Pendiente revisión visual nativa.
+
+## Despensa/Nevera: acciones de ficha solo con iconos (local, 2026-11-05)
+
+- Retirado el texto visible de los botones de carrito y eliminar por petición
+  del usuario. Conservan iconos, etiquetas y ayudas de accesibilidad y su lógica.
+  Sustituye la presentación anterior en dos líneas.
+
+## Despensa/Nevera: producto terminado y reposición al carrito (local, 2026-11-05)
+
+- La ficha muestra «Producto terminado, añadir al carrito»: añade una unidad
+  y, tras el éxito, elimina la instancia seleccionada con toda su cantidad y
+  cierra la ficha. Si falla, conserva el producto y permite reintentar.
+- Durante el envío bloquea cierre, eliminación y pulsaciones repetidas.
+  «Eliminar» conserva el borrado directo, con botón compacto horizontal y
+  área táctil mínima de 44 pt. Textos y ayudas accesibles ES/CA. El botón
+  principal fuerza salto de línea antes de «añadir al carrito» (también en CA).
+- TypeScript, ESLint dirigido y 79 pruebas de ficha/selección correctos.
+  Pendiente revisión visual nativa. Sin SQL ni publicación.
+
+## Despensa/Nevera: ficha integrada para fotos sin ilustración (local, 2026-11-05)
+
+- Los productos con `shelfEligible: false` muestran la foto original dentro
+  de la tarjeta de información, sobre una superficie blanca y encima del
+  nombre. La «X» queda fija dentro de la esquina superior derecha de la tarjeta.
+- Se elimina la foto flotante y el cierre exterior solo para esta variante;
+  se amplía la tarjeta dentro del área segura, con contenido desplazable y
+  controles de teclado conservados. «Baldas» continúa oculto.
+- Los productos ilustrados conservan el diseño y la animación de zoom actuales.
+  TypeScript, ESLint dirigido y pruebas de ficha correctos. QA visual nativa
+  pendiente. Sin backend ni publicación.
+
+## Despensa/Nevera: todos los supermercados en lista (local, 2026-11-05)
+
+- El selector abierto desde la vista lista permite los 21 supermercados del
+  catálogo, con foto original, búsqueda, categorías e importación desde compras.
+  Conserva selección de tienda Lidl y ubicación BM; aplica disponibilidad y
+  comunidad en los catálogos que lo requieren. La vista de baldas mantiene su
+  selector limitado a Mercadona, Lidl y bonÀrea.
+- Sin `illustration_url`, el producto se guarda con `shelfEligible: false`,
+  usa su foto original en la ficha y oculta «Baldas». Sigue visible en lista,
+  sin ocupar baldas ni aparecer como pendiente por falta de espacio. Borrar
+  una balda no elimina estos productos. El refresco actualiza la elegibilidad
+  de existencias antiguas; conserva soporte personal y compartido.
+- Los productos ilustrados mantienen colocación y medición; los que solo
+  tienen foto original se añaden sin medir su silueta. Reposición a la cesta
+  resuelve el catálogo de cada supermercado y conserva `categoryName`.
+- Verificados TypeScript, ESLint dirigido, 242 pruebas de despensa y las 42
+  consultas públicas de lista (21 supermercados × ES/CA). QA visual nativa
+  pendiente. Sin SQL, publicación, commit ni push.
+
+## Despensa/Nevera: edición junto a los bordes (local, 2026-11-05)
+
+- Los tres controles de edición se anclan al ancho exterior de la escena:
+  añadir cartel a la izquierda; insertar y eliminar balda a la derecha.
+  Se aprovecha el margen lateral del lienzo de productos, sin cambiar su
+  geometría. Los carteles conservan su espacio central y presupuesto de texto.
+- Áreas táctiles de 44 pt dentro del contenedor ampliado. Se mantienen los
+  tamaños visuales y la separación vertical de las acciones.
+- TypeScript, ESLint dirigido y 31 pruebas de superficie correctos.
+  Revisión visual nativa pendiente. Sin publicación ni cambios de backend.
+
+## Despensa/Nevera: botones de cartel e insertar balda más visibles (local, 2026-11-05)
+
+- Sustituido el marrón de ambos controles por superficies azuladas claras,
+  bordes azules y sombra; variante azul noche en modo oscuro, compartida por
+  Despensa/Nevera. No cambia el acabado de los carteles existentes.
+- Añadir cartel: etiqueta de 21 pt con insignia «+», círculo de 36 pt y área
+  táctil de 44 pt. Insertar debajo: botón redondo de 36 pt con «+», sin flecha,
+  área táctil de 44 pt y respuesta de escala/opacidad al pulsar ambos.
+- Ajuste posterior: ambos botones se reducen visualmente un 15 % (escala 0,85
+  de la superficie completa, iconos e insignia); área táctil de 44 pt intacta.
+- TypeScript, ESLint dirigido y 31 pruebas de superficie correctos. Revisión visual en
+  dispositivo pendiente. Sin publicación ni cambios de backend.
+
+## Despensa/Nevera: filas blancas en vista lista (local, 2026-11-05)
+
+- La lista muestra `originalImageUrl` (thumbnail del catálogo), nunca
+  `illustration_url`. Se conserva al añadir desde el selector o compras y
+  se recupera para existencias antiguas en el refresco personal/compartido.
+  Las baldas siguen usando `illustrationUrl`; sin foto original la lista
+  deja la miniatura vacía. Sin migración ni publicación.
+- TypeScript, ESLint dirigido y 107 pruebas correctos. Consulta pública de
+  solo lectura verificada para los cinco catálogos (thumbnail disponible).
+- Filas de productos sin borde exterior.
+
+- Filas con superficie sólida `colors.white` (adaptada al tema oscuro), en
+  lugar de blanco semitransparente. Fotos sin el recuadro gris del placeholder;
+  `ProductImage.transparentBackground` es opcional y se activa solo aquí.
+- Lista de Despensa sin textura de madera: fondo `colors.white`, adaptado al
+  tema oscuro. Baldas y fondo de Nevera conservan su diseño.
+- TypeScript y ESLint dirigido correctos. Pendiente revisión visual nativa.
+
+## Froiz: primer lote de 500 adicionales con ImageGen (COMPLETO local, 2026-11-06)
+
+- 500 PNG nativos con transparencia, revisados contra original sobre fondos
+  claro/oscuro. Hoy se añaden 99 a los 401 ya existentes. Carpeta:
+  `assets/product-cutouts/froiz-20261104-imagegen-500/`.
+  `status.json` y `completion-report.json`: 500 generados, 500 aceptados
+  localmente, cero pendientes; SHA-256 de originales/copias nativas y alfa
+  verificados. Cinco pruebas iniciales excluidas e intactas por hash.
+- ImageGen integrado por producto; sin otro motor de retirada de fondo.
+  El límite de uso del 4 de noviembre quedó resuelto el 6 de noviembre.
+- Excepción de selección: PEZ `1482` rechazado dos veces por ImageGen al
+  generar la salida (`moderation_blocked`); sustituido por el siguiente
+  producto elegible, Flora Pro Activ `2368`. `manifest-initial.json` conserva
+  los 500 iniciales; `manifest.json` contiene los 500 entregados y registra
+  la sustitución. Intentos y `selection-substitution.json` conservan evidencia.
+- `remaining-after-recovery.json` es el snapshot histórico de 99 pendientes;
+  `pending-current.json` está vacío. No repetir la generación de este lote.
+- 225 salidas nativas recuperadas tras interrupción previa: identidad validada
+  visualmente, seis asignaciones corregidas manualmente; evidencia y recibos
+  en `recovery/`. No reutilizar propuestas heurísticas sin revisión.
+- ImageGen puede reinterpretar texto fino, textura, contraste y perspectiva;
+  revisión local no equivale a aprobación para publicación. PNG nativos sin
+  alterar; las composiciones QA son solo vistas de comprobación.
+- Generación completada inicialmente en local; posteriormente publicados los
+  500 recursos en Supabase por petición expresa del usuario el 6 de noviembre.
+  Ver la entrada de publicación y el README del lote. Cliente no modificado.
+
+## Froiz: cinco pruebas de retirada de fondo con ImageGen (local, 2026-11-04)
+
+- Petición del usuario: probar ImageGen en cinco productos. Generados `1000`
+  (lasaña Gallo), `10003` (queso Bergader, también sin tabla), `10013`
+  (oporto Ferreira), `10015` (José Cuervo) y `10030` (leche Puleva).
+- Carpeta `assets/product-cutouts/froiz-20261104-imagegen-5/`: cinco PNG nativos,
+  originales oficiales, prompts exactos, manifest, SHA-256 y verificación alfa.
+  Todos RGBA con alfa 0–255; transparencia total entre 22,14 % y 78,68 %.
+- ImageGen integrado por foto, `transparent_background=true`. Reinterpreta
+  texturas, contraste y texto pequeño; halos en algunos bordes, márgenes
+  desiguales y tapón de leche al borde superior. Son pruebas para valoración,
+  requieren ajustes antes de usar en producción; no preservan RGB original.
+- Solo archivos locales; sin Storage, SQL, cambios de cliente ni publicación.
+
+## Ametller: cinco productos seleccionables en Despensa/Nevera (backend activo, cliente local, 2026-11-04)
+
+- Por petición expresa del usuario se habilita Ametller en el selector para
+  los cinco recortes existentes: `1`, `10102`, `10008`, `42697`, `12834`.
+  No se ha retomado la retirada de fondo del resto de Ametller.
+- Migración aplicada `20261104164155_ametller_pantry_illustrations.sql`:
+  columna `illustration_url` e índice parcial. Cinco PNG públicos enlazados
+  y verificados por HTTP/MIME/SHA-256; miniaturas originales conservadas.
+  Recibo: `docs/ametller-cutouts-publicacion-20261104-5.json`.
+- Publicador `scripts/upload-ametller-pantry-sample.mjs`: dry run por defecto,
+  `--publish`, valida maestro/fuente/derivado y escrituras condicionales.
+  Yogur: derivado 1.200 × 1.200 px / 842.442 bytes; maestro intacto.
+  Bucket sigue con límite 3 MiB y las mismas políticas.
+- Integrado en selección, categorías ES/CA, búsqueda solo ilustradas y
+  disponibles, importación desde compras, refresco, persistencia y reposición
+  a cesta con `categoryName`. Mantiene identidad `ametller:id` aunque coincida
+  el número de producto con Mercadona. Compartido por Despensa/Nevera.
+- Verificación real con clave pública ejecutando la API de despensa: cinco
+  resultados ES/CA, búsqueda «iogurt», resolución de compra y refresco correctos.
+  **93 pruebas dirigidas**, TypeScript y ESLint de archivos cambiados correctos.
+- Cliente sin commit/push, OTA ni App Store. Recargar versión de desarrollo
+  para usar Despensa → Añadir → Ametller. QA visual/táctil nativa pendiente.
+
+## Froiz: auditoría completa de transparencia (solo lectura, 2026-11-04)
+
+- 7.368 productos; comparadas variantes Cloudflare `desktop` y
+  `width=800,fit=scale-down`, ambas solicitadas con Accept WebP.
+  **7.334 imágenes comprobadas totalmente opacas en ambas**; cero fondos
+  transparentes recuperables cambiando de variante.
+- 23 fuentes devuelven HTTP 404, todas de productos no publicados, y
+  11 productos no tienen URL. Activos: 7.016, con **7.008 fotos opacas**
+  comprobadas y **8 sin imagen**; ningún fallo de descarga entre activos.
+- Informe `docs/froiz-transparency-audit-20261104.json`; auditoría completa
+  temporal `/private/tmp/quefalta-froiz-alpha-audit.json`. Script
+  `scripts/audit-froiz-images.py` y uso en `scripts/README-froiz-sync.md`.
+  Dieciséis descargas concurrentes y checkpoints; no cambia fotos ni BD.
+  Exit 1 por los 23 404, después de guardar el informe completo.
+
+## Ametller: cinco recortes BiRefNet de prueba (local, 2026-11-04)
+
+- Usuario autoriza probar cinco productos: granada `1`, vinagre `10102`,
+  mayonesa `10008`, ensalada en bandeja `42697` y yogur de cuatro unidades
+  `12834`. **No se han subido archivos ni modificado Supabase**.
+- Cinco PNG finales con `birefnet-general-lite` (rembg 2.0.86 / ONNX CPU).
+  Dimensiones y RGB idénticos a los originales; solo cambia alfa, verificado
+  al guardar y de nuevo desde disco, junto con SHA-256 y alfa 0–255.
+- Carpeta `assets/product-cutouts/ametller-20261104-birefnet-5/`: originales,
+  `*-birefnet-lite.png`, `comparison-birefnet-lite.png`, manifest, requisitos,
+  README y `verification-birefnet-lite.json`. Script reproducible:
+  `scripts/preview-ametller-cutouts.py <carpeta> --model birefnet-general-lite`.
+- Revisión visual en damero y fondo oscuro: granada y granos sin tabla; tarro
+  y botella con etiquetas intactas; contorno de bandeja y cuatro yogures
+  conservados. Vidrio/plástico retienen reflejos y tintes de la toma original.
+  Pendiente valoración del usuario antes de decidir una tanda/publicación.
+- Modelo general probado primero: dos resultados a 101,626 / 251,916 s;
+  detenido por presión de memoria/latencia. Conservadas esas dos referencias
+  y `baseline-general.json`. Lite: 44,863–105,267 s/foto, 382,994 s totales
+  de inferencia en las cinco. Evaluar aceleración/optimización antes de miles.
+- Yogur original y maestro a 3.197 × 3.197 px; preparar derivados adecuados
+  a límites de Storage antes de publicar. No ampliar el límite del bucket
+  como parte de esta prueba.
+- Entorno temporal `/private/tmp/quefalta-ametller-birefnet-venv`; modelos en
+  `/private/tmp/quefalta-birefnet-models` (fuera de git). TypeScript y
+  sintaxis Python correctos. Cambios locales sin commit/push.
+
+## Ametller: auditoría de transparencia (solo lectura, 2026-11-04)
+
+- Revisados los **3.727 productos** y descargadas/decodificadas **3.722 imágenes**
+  de las 3.723 URLs existentes. **3.621 completamente opacas**, **90 con alfa
+  solo en el borde exterior** y **11 con alfa parcial residual**. Ninguna
+  imagen comprobada ofrece un recorte del producto con fondo transparente.
+- **4 productos sin imagen** y **1 fuente con HTTP 404**: `59048`, no publicada.
+  Activos: 3.316 productos, 3.315 fotos comprobadas (3.222 opacas + 93 con alfa
+  residual) y uno sin foto.
+- No inferir formato ni transparencia por extensión: las descargas reales fueron
+  JPEG 3.520 / PNG 179 / WebP 23, aunque muchas URLs PNG terminan en `.jpg`.
+  De las 101 con alfa, solo `42697` tiene píxeles casi transparentes: 0,083 %
+  de la foto, en una franja del borde; el resto conserva alfa mínimo >=31.
+  Foto de ensalada `42697` revisada visualmente: fondo beige y sombra presentes.
+- Script reproducible `scripts/audit-ametller-images.py` (Pillow, ocho
+  descargas paralelas, tres intentos; no modifica píxeles ni BD). Uso:
+  `python3 scripts/audit-ametller-images.py snapshot.json report.json`.
+  `--resume` reutiliza opacas/sin foto y vuelve a comprobar alfa y errores.
+- Informe: `docs/ametller-transparency-audit-20261104.json` (IDs opacos,
+  detalles de alfa y fuentes ausentes). Auditoría completa temporal:
+  `/private/tmp/quefalta-ametller-alpha-audit.json`.
+- **Solo auditoría**: no se ha creado ni rellenado `illustration_url` para
+  Ametller, ni se ha cambiado el sync. Las fotos requieren retirada de fondo;
+  cambiar el formato de salida de una fuente opaca no recupera transparencia.
+- TypeScript y sintaxis Python correctos. Exit 1 del auditor debido al único
+  404, tras guardar el informe completo.
+
+## Embeddings: cola drenada con automatismo activo (producción, 2026-11-04)
+
+- Postflight a las 10:05 CET: cola vacía, cero mensajes disponibles o en vuelo.
+  Las 49 respuestas de workers desde la activación suman 4.700 completados,
+  158 obsoletos, cero fallidos y cero diferidos; todas HTTP 200 sin timeout.
+- Pipeline continúa `active`, según autorización del propietario; cron 17
+  habilitado cada 15 minutos. Los futuros syncs pueden procesarse automáticamente.
+- HNSW válido/listo/vivo, 2,054 % de tuplas muertas, sin mantenimiento activo
+  y `requiresAttention=false`.
+
+## Aldi: imágenes oficiales transparentes (producción, 2026-11-04)
+
+- Creada `aldi_products.illustration_url` con la migración aplicada
+  `20261104083814_aldi_transparent_illustrations.sql`. `thumbnail` conserva
+  el original; catálogo, precios y `synced_at` mantienen sus digests.
+- Auditadas las 3.859 imágenes descargando y decodificando WebP: enlazadas
+  **3.783** con transparencia exterior real, cero conflictos. Quedan **74
+  opacas y 2 inaccesibles** (fuentes con sufijo « ID»), enumeradas en
+  `docs/aldi-transparency-publication-20261104.json`.
+- Catálogo activo: **2.675/2.740** con ilustración; **65 pendientes**. Barritas
+  Kinder Bueno White `644102` y abrillantador `293100` verificados con clave
+  pública. Verificación completa de los 3.859 enlaces/originales en BD.
+- Scene7: `fmt=webp-alpha&bfc=on&wid=1440`; si devuelve «illegal image size»,
+  añadir `hei=1440&fit=constrain` para conservar proporción sin recorte.
+  Se aprovecha el alfa oficial; no se modifican píxeles ni se usa ImageGen.
+- Scripts `audit-aldi-alpha.py` (Pillow 12.3.0) y
+  `sync-aldi-illustrations.mjs`: auditoría por defecto, `--publish`,
+  `DRY_RUN=1`, informe/reanudación, protección frente a cambios concurrentes
+  e ilustraciones personalizadas. Ver `scripts/README-aldi-images.md`.
+- Sync de catálogo conserva la columna; workflow semanal preparado para la
+  pasada de imágenes y su artifact. **Cambios locales sin commit/push**:
+  el automatismo nuevo aún no está activo en GitHub Actions.
+- TypeScript correcto; validación de alfa, imágenes opacas/vacías, producto
+  blanco, allowlist, URLs con espacios y fallback de tamaño correcta.
+  El proceso señala exit 1 por las dos fuentes inaccesibles, después de
+  publicar y verificar las 3.783 correctas.
+- Esta tarea prepara las imágenes en Supabase. Aldi todavía no está habilitado
+  en el selector de Despensa/Nevera; no se ha publicado una versión de la app.
+
+## Embeddings: automatismo activado (producción, 2026-11-04)
+
+- Activación explícita autorizada por el propietario. A las 09:41 CET, control
+  cambiado de `paused` a `active` y cron 17 `catalog-embedding-dispatch`
+  habilitado con su frecuencia existente de 15 minutos.
+- Preflight productivo: 4.858 mensajes en cola, HNSW válido/listo/vivo,
+  0,153 % de tuplas muertas, sin vacuum ni mantenimiento de índice y
+  `requiresAttention=false`.
+- Despacho inicial de tres workers: peticiones 9271, 9272 y 9273, todas
+  HTTP 200: 290 completados, 10 obsoletos, cero fallos/diferidos y un nuevo
+  despacho por worker. A las 09:42:39 CET, cola 3.058 (incluye 300 en vuelo)
+  y modo `active`; el procesamiento continúa. No acredita cola drenada.
+- Conservados los guardarraíles de anomalías de 1.000 trabajos / 10 %.
+  Sin cambios de código ni esquema.
+
+## PR #81: correcciones del check Quality (2026-10-30)
+
+- Validación local: TypeScript correcto, lint sin caché sin avisos y
+  1.275 pruebas correctas (0 fallos).
+- Eliminados imports de `View` sin uso y unificados los imports de tipos de
+  React Native. `AndroidImportance` se importa por nombre desde la API pública
+  de Expo Notifications para que ESLint lo resuelva también en Linux.
+- Actualizadas las pruebas de agrupación al comportamiento documentado del
+  26/10 (subcategorías del retailer, sin inferencia por nombre) y las pruebas
+  de accesibilidad al componente compartido `ViewModeToggle`.
+- Registradas las huellas exactas de `StoreProductModal` (esquinas opcionales)
+  y `catalog.ts` (filtros sin gluten y paginación) publicados en `cf346108`;
+  los recibos históricos del comparador se conservan intactos.
+- Quality solo intenta adjuntar el log de tests cuando ese paso ha fallado;
+  un fallo anterior de lint ya no genera un segundo error por log inexistente.
+
+## Despensa/Nevera: pendientes solo informativos (local, 2026-10-29)
+
+- Las fotos sin colocar son View estáticas, sin onPress y con pointerEvents none.
+  No abren fichas ni borran productos, tampoco en modo papelera. Accesibilidad
+  de imagen con el nombre del producto, sin anunciar acciones inexistentes.
+- Retirados el indicador rojo y la instrucción de tocar para borrar. Conserva
+  apertura/cierre del panel, scroll, animación y recuperación automática.
+- Scroll con altura explícita ajustada al contenido (máximo 240 pt), sin flex
+  de contracción. TypeScript, ESLint dirigido y 68 pruebas de selección/animación
+  correctos. Sin SQL ni publicación; QA nativa pendiente.
+
+## Despensa/Nevera: tarjeta flotante de productos pendientes (local, 2026-10-29)
+
+- Panel redondeado con sombra, cabecera «Sin colocar», explicación breve,
+  cierre accesible de 44 pt y tarjetas de fotos en cuadrícula adaptable.
+  Conserva fotos sin nombres/cantidades por producto; modo borrar identifica
+  las tarjetas con un indicador rojo y cambia la explicación. Textos ES/CA.
+- PantryPendingPopover anima opacidad, desplazamiento y escala desde la esquina
+  inferior izquierda (280 ms al abrir, 200 ms al cerrar), con driver nativo.
+  Conserva el montaje al contraer, cancela la transición al invertir y libera
+  el contenido al terminar. Cierre sin toques ni accesibilidad; Reducir movimiento
+  aplica el estado directamente. Compartido por Despensa y Nevera.
+- TypeScript, ESLint dirigido, 64 pruebas de selección y tres pruebas de ciclo
+  de animación correctos. Sin SQL ni publicación; pendiente QA visual/táctil nativa.
+
+## Despensa: lista limitada a productos colocados en baldas (local, 2026-10-29)
+
+- La vista Lista usa exactamente pantryScene.placed, igual que PantryShelf.
+  Los pendientes de colocar permanecen guardados y accesibles desde su botón,
+  pero no aparecen en la lista. Al obtener sitio vuelven a ambas vistas.
+- 64 pruebas de selección correctas, incluida igualdad de instancias entre lista
+  y baldas, exclusión del desbordamiento y recuperación al añadir una balda.
+  TypeScript y ESLint dirigido correctos. Sin SQL ni publicación; QA visual pendiente.
+
+## Despensa/Nevera: selector de baldas de ambas secciones (local, 2026-10-29)
+
+- La ficha del producto seleccionado ofrece los carteles de Despensa y Nevera,
+  separados por sección, con nombre y emoticono. Los índices iguales mantienen
+  identidades distintas; las baldas sin cartel siguen como continuaciones.
+- Elegir la otra sección traslada esa instancia al grupo elegido, abre la ficha
+  en destino y conserva cantidad, notas, caducidad, ubicación y datos del producto.
+  También permite regresar de Nevera a Despensa. Destino lleno, sin cartel,
+  no disponible o con el mismo id no modifica el origen ni duplica productos.
+- Usa las escrituras existentes de cada inventario personal/compartido; no añade
+  una transacción entre secciones ni SQL. QA visual/táctil en dispositivo pendiente.
+- TypeScript, ESLint dirigido y 72 pruebas de selección/ficha correctos.
+
+## Despensa/Nevera: dos baldas gratuitas por sección (local, 2026-10-29)
+
+Actualización local (2026-11-09): el cupo gratuito es de tres baldas por sección.
+Añadir o insertar una cuarta abre Plus. El texto en castellano y catalán usa
+el mismo cupo que la pantalla. Los inventarios nuevos siguen partiendo de dos.
+
+- Free permite dos baldas en Despensa y dos en Nevera; Plus amplía ambas sin
+  límite. Añadir o insertar una tercera abre el paywall. Los hooks protegen
+  también las pulsaciones rápidas, tanto personales como compartidas.
+- Inventarios nuevos parten de dos baldas. Los ya guardados, incluidos los
+  anteriores sin shelfCount, conservan estructura, carteles y productos; al
+  superar el cupo no pueden ampliarse sin Plus. La caducidad no borra contenido.
+- El paywall añade «Productos ilimitados en la despensa» con explicación del
+  cupo y las baldas ilimitadas en ambas secciones, en castellano y catalán.
+- TypeScript, ESLint dirigido y 224 pruebas de despensa correctos. Gate de
+  cliente, sin SQL ni publicación. QA visual en dispositivo pendiente.
+
+## Despensa/Nevera: escritura estable en los carteles (local, 2026-10-29)
+
+- El campo y su texto de medición muestran inmediatamente el borrador escrito,
+  sin reenviar el nombre anterior mientras llega `onTextLayout`. Evita el
+  parpadeo y los retrocesos del texto/cursor durante la escritura rápida.
+- Mantiene la validación nativa del espacio antes de persistir y descarta
+  mediciones obsoletas. El selector de emoticonos conserva el borrador pendiente.
+- TypeScript, ESLint dirigido y 31 pruebas de superficie correctos; regresión
+  comprobada antes de la corrección. Pendiente confirmar con teclado en
+  dispositivo. Sin SQL ni publicación.
+
+## Cesta: destello azul inicial en categorías pendientes (local, 2026-10-29)
+
+- `CompletedZoneHeader` monta el fondo de completado y el texto animado solo
+  después de medir el ancho. Evita crear el barrido con un desplazamiento de
+  cero y revelar la capa azul al actualizar la opacidad antes que el rango
+  nativo. Las categorías ya completadas conservan su aspecto inicial estático.
+- Conserva el barrido al completar/desmarcar y Reducir movimiento. TypeScript,
+  ESLint dirigido y cuatro pruebas de categorías correctos. Pendiente confirmar
+  visualmente en dispositivo. Sin SQL ni publicación.
+
+## Cesta: logos de supermercados sin transición de carga (local, 2026-10-29)
+
+- Las cabeceras de Lista usan `expo-image`, caché memoria/disco y transición
+  desactivada. El placeholder es el mismo logo local con el mismo ajuste `cover`,
+  para evitar un hueco o cambio de tamaño mientras se carga. Todas las cadenas.
+- TypeScript, ESLint dirigido y cuatro pruebas de completado de categorías correctos.
+  La prueba histórica `list-zones.test.mjs` falla porque importa `zoneOfCategory`,
+  retirado en el agrupado por subcategorías; ajeno a este cambio de imagen.
+- Pendiente confirmar visualmente en dispositivo. Sin SQL ni publicación.
+
+## Despensa/Nevera: límite de texto según el espacio del cartel (local, 2026-10-29)
+
+- Antes de guardar texto escrito/pegado o un cambio de emoticono, mide los
+  prefijos con Text nativo, la fuente y la escala de accesibilidad del cartel.
+  Acepta solo el prefijo que cabe dentro del 76 % de la fila, descontando
+  márgenes, emoticono y botones de edición. Mantiene el tope de seguridad de 40.
+- Los nombres antiguos se conservan y reducen su fuente en lectura para evitar
+  el corte; se aplica el límite al editarlos. Compartido por Despensa/Nevera.
+- TypeScript, ESLint dirigido y 31 pruebas de superficie correctos. Sin SQL
+  ni publicación; pendiente QA del teclado y ajuste visual en dispositivo.
+
+## Despensa/Nevera: borrar todos los productos con confirmación (local, 2026-10-29)
+
+- Al activar la papelera aparece «Borrar todo» inmediatamente a su izquierda.
+  Abre una alerta nativa con Cancelar y Borrar todo; solo la confirmación
+  elimina el inventario de la sección activa, incluidos los pendientes.
+- Conserva baldas, carteles y ubicaciones; usa el guardado personal/compartido
+  existente. Deshabilitado si el inventario está vacío o no está listo.
+  Confirmaciones invalidadas al salir del modo de borrado, cambiar de sección
+  o desmontar la pantalla. Textos ES/CA.
+- TypeScript, ESLint dirigido y 221 pruebas correctos. Sin SQL ni publicación;
+  pendiente revisión visual y táctil de la alerta y el botón en dispositivo.
+
+## Despensa/Nevera: confirmación al borrar baldas ocupadas (local, 2026-10-29)
+
+- Pulsar la papelera de una balda con productos abre una alerta nativa:
+  explica el borrado de la balda y todo su contenido y la subida de las
+  inferiores. Solo «Eliminar» ejecuta el cambio; «Cancelar» o cerrar la alerta
+  conserva el inventario. Incluye productos pendientes asignados a la balda.
+- Aplicado a Despensa/Nevera, con textos ES/CA y guardado personal/compartido
+  existente. Las baldas vacías conservan el borrado directo. Al salir de edición
+  queda invalidada la confirmación pendiente.
+- TypeScript, ESLint dirigido y 57 pruebas de pantalla correctos. Sin SQL ni
+  publicación; pendiente comprobar la presentación nativa en dispositivo.
+
+## Despensa/Nevera: compras con productos pendientes por falta de espacio (local, 2026-10-29)
+
+- «Mis compras» coloca los productos que caben y guarda los restantes con
+  `pendingPlacement`, conservando imágenes y cantidades en una sola escritura.
+  Sustituye el rechazo de la compra completa cuando no cabe. Las mediciones
+  reales siguen siendo necesarias; el alta manual del catálogo conserva su comportamiento.
+- Botón flotante en el extremo izquierdo, a la altura de borrar/añadir/editar,
+  visible solo si hay pendientes en la sección activa. Abre una cuadrícula
+  desplazable con solo imágenes, sin nombres ni cantidades visibles. Un toque
+  abre la ficha; en modo borrar elimina esa instancia. Etiquetas accesibles ES/CA.
+- Sustituye el bloque de pendientes bajo las baldas. Al liberar espacio o añadir
+  baldas se conserva la recuperación automática existente y desaparece el botón
+  al agotarse los pendientes. Persistencia personal/compartida existente, sin SQL.
+- TypeScript, ESLint dirigido y 216 pruebas de despensa correctos, incluido
+  guardado/recarga, compras sin hueco, importación mixta, cantidades, aislamiento
+  de secciones y recuperación tras borrado/ampliación. Sin publicación;
+  pendiente QA visual/táctil en dispositivo.
+
+## Despensa/Nevera: eliminar baldas con productos (local, 2026-10-29)
+
+- En edición, la papelera también aparece en baldas ocupadas. El borrado
+  elimina la balda, su cartel y todos sus productos, incluidos los pendientes
+  de colocar asignados a ella. Las baldas inferiores suben con su contenido.
+- Conserva el mínimo existente de una balda. Misma operación para inventarios
+  personales y compartidos, con guardado conjunto de estructura y productos;
+  los conflictos compartidos siguen bloqueando cambios sobre un estado obsoleto.
+- Sustituye la restricción histórica de «solo baldas vacías». Textos accesibles
+  ES/CA actualizados. TypeScript, ESLint dirigido y 82 pruebas correctos,
+  incluido guardado/recarga y protección de otros usuarios y secciones.
+  Sin SQL ni publicación; pendiente QA visual/táctil en dispositivo.
+
+## Despensa/Nevera: contenido del envase oculto en vista lista (local, 2026-10-29)
+
+- La vista lista omite el peso/volumen tanto visualmente como en su etiqueta
+  accesible. Se conserva el dato guardado y su presentación en el selector y
+  en la ficha del producto. Sin SQL; pendiente QA visual y publicación.
+
+## Despensa/Nevera: corrección del peso/volumen real (local, 2026-10-29)
+
+- Corrige la entrada anterior: `mercadona_products.packaging` describe el
+  recipiente («Bandeja»), no su contenido. Búsqueda y compras leen ahora
+  `size_instructions:raw->price_instructions` y guardan `unit_size` + `size_format`
+  en `product.metaLabel`. Convierte fracciones de kg/L a g/ml (0,5 kg → 500 g).
+- Lidl conserva packaging solo cuando contiene una cantidad con unidad;
+  no se usa «Bandeja»/«Botella» como sustituto del contenido desconocido.
+- Al enfocar o volver a primer plano, refresca también el contenido de los
+  productos Mercadona/Lidl ya guardados, personales y compartidos. Conserva
+  geometría, cantidades, notas y ediciones posteriores; no resucita borrados.
+- Catálogo real comprobado: carne picada de cerdo 2867/5241, recipiente Bandeja,
+  contenido 0,5 kg. 101 pruebas dirigidas, TypeScript y ESLint correctos.
+  Sin migración SQL; pendiente QA nativa y publicación.
+
+## Despensa/Nevera: contenido del envase al añadir (local, 2026-10-29)
+
+- El selector muestra el formato del catálogo (p. ej. «500 g», «1 L») también
+  en sus filas compactas y cuadrícula, y lo conserva como `product.metaLabel`
+  en las nuevas altas. Visible bajo el nombre en la ficha y en la vista lista.
+- «Mis compras» resuelve también `packaging` de Mercadona/Lidl. Se mantiene
+  separado del número de unidades; inventarios anteriores siguen compatibles,
+  sin rellenado retroactivo ni cantidades inventadas si el catálogo no las aporta.
+- La persistencia personal/compartida conserva el dato dentro del producto;
+  no requiere SQL. TypeScript, ESLint dirigido y 82 pruebas correctos (selección,
+  ficha, catálogo, compras y persistencia del envase). QA visual y publicación pendientes.
+
+## Despensa/Nevera: esquinas de la ficha de información (local, 2026-10-29)
+
+- La ficha abierta con la «i» usa esquinas superiores de 30 pt y recorta su
+  contenido al borde redondeado, también durante carga o error. Variante
+  `roundedTop` de StoreProductModal activada desde Despensa/Nevera.
+- Pendiente QA visual en dispositivo y publicación. Sin SQL.
+
+## Despensa/Nevera: botón de información de producto (local, 2026-10-29)
+
+- La ficha de catálogo se monta dentro del modal nativo de producto seleccionado,
+  evitando la presentación de dos modales hermanos que podía bloquear su apertura
+  en iOS. La «i» cierra el teclado antes de abrir el detalle; al cerrarlo conserva
+  la selección y los campos de la ficha de Despensa/Nevera.
+- 60 pruebas dirigidas correctas, incluida la jerarquía de presentación y el
+  retorno al producto seleccionado. TypeScript y ESLint dirigido correctos.
+  Pendiente QA en dispositivo y publicación. Sin SQL.
+
+## Carrefour desactivado en el selector de Despensa/Nevera (local, 2026-10-29)
+
+- Carrefour queda deshabilitado en el selector compartido de supermercados
+  para añadir productos; Mercadona, Lidl y BonÀrea siguen disponibles.
+- Se conserva el soporte de productos Carrefour existentes, refresco de
+  imágenes e importación desde compras. Sin cambios de catálogo ni SQL.
+- TypeScript y ESLint dirigido correctos. Pendiente QA visual en dispositivo.
+
+## Despensa/Nevera: carteles ajustados al texto (local, 2026-10-29)
+
+- El cartel calcula su ancho con el nombre o el texto vacío traducido y el
+  emoticono, con 18 pt de margen horizontal por lado y mínimo de 96 pt.
+  Conserva 36 pt de alto y limita el ancho al 76 % de la fila; los nombres
+  largos siguen siendo editables con desplazamiento dentro del campo.
+- Los botones de edición ocupan espacio solo mientras están visibles.
+  Sustituye el ancho fijo y la reserva de acciones de las entradas anteriores.
+- TypeScript, ESLint dirigido y 30 pruebas de superficie correctos.
+  Pendiente QA visual en dispositivo. Sin SQL ni publicación.
+
 # QuéFalta — Contexto del proyecto
 
 ## Alcampo: surtido no alimentario en el sync (local, 2026-11-09)
@@ -99,12 +1603,1210 @@
   reabre tiendas `dead`: para eso está `--retry-dead-only` con
   `LIDL_FLEET_STORE_IDS` explícitos.
 
-## Windows: actualizado con main (2026-10-21)
+## EAS iOS / Xcode 27: inicializadores de RevenueCat (2026-10-29)
 
-- Integrado `origin/main` (`bd8206a`) en `codex/windows-local-20261021`.
-- Conservados el checkpoint Alcampo de Windows y el ajuste de Carrefour que registra las publicaciones parciales antes de descargar las fichas.
-- Los JSON temporales de las revisiones API permanecen locales, fuera de los commits.
-- Validación Windows: TypeScript, lint y 82/82 pruebas de Alcampo/Carrefour correctos. Suite general: 887/935; 48 fallos incluyen rutas Windows, carga de .ts, hashes de fixtures y versión nativa Android.
+- El error `invalid redeclaration of synthesized memberwise init(stringRepresentation:)` coincide con el fallo de `PaywallColor` de RevenueCat iOS 5.76.0 al compilar con Xcode 27. La corrección oficial se publicó en 5.78.0 (RevenueCat/purchases-ios #6949): mueve el inicializador al cuerpo del struct para impedir el inicializador sintetizado en conflicto.
+- `react-native-purchases` fijado en 10.3.0 y lock npm actualizado; usa PurchasesHybridCommon 18.14.1 y RevenueCat iOS 5.78.0. Pods locales actualizados y lock comprobado; TypeScript correcto. Pendiente confirmar nuevo build EAS con dependencias actualizadas; el Xcode local sigue en 26.5.
+
+## Filtro del catálogo como icono (local, 2026-10-29)
+
+- Catálogo y categorías usan `CatalogFilterButton`: icono sin fondo de 44 pt,
+  con el color del tema, igual que el selector de vista. Conserva la apertura
+  de filtros; un punto indica filtro activo y se expone el estado accesible.
+- El mismo diseño se aplica a Novedades, Ofertas y Cambios de precio,
+  conservando todos sus filtros y el indicador de cualquier filtro activo.
+- TypeScript y ESLint dirigido correctos. Pendiente QA visual en dispositivo.
+  Sin SQL ni publicación.
+
+## Selector de vista de Despensa/Nevera con icono actual (local, 2026-10-29)
+
+- Muestra únicamente el icono de la vista actual (baldas o lista), sin fondo,
+  contorno ni sombra. Al pulsarlo alterna la vista y actualiza el icono. Usa el
+  color del tema y un área táctil de 44 pt; variantes `iconsOnly` y `currentOnly`
+  de SlidingSegments.
+- Sin publicación; pendiente comprobación visual en dispositivo.
+
+## Selector de vista con un único icono (local, 2026-10-29)
+
+- `ViewModeToggle` muestra solo el icono de la vista actual (lista/cuadrícula)
+  y alterna a la otra al pulsarlo, sin fondo ni selector doble. Área táctil de
+  44 pt, color del tema y etiqueta de vista actual con ayuda de acción ES/CA.
+- Compartido por catálogo, categorías, favoritos, novedades, ofertas, cambios
+  de precio y selector de productos de Despensa/Nevera, en ambas plataformas.
+- TypeScript y ESLint dirigido correctos. Pendiente revisión visual en dispositivo.
+  Sin SQL ni publicación.
+
+## EAS iOS: nombre del target con Expo 58 (2026-10-29)
+
+- El build 64 falló al firmar: EAS CLI 21.8.0 calculó `QuFalta`, mientras
+  Expo 58 generó `QueFalta`. En `app.json`, el nombre visible conserva la tilde
+  mediante `e` + acento combinante (`\u0301`): ambos algoritmos obtienen
+  `QueFalta` y el nombre visual sigue siendo QuéFalta. No sustituirlo por la
+  `é` precompuesta sin comprobar ambos algoritmos. La carpeta `ios` se excluye
+  de EAS y se regenera allí.
+- Prebuild limpio iOS y nombres calculados verificados localmente; pendiente
+  un nuevo build EAS para confirmar firma y compilación completas.
+
+## Expansión de opciones en filtros de Novedades, Ofertas y Cambios (local, 2026-10-29)
+
+- Las secciones desplegables de Novedades, Ofertas y Cambios animan altura y opacidad en
+  240 ms con `Easing.inOut(Easing.cubic)`, igual que Ubicación en la ficha de
+  despensa. Los indicadores giran durante la misma transición, también en
+  los subgrupos de categorías. Respeta Reducir movimiento y oculta las
+  opciones cerradas a gestos y lectores de pantalla.
+- La expansión usa un único progreso; los cambios de altura medidos se siguen
+  sin reiniciar la animación. Evita aperturas por tramos al anidar categorías
+  dentro del desplegable principal.
+- Activado mediante `animateOptions` en las tres pantallas. Sin publicación; pendiente
+  comprobación visual/táctil en dispositivo.
+
+## Sin gluten: diseño y estado compartidos (local, 2026-10-29)
+
+- `GlutenFilterOption` comparte la fila y selección circular. Catálogo/categorías
+  conserva el contorno horario y cierre automático. Novedades, Ofertas y
+  Cambios de precio usan una variante sin contorno, con icono de 32 pt y texto
+  alineados con las demás secciones del desplegable; permanece abierto.
+- Las cuatro secciones usan `CatalogStoreContext.glutenOnly`: activar,
+  desactivar o limpiar el filtro en cualquiera actualiza las demás. Estado de
+  sesión, reiniciado al cambiar de cuenta; no añade almacenamiento ni SQL.
+- Sin publicación; pendiente recorrido visual entre secciones en dispositivo.
+
+## Apertura suave de filtros de productos (local, 2026-10-29)
+
+- Las hojas de Catálogo/categorías, Novedades, Ofertas y Cambios de precio
+  animan por separado la opacidad del fondo gris y el desplazamiento del panel. El fondo cubre la pantalla desde el inicio,
+  evitando que su borde inferior ascienda con la animación nativa del modal.
+- Apertura de 280 ms y cierre de 220 ms; mantiene montado el modal hasta acabar
+  el cierre y respeta Reducir movimiento. Sin publicación; QA visual pendiente.
+
+## Fondo del botón circular de filtros (local, 2026-10-29)
+
+- `SlidingSegments` compacto/denso descuenta el borde de la pista al colocar
+  la selección azul y ajusta sus insets verticales: círculo de 32×32 centrado
+  en el botón de 40 pt. Corrige el desplazamiento a la derecha y abajo.
+- Compartido por los controles que usan esta variante. Sin publicación;
+  pendiente confirmación visual en dispositivo.
+
+## Contorno del filtro sin gluten (local, 2026-10-29)
+
+- La opción rectangular de «Sin gluten» del catálogo y sus categorías dibuja
+  su propio borde `accentMid` en sentido horario durante 650 ms al activarse;
+  queda completo al terminar y se cierra automáticamente la hoja de filtros.
+  Al desactivarse se retira en sentido horario y también se cierra la hoja.
+- Conserva grosor, radio, fondo, iconos y filtrado inmediato. Reducir movimiento
+  aplica el borde directamente. Sin backend ni publicación; QA visual pendiente.
+
+## Preparación iOS para SDK 58 (2026-10-28)
+
+- `pod install` completado: 138 pods. Workspace actualizado `ios/QueFalta.xcworkspace`, esquema `QueFalta`; `ios/QuFalta.xcworkspace` también apunta al proyecto nuevo para evitar referencias rotas. La versión anterior de su archivo de referencias se guardó en `.expo/native-backups/old-workspace-20261028.xcworkspacedata`.
+- TypeScript correcto. Compilación de simulador iniciada; la herramienta agotó su espera de 300 s y el proceso seguía compilando; se detuvo después para no competir con la compilación abierta en Xcode. Resultado nativo pendiente de confirmación.
+
+## Migración a Expo SDK 58 (local, 2026-10-27)
+
+- Expo 58.0.20, React Native 0.88.0, React 19.3.0 y módulos alineados con SDK 58; `app.json` mantiene la política de runtime por SDK y el equipo Apple.
+- Adaptados tipos de referencias nativas, propiedades retiradas de StatusBar, WebView y gestos; Swipeable usa la implementación Reanimated de Gesture Handler 3. La batería de worklets admite el nuevo formato de captura.
+- iOS regenerado con SceneDelegate; el proyecto anterior está en `.expo/native-backups/ios-sdk57-20261027`. El proyecto regenerado usa el esquema `QueFalta`; no se han instalado pods ni compilado la app nativa. Android se genera en prebuild/EAS.
+- Expo Doctor 20/20, TypeScript, ESLint dirigido y 207 pruebas de despensa correctos; exportación iOS completada (aviso por ausencia local de `google-services.json`). Pendiente verificar gestos, navegación y arranque en dispositivo, en particular la interacción del nuevo Swipeable con el gesto anterior del pager. Se necesita nueva build nativa SDK 58; un OTA SDK 58 no se entrega a binarios SDK 57. Sin publicación OTA ni de tienda.
+
+## Animación de categorías en filtros (local, 2026-10-27)
+
+- Los grupos de categorías en Novedades, Ofertas y Cambios de precio animan
+  altura y opacidad durante 240 ms con la misma curva que Ubicación en la
+  despensa. Reducir movimiento elimina la duración; pendiente QA en dispositivo.
+
+
+## Filtro sin gluten en novedades, ofertas y cambios (local, 2026-10-27)
+
+- Añadido a la hoja de filtros de las tres pantallas, combinable con las demás
+  facetas y eliminable con «Limpiar». Usa la clasificación del catálogo.
+- Novedades y cambios recorren las páginas pendientes al activarlo; ofertas
+  busca páginas hasta reunir coincidencias. Mercadona cruza su feed de novedades
+  con el espejo; Carrefour consulta la etiqueta que su RPC de ofertas no devuelve.
+- Alcampo no tiene aún clasificación sin gluten en el catálogo. Sin migración
+  ni publicación; pendiente revisión visual y funcional en dispositivo.
+
+## Carrefour: 500 imágenes ImageGen adicionales en curso (2026-10-27)
+
+- Usuario pide continuar con 500 productos y agentes en paralelo, manteniendo
+  el flujo de publicación en `illustration_url`. Tres lotes exclusivos
+  167/167/166 con 50 reservas por lote, fotos únicas y 36 categorías; publicados
+  y disponibles, sin ilustración y excluyendo Papelería/Bazar/Calzado.
+- Estado durable en `assets/product-cutouts/carrefour-20261027-imagegen-500/`:
+  `batch.json`, manifiestos por lote y progreso/recibos de cada agente.
+  Solo ImageGen integrado por fotografía, sin extracción por script.
+- `scripts/carrefour-imagegen-500.mjs` audita y publica con `--publish` los
+  resultados revisados: fuente/hash, alfa, exclusiones, cinco URL previas,
+  HTTP/MIME/hash remoto y relectura del enlace. `publication.json` registra
+  lo efectivamente vinculado. Ante cuota real, `PAUSE` global frena generación.
+- No dar por completado el lote sin 500 PNG revisados y 500 enlaces verificados.
+  No se publica una versión de la app. TypeScript inicial correcto.
+
+## Despensa/Nevera: altas con medidas reales antes de asignar baldas (local, 2026-10-27)
+
+- El selector mide las fotos seleccionadas antes de habilitar la confirmación;
+  «Mis compras» aplica la misma condición. Reutiliza la caché por URL exacta.
+  Muestra «Midiendo productos…» mientras espera; tras 20 s sin completar,
+  ofrece reintento sin guardar cajas provisionales ni altas parciales.
+- Las altas reciben las medidas, las validan y las guardan con cada instancia.
+  Calculan los huecos desde el extremo izquierdo con el ancho visible real,
+  manteniendo orden de selección, reservas explícitas de grupos con cartel,
+  posiciones manuales existentes y rechazo atómico si el conjunto no cabe.
+- Eliminado para nuevas altas el reparto inicial con cajas cuadradas sin medir
+  (por ejemplo, nueve productos estrechos repartidos provisionalmente 3+3+3).
+  Los inventarios ya guardados conservan sus baldas; no hay redistribución retroactiva.
+- TypeScript, ESLint dirigido y 207 pruebas de despensa correctos: nueve fotos
+  nuevas en una balda desde el primer guardado, catálogo/compras, Nevera,
+  bloqueo sin medidas, caché, selección cambiante, fallo y reintento.
+  Pendiente QA visual en dispositivo. Sin SQL ni publicación.
+
+
+## Carrefour habilitado en Despensa/Nevera (cliente local, backend activo, 2026-10-27)
+
+- **Revisión posterior del usuario:** rechaza la calidad de las cinco fotos
+  recortadas por umbral; no ampliar ese método a nuevas tandas. **Sustituidas por
+  las cinco nuevas imágenes ImageGen por autorización expresa del usuario**:
+  `carrefour_products.illustration_url` actualizado en una transacción, cinco
+  PNG remotos con MIME/SHA-256 comprobados y enlaces releídos con cliente público.
+  `thumbnail` y objetos anteriores conservados. Recibo:
+  `docs/carrefour-imagegen-replacement-20261027.json`; PNG/prompts locales en
+  `assets/product-cutouts/carrefour-20261027-imagegen-5/`. ImageGen modifica
+  brillo/detalles de etiquetas; el usuario solicitó vincular esta tanda tras
+  verla. TypeScript OK. La mayoría de BonÀrea no se recortó: 2.934 URL
+  oficiales PNG con alfa nativo frente a 134 recortes de la última tanda.
+  Las tandas ImageGen anteriores eran ilustraciones locales, no las fotos
+  publicadas. Los cinco recortes anteriores de Carrefour tenían alfa binario sin píxeles intermedios
+  y fuentes de 350 px; las cinco fuentes oficiales BonÀrea inspeccionadas
+  tienen 1.000–1.772 px y alfa gradual. Conservar RGB no certifica un buen recorte.
+- Por petición del usuario se excluyen Papelería, Bazar y Calzado del proceso
+  de retirada de fondo. No se eliminan ni despublican productos del catálogo.
+- Preparados caldo, aceite Bio, galletas, leche condensada y cera del hogar en
+  `assets/product-cutouts/carrefour-20261027-sample/`: originales oficiales,
+  cinco PNG transparentes, comparativa, manifiesto y verificación SHA-256/RGB.
+- Replicado el método por script de BonÀrea: solo alfa, sin cambiar dimensiones
+  ni RGB decodificado. Revisadas las cinco siluetas y el hueco del asa de la cera.
+  `scripts/preview-carrefour-cutouts.mjs` reproduce la tanda y bloquea exclusiones.
+- Carrefour añadido al selector, búsqueda por categoría/región, importación de
+  compras anteriores, refresco de imágenes y persistencia (IDs numéricos y
+  `prod*`/`fprod*`/`VC4A-*`/`VC4AECOMM-*`, los cinco formatos comprobados en BD).
+  La ficha abre Carrefour y repone en la lista con precio regional,
+  categoría e identidad de Carrefour. Compartido por Despensa/Nevera y grupos.
+- Papelería, Bazar y Calzado excluidos antes de paginar y al resolver compras,
+  incluidos productos con varias categorías; tampoco aparecen en su árbol.
+- Migración `20261027203144_carrefour_pantry_cutouts.sql` aplicada: columna
+  `illustration_url` e índice parcial. Sin cambiar RLS ni permisos.
+- Las cinco fotos están subidas al bucket existente `product-illustrations`
+  y vinculadas, con HTTP/MIME/SHA-256 verificados. `thumbnail` original intacto.
+  Recibo: `docs/carrefour-cutouts-publicacion-20261027-5.json`.
+- 199 pruebas de despensa, TypeScript y ESLint dirigido correctos. Prueba real
+  con clave pública: cinco productos en España y Catalunya, búsqueda «caldo»,
+  resolución de compras y refresco de las cinco imágenes; guardado/relectura OK.
+  Cliente pendiente de distribución y QA nativa. Sin commit, OTA ni App Store.
+
+## Despensa/Nevera: posición inicial de «Añadir balda» (local, 2026-10-27)
+
+- `PantryShelf` reserva la altura de las baldas con un espaciador en el flujo
+  de Yoga al medir el ancho; deja de depender de una altura animada inicialmente
+  indefinida que podía mantener el botón arriba hasta añadir una balda.
+- La separación de carteles sigue animada mediante padding inferior; conserva
+  el área táctil completa, geometría y scroll en ambas secciones.
+- TypeScript, ESLint dirigido y 30 pruebas de superficie correctos, incluida
+  regresión antes de actualizar estilos animados. Pendiente QA en dispositivo.
+  Sin SQL ni publicación.
+
+## Despensa/Nevera: lápiz de ubicación alineado con última fila (local, 2026-10-27)
+
+- El control de editar ubicación queda anclado abajo a la derecha del bloque
+  de opciones, a la altura de su última fila, sin pie independiente. El área
+  de opciones reserva espacio lateral para que no se superpongan los textos.
+  Conserva edición, confirmación, alta/borrado y altura medida del desplegable.
+- Sin SQL ni publicación. Pendiente QA visual en dispositivo.
+
+## Despensa/Nevera: legibilidad del botón de carrito (local, 2026-10-27)
+
+- Texto, icono y carga dentro de GlassSurface, evitando capas hermanas sobre
+  el material nativo. Cristal regular con tinte accentLight y texto ink del
+  tema, también en fallback; conserva los estados de añadir y confirmación.
+- TypeScript, ESLint de la ficha y pruebas dirigidas correctos. Pendiente
+  revisión visual en dispositivo. Sin SQL ni publicación.
+
+## Despensa/Nevera: posición libre al arrastrar (local, 2026-10-27)
+
+- Al soltar tras la pulsación mantenida, conserva la coordenada horizontal
+  elegida cuando cabe. Mantiene la elección de balda, alineación sobre ella,
+  tolerancia al soltar, bordes, tamaño y rechazo si el conjunto no cabe.
+- Los vecinos solo se desplazan al colisionar; conserva los huecos elegidos y
+  las posiciones de la balda de origen. Cancelar restaura el estado inicial.
+- `manualPosition` opcional en el formato v1 marca las posiciones conservadas:
+  normalizar, guardar, recargar, borrar otro producto y sincronizar por grupo
+  ya no compactan esas baldas. Las baldas anteriores sin posiciones manuales
+  conservan la compactación automática. Las altas pueden utilizar sus huecos.
+- Común a Despensa/Nevera y almacenamiento personal/compartido. No requiere
+  SQL nuevo. Pruebas de geometría, gesto completo, worklets serializados de
+  Expo, guardado/relectura y segundo miembro del grupo correctas. Pendiente
+  QA táctil en dispositivo; sin publicación.
+
+
+## Despensa y Nevera compartidas por grupo (2026-10-27)
+
+- `PantryScreen` espera a la hidratación de `CartContext` y selecciona el mismo
+  grupo activo que la cesta. No muestra el nombre del grupo bajo el selector
+  Despensa/Nevera; sin grupo conserva el inventario personal local anterior. No se copian existencias personales
+  a ningún grupo. La pantalla se remonta por cuenta + grupo para aislar fichas,
+  selectores, gestos y respuestas tardías.
+- Nueva tabla `group_pantry`: una fila por grupo y sección (`pantry`/`fridge`),
+  con existencias, cantidades, notas, caducidad, ubicación, baldas y carteles.
+  Todos los miembros pueden leer/editar; RLS bloquea usuarios ajenos y anon.
+  RPC `save_group_pantry` SECURITY INVOKER y revisión compare-and-set; claves
+  de grupo/sección inmutables mediante permisos de columna. Borrado de grupo
+  elimina sus inventarios por cascada.
+- `usePantryInventory` conserva `usePantryLayout` para uso personal y añade
+  guardado optimista por grupo, cola serial, combinación por instancia/campo,
+  Realtime y recuperación al enfocar/volver a primer plano o cada 15 s activo.
+  Altas independientes se conservan; un borrado remoto no se resucita. Sobre
+  el mismo campo prevalece el último guardado aceptado. Cambios incompatibles
+  en número de baldas requieren recargar con descarte explícito del pendiente.
+- Cola pendiente durable en AsyncStorage por usuario + grupo + sección;
+  reintento tras fallo, cambio de grupo y reinicio. La primera apertura de un
+  inventario compartido requiere lectura remota: no es una caché offline del
+  inventario completo. Renovación de imágenes al enfocar/volver conservada.
+- Avisos locales de caducidad reconciliados con los productos del grupo activo,
+  con identidad por grupo/sección/instancia; cambiar de grupo cancela los avisos
+  anteriores. Desactivar avisos funciona sin red. Textos nuevos ES/CA.
+- Migración **aplicada en producción**:
+  `supabase/migrations/20261027135915_shared_group_pantry.sql`. El fichero fue
+  generado por CLI y alineado con la versión real del historial remoto.
+  `supabase/tests/shared_group_pantry.sql` pasó con dos miembros y un usuario
+  externo: lectura/escritura, inicialización concurrente, revisiones obsoletas,
+  separación de Nevera, RLS, permisos y publicación Realtime. Todo el contenido
+  de prueba se revirtió con ROLLBACK; no se alteraron inventarios de usuarios.
+- Las 186 pruebas de despensa pasan, incluidas concurrencia, grupos/cuentas/
+  secciones y aislamiento al
+  desmontar, cola/reinicio, revocación, conflictos y avisos. TypeScript
+  y ESLint correctos. La batería completa conserva dos fallos ajenos: hash
+  histórico de `src/api/catalog.ts` en `comparator-strict-post-merge-evidence`
+  y prueba obsoleta `list-zones` que importa `zoneOfCategory` ya retirado.
+- Cliente solo local, sin commit, OTA ni publicación. Pendiente QA visual con
+  dos dispositivos/cuentas; las pruebas de hook y SQL no certifican entrega
+  de eventos websocket ni interacción nativa entre dispositivos.
+
+
+## Sync El Jamón: errores individuales sin bloqueo global (local, 2026-10-27)
+
+- Run `40392630172` (26/10): 7.049 productos extraídos; el SKU `11014088`
+  agotó los reintentos de ficha y quedó sin subcategoría. La validación final
+  bloqueó toda la publicación antes de escribir.
+- Corregido el sync para excluir únicamente productos sin categoría resuelta.
+  Recuentos y publicación usan las filas válidas; logs y snapshot detallan los
+  excluidos. La limpieza habitual despublica sus versiones anteriores, si existen.
+  Conserva bloqueo de pruebas parciales y mínimo de productos válidos.
+- TypeScript y cuatro pruebas de regresión correctos, incluido el caso 7.049 → 7.048.
+  Pendiente publicar el código y ejecutar el workflow. Sin SQL ni cambios remotos.
+
+## Sync Bonpreu: entorno de Actions fijado (local, 2026-10-27)
+
+- El run `40508064185` falló al instalar Chromium: `ubuntu-latest` pasó a
+  Ubuntu 26.04, no compatible con Playwright 1.60.0. El script no se ejecutó
+  ni modificó el catálogo. El último ciclo correcto (20/10, `39482306802`)
+  publicó 20.792 productos sobre Ubuntu 24.04.
+- `.github/workflows/sync-bonpreu.yml` fija `ubuntu-24.04` y Node `22.23.2`
+  (igual que `.nvmrc`), eliminando también el aviso de engine por Node 20.
+- Pendiente publicar el cambio y ejecutar el workflow para validar en Actions.
+
+## Despensa/Nevera: lista actual y acciones de ficha (local, 2026-10-27)
+
+- Debajo de notas aparece «Incluido en la lista de la compra actual» cuando
+  coincide supermercado + ID en la lista activa. Excluye artículos aplazados;
+  admite IDs antiguos de Mercadona. Consulta al abrir y al volver al primer
+  plano, descarta respuestas antiguas y limpia la suscripción al cerrar.
+  Añadir desde la ficha muestra el aviso inmediatamente tras confirmar éxito.
+- «Se ha terminado» pasa a «Eliminar» con papelera; conserva el borrado de la
+  instancia. Añadir al carrito usa GlassSurface interactivo con tinte del tema
+  y fallback opaco. Textos ES/CA. Sin SQL ni publicación.
+- TypeScript, ESLint de ficha/hook/traducciones y 176 pruebas de despensa
+  correctos, incluidas identidad, cambio de lista, errores y limpieza. Pendiente
+  QA visual/táctil nativa del botón Liquid Glass.
+
+## Despensa/Nevera: alarma de caducidad prioritaria (local, 2026-10-27)
+
+- Desde tres días naturales antes de la fecha (incluido el propio día), o si
+  ya pasó, un círculo rojo con «!» sustituye a las notas en el mismo anclaje.
+  No es pulsable ni captura gestos. Compartido por baldas/listas y ambas
+  secciones; conserva prioridad de papelera y ocultación al editar carteles.
+- La ficha conserva las notas y muestra el aviso ES/CA correspondiente en
+  Caducidad, con borde rojo y pulso suave de 800 ms por tramo. Reducir
+  movimiento mantiene el aviso fijo. Cambiar/quitar fecha y desmontar cancelan
+  la animación. El texto del producto para lectores de pantalla incluye estado.
+- Cálculo por fecha local y días de calendario, independiente del cambio de
+  hora. Un único reloj en la pantalla actualiza ambos inventarios y la ficha
+  a medianoche y al volver a primer plano; limpia temporizador y suscripción.
+- TypeScript, ESLint dirigido y 172 pruebas de despensa correctos, con límites
+  de fecha, prioridad, apertura de ficha, limpieza, movimiento reducido y reloj.
+  Pendiente QA visual/táctil en dispositivo. Sin SQL ni publicación.
+
+## Despensa/Nevera: indicador de cantidad circular (local, 2026-10-27)
+
+- Indicador de cantidad con diámetro fijo de 21,6 pt y radio de 10,8 pt.
+  Número centrado, una línea y ajuste de fuente para cifras largas; conserva
+  posición, tema, visibilidad solo para más de una unidad y gestos existentes.
+
+## Despensa/Nevera: cantidad sin multiplicador y más pequeña (local, 2026-10-27)
+
+- La pastilla muestra solo el número para cantidades mayores que uno.
+  Reducidos un 10 % ancho/alto mínimos, relleno, radio, borde y tipografía:
+  mínimo 21,6 × 18 pt y fuente 10,8 pt. Conserva anclaje y gestos.
+
+## Despensa/Nevera: cantidad visible por producto (local, 2026-10-27)
+
+- En baldas, las cantidades superiores a una unidad muestran «×2», «×3»…
+  en una pastilla de al menos 20 pt, junto al borde inferior derecho visible
+  de la foto y 4 pt hacia dentro. Usa medidas reales cuando existen y el
+  marco compacto como alternativa. Fondo opaco y colores del tema.
+- Viaja con la foto al arrastrar, se oculta con ella al abrir la ficha y no
+  intercepta gestos: tocarla abre el producto como tocar su imagen. Notas
+  permanecen arriba. La etiqueta accesible del producto incluye las unidades.
+- TypeScript, ESLint dirigido y 165 pruebas de despensa correctos (164 de la
+  suite y nueva regresión de cantidad en superficie). Pendiente QA visual en
+  dispositivo. Sin cambios de almacenamiento, SQL ni publicación.
+
+## Despensa/Nevera: botón de notas más pequeño y hacia el centro (local, 2026-10-27)
+
+- En las baldas, el botón de notas se desplaza 6 pt a la izquierda y 6 pt
+  hacia abajo desde su anclaje anterior en la esquina superior derecha.
+- Círculo e icono reducidos un 10 % (23,76 pt y 14,4 pt); el objetivo táctil
+  conserva 44 pt. Tamaño visual compartido con la vista de lista.
+- TypeScript, ESLint dirigido y 32 pruebas de notas/superficie correctos.
+  Pendiente QA visual en dispositivo. Sin SQL ni publicación.
+
+## Despensa/Nevera: baldas y espacio útil ampliados (local, 2026-10-27)
+
+- Margen lateral de las vistas de baldas: 16 → 10 pt; cada balda gana
+  12 pt de ancho total. Máximo compartido: 520 → 532 pt en pantallas grandes.
+- Margen interior de colocación: 0,02 → 0,01 por lado. El ancho útil pasa
+  del 96 % al 98 % del lienzo, además de ganar el ancho exterior. Altas,
+  compactación, arrastre y ayudas comparten estos límites en ambas secciones.
+- TypeScript, ESLint dirigido y 164 pruebas de despensa correctos.
+  Pendiente comprobación visual en dispositivo. Sin SQL ni publicación.
+
+## Despensa/Nevera: preparación antes de la primera apertura (local, 2026-10-27)
+
+- El pager prepara Despensa a partir de 350 ms tras montar Inicio y en tiempo
+  libre, aunque no sea una pestaña vecina; no cambia la selección ni el foco.
+  Su montaje lee ambos inventarios existentes por usuario. Nevera se prepara
+  en otro turno libre cuando ambos están listos y conserva su vista medida.
+- Precarga hasta doce fotos únicas por sección con sus URL originales mediante
+  la cola compartida de imágenes (dos descargas especulativas simultáneas).
+  Limpieza al desmontar/cambiar de cuenta; sin retrasar el BootLoader.
+- El medidor reutiliza geometría válida guardada para la URL exacta y la caché
+  de metadatos. No monta WebView si todas las fotos están medidas; las copias
+  nuevas heredan las medidas conocidas. Los resultados de una foto no reinician
+  las descargas pendientes del lote. Medidores independientes por sección.
+- Baldas se montan con el inventario ya leído, evitando animar desde un armario
+  vacío provisional. Los errores de carga conservan aviso y reintento propios.
+- TypeScript, ESLint dirigido y 168 pruebas de despensa/cola de imágenes
+  correctos. Incluyen preparación oculta, cancelación, aislamiento y geometría
+  persistida/obsoleta. Pendiente medir apertura fría y fluidez en dispositivo;
+  las pruebas automatizadas no certifican FPS. Sin SQL ni publicación.
+
+## Despensa/Nevera: bocadillo sin icono de cierre (local, 2026-10-26)
+
+- Retirada la flecha derecha y su espacio reservado. El bocadillo muestra
+  únicamente el texto, con relleno horizontal simétrico. Conserva cierre suave
+  al tocar fuera, volver de Android y gesto de escape de accesibilidad.
+- Sin cambios de datos, SQL ni publicación.
+
+## Despensa/Nevera: bocadillo de nota compacto (local, 2026-10-26)
+
+- Retirados el título «Notas» y el nombre del producto del bocadillo. Solo
+  muestra el texto original y la flecha de contraer, integrada a la derecha con
+  objetivo de 44 pt. Menor altura y relleno; conserva punta, animación y scroll.
+- TypeScript, ESLint focalizado y seis pruebas del bocadillo correctos.
+  QA visual iPhone 15 Pro/iOS 26.5: nota de cacao compacta y cierre correctos.
+  Sin cambios de datos, SQL ni publicación.
+
+## Despensa/Nevera: bocadillo de notas animado (local, 2026-10-26)
+
+- La nota se presenta como bocadillo con punta hacia el botón del producto.
+  Prefiere abrir arriba; si falta espacio superior se abre debajo, manteniendo
+  la punta y el contenido dentro del área segura y el scroll para notas largas.
+- Escala y opacidad parten de la punta (`transformOrigin`), con apertura suave
+  de 240 ms y cierre de 180 ms. El Modal se desmonta tras finalizar el cierre;
+  las generaciones de cancelación impiden callbacks tardíos. Reducir movimiento
+  conserva escala 1 y duración 0, con cierre inmediato.
+- TypeScript, ESLint focalizado y 163 pruebas de despensa correctos, incluidas
+  punta como origen, cierre diferido, accesibilidad de movimiento y cancelación.
+- QA iPhone 15 Pro/iOS 26.5: notas de cacao (bocadillo sobre producto) y leche
+  (bocadillo debajo por borde superior), capturas visuales y cierre con flecha
+  correctos. Sin cambios en notas/existencias, SQL ni publicación.
+
+## Despensa/Nevera: lectura de notas sobre el producto (local, 2026-10-26)
+
+- Los productos con notas no vacías muestran un botón con icono de documento
+  en la esquina superior derecha visible de la foto, con círculo de 26,4 pt,
+  icono de 16 pt y objetivo táctil de 44 pt. Comparte anclaje y capa 10 con la
+  papelera; modo borrado y edición de carteles lo ocultan. Disponible en lista.
+- `PantryNoteButton` abre un Modal nativo transparente por encima de baldas,
+  carteles y fotos, anclado sobre el botón y limitado al área segura. Muestra
+  el nombre y la nota original, incluidos saltos de línea; el texto largo se
+  desplaza. Flecha «Contraer nota», toque fuera y volver de Android cierran.
+- Leer no abre la ficha ni escribe inventario. Cambiar de vista/sección,
+  ocultar el producto, cambiar nota/dimensiones o desmontar invalida medidas
+  tardías y cierra el panel. Textos ES/CA, tema y accent dinámicos.
+- TypeScript y ESLint focalizado correctos; 161 pruebas de despensa correctas.
+  Incluyen apertura/cierre, contenido, límites, medidas tardías, prioridad de
+  papelera, anclaje y aislamiento en baldas/listas de ambas secciones.
+- QA iPhone 15 Pro/iOS 26.5: apertura y cierre de la nota de leche en baldas y
+  lista, captura visual del panel superpuesto y desaparición de notas al activar
+  borrado. Sin modificar notas ni existencias. Sin SQL ni publicación.
+
+## Despensa/Nevera: animación del bloque Baldas (local, 2026-10-26)
+
+- «Baldas» replica la transición de «Ubicación»: altura medida, opacidad y
+  giro de flecha de 180°, con 240 ms y easing cúbico de entrada/salida.
+  Mantiene las opciones montadas durante la contracción, sin capturar toques
+  ni exponerlas a accesibilidad cuando está cerrado. Reducir movimiento usa 0 ms.
+- El aviso de grupo lleno forma parte del contenido medido. Sin cambios de
+  selección, persistencia, SQL ni publicación.
+
+## Despensa/Nevera: selector de baldas y herencia de carteles (local, 2026-10-26)
+
+- La ficha del producto incluye el bloque «Baldas», con el cartel actual y
+  selector de los carteles de la sección activa. Cambiarlo mueve solo esa
+  instancia y conserva cantidad, notas, caducidad, ubicación y geometría.
+- Un cartel agrupa su balda y las siguientes sin cartel, hasta el próximo
+  cartel o el final. La pertenencia se deriva de la balda física y los carteles
+  actuales, sin duplicarla en almacenamiento. Antes del primer cartel no hay
+  grupo asignado; los carteles sin nombre usan el número de balda.
+- Seleccionar el grupo actual conserva la posición física. Cambiar de grupo
+  busca sitio desde la balda con cartel por sus continuaciones; si está lleno,
+  no guarda ni mueve el producto y la ficha permite elegir otro. Las altas
+  desde catálogo aplican la misma capacidad de grupo y siguen siendo atómicas.
+- La regla reemplaza la selección anterior limitada a una sola balda física.
+  Arrastrar sigue eligiendo una balda física y la ficha refleja su grupo.
+- TypeScript, ESLint focalizado y 155 pruebas de despensa correctos: herencia,
+  límites entre carteles, cambios de cartel, movimientos, metadatos, grupo
+  lleno, continuación en altas y aislamiento Despensa/Nevera.
+- Textos ES/CA y guardado v1 existentes. Sin SQL ni publicación. Pendiente
+  comprobación visual/táctil nativa del nuevo bloque.
+
+## Cesta: agrupar por subcategoría del supermercado (histórico, 2026-10-26)
+
+- La lista personal y la cesta de grupo usan el último nivel de la categoría
+  guardada por el retailer (por ejemplo, la hoja N2 cuando llega una ruta
+  `N1 › N2`). Cada supermercado mantiene así sus propios nombres de sección.
+- Eliminado el mapa local de palabras clave y zonas canónicas; el nombre del
+  producto ya no se usa para reclasificar. Los artículos sin categoría quedan
+  en «Otros». Los grupos se ordenan alfabéticamente y sus artículos conservan
+  pendientes primero y orden alfabético.
+- No requiere migración: reutiliza `category_name` en `list_items` y
+  `purchase_items`. El cambio afecta a la presentación y agrupación actuales.
+- Mercadona: la pantalla de productos debe guardar su `subcategoryName` (N2),
+  no el `categoryName` padre (N1); búsquedas y fichas usan el último nivel de
+  `product.categories`. El adaptador ligero ya trae N2 en `category_name`.
+
+## Despensa/Nevera: respuesta visual al pulsar la papelera (local, 2026-10-26)
+
+- Las papeleras de producto reducen su opacidad mientras se mantienen pulsadas,
+  tanto en baldas como en lista, compartido por Despensa y Nevera. Respuesta
+  inmediata sin animación y objetivo táctil de 44 pt conservado.
+- No cambia el borrado ni su persistencia. Sin SQL ni publicación.
+
+## Despensa/Nevera: capa táctil de papelera protegida (local, 2026-10-26)
+
+- Corregido `PantryShelf`: el mapper animado compartido de posición incluía
+  `zIndex: 0`, que sobrescribía el `zIndex: 10` de la papelera hermana y podía
+  dejar su objetivo táctil detrás de productos vecinos. Posición y capa visual
+  del producto usan ahora mappers independientes; la papelera conserva su capa.
+- Común a Despensa/Nevera. No cambia el callback de borrado, guardado ni tamaño.
+- Regresión comprueba que la posición animada conserva la capa 10 y que el
+  producto arrastrado sigue elevándose a 20. TypeScript, ESLint focalizado y
+  151 pruebas de despensa correctos. Pendiente comprobar el toque en nativo.
+  Sin SQL ni publicación.
+
+## Despensa/Nevera: vecinos se apartan durante el arrastre (local, 2026-10-26)
+
+- Al pasar una foto por una balda se comprueba si cabe el conjunto completo y
+  se previsualiza su inserción entre los vecinos según el punto señalado. Los
+  vecinos se desplazan con animación de 150 ms; la foto sostenida sigue al dedo
+  libremente, sobre baldas y productos. Usa medidas visibles sin reducir fotos.
+- Cada vista previa se calcula desde un snapshot del inicio del gesto; no
+  acumula desplazamientos ni oscila al sostener el mismo punto. Si no cabe o
+  sale del armario se restaura la disposición inicial; cancelar restaura todos
+  los vecinos. Solo guarda al soltar, con el ancla del vecino siguiente y la
+  revalidación existente del estado vivo. Retorno/ajuste de foto en 220 ms.
+- Aceptación tolerante por balda y capacidad total sustituye el requisito de
+  tener un hueco vacío previo. Ayudas verdes se recalculan sobre la vista previa.
+  Misma implementación para Despensa/Nevera y todos los productos medidos.
+- TypeScript, ESLint focalizado y 151 pruebas de despensa correctos. Incluye
+  inserción entre baldas, hover repetido estable, balda llena, cancelación de
+  todos los vecinos, no guardar durante el gesto y worklets reales de Expo.
+- QA iPhone 15 Pro/iOS 26.5: captura durante arrastre confirma que el pan se
+  aparta al pasar la leche; reordenación guardada y devuelta al orden previo con
+  otro arrastre. Sin publicación ni SQL.
+
+## Despensa/Nevera: elegir balda antes de confirmar (local, 2026-10-26)
+
+- Retirado el texto de artículos seleccionados del pie del selector. Nuevo
+  botón «Ubicar productos» abre una revisión con foto, nombre y selector de
+  balda independiente para cada producto. Solo ofrece baldas con cartel de la
+  sección activa; conserva nombre y emoticono, con número si el cartel está vacío.
+- «Sin seleccionar balda» es opcional y permite colocación automática donde
+  haya espacio. Volver al catálogo mantiene las decisiones; desmarcar un
+  producto limpia su elección. No escribe hasta «Añadir a la despensa/nevera».
+- Reserva primero las baldas elegidas para no consumirlas con altas automáticas;
+  mantiene el orden de selección guardado. Una balda elegida llena rechaza el
+  lote completo y permite cambiar la elección/reintentar, sin trasladar ese
+  producto a otra balda. Compras y persistencia por usuario/sección intactas.
+- TypeScript y ESLint focalizado correctos; 85 pruebas dirigidas correctas,
+  incluidas revisión, volver, elección opcional, baldas con cartel, reserva,
+  rechazo atómico y aislamiento. En la suite completa: 146/150; fallan cuatro
+  pruebas de arrastre en `pantry-surface`/`pantry-worklets`, que ejecutan módulos
+  de geometría y baldas ajenos a este cambio. Pendiente QA visual/táctil nativa.
+  Sin SQL ni publicación.
+
+## Despensa/Nevera: aceptación tolerante al soltar (local, 2026-10-26)
+
+- `pantryDropPlacement` elige la balda más cercana y busca sus huecos donde
+  realmente cabe la foto, usando las mismas medidas visibles que las ayudas.
+  Se elimina la exigencia de acertar a unos 20 pt de la superficie o encajar
+  completamente la foto en el hueco al soltar.
+- Acepta apuntar al hueco con parte de la foto y un margen horizontal adicional
+  de 0,04 del lienzo; ajusta el centro a una posición válida. Conserva límites
+  exteriores del armario y no desplaza productos hacia huecos remotos ni acepta
+  huecos insuficientes por ancho/altura. No cambia el arrastre libre ni su
+  animación: el ajuste ocurre solo al soltar, común a Despensa/Nevera.
+- Pruebas con el worklet serializado de Expo: soltar desalineado verticalmente,
+  sobre el inicio del hueco con media foto sobre el vecino, cerca de un borde,
+  hueco demasiado pequeño, producto eliminado y rechazo de regiones lejanas.
+  Sustituye las comprobaciones estrictas de la entrada anterior.
+- TypeScript, ESLint focalizado y 144 pruebas de despensa correctos.
+
+## Despensa/Nevera: arrastre libre y validación al soltar (local, 2026-10-26)
+
+- La foto sostenida sigue el dedo mediante coordenadas visuales compartidas en
+  UI, por encima de baldas y productos. Ya no compacta ni salta entre baldas
+  durante el gesto; vecinos e inventario permanecen quietos hasta soltar.
+- Al soltar, `pantryDropPlacement` valida ancho visible, bordes, altura, colisión
+  y cercanía a la superficie (0,045 de altura de referencia, unos 20 pt), con
+  offsets de carteles. Soltar entre baldas, fuera del armario o encima de otra
+  foto se rechaza sin guardar. La posición inicial se conserva durante el gesto.
+- Destino válido: inserta/compacta y guarda al soltar. Destino inválido o gesto
+  cancelado: retorna al origen. Foto flotante animada durante 220 ms al destino
+  final/origen; respeta movimiento reducido. Conserva pulsación de 350 ms,
+  huecos verdes, acciones accesibles y lógica compartida con Nevera.
+- TypeScript, ESLint focalizado y 143 pruebas de despensa correctos. Regresiones
+  de continuidad horizontal/vertical, solapamiento temporal permitido, vecinos
+  inmóviles, retorno por cancelación/soltar entre baldas/encima de fotos y
+  validación de drops en worklets serializados reales de Expo.
+- QA iPhone 15 Pro/iOS 26.5: captura durante arrastre muestra la leche flotando
+  por encima del borde de la balda; al soltar entre baldas retorna al origen y
+  desaparecen las ayudas. Sin cambios persistentes por esa prueba ni publicación.
+
+## Despensa/Nevera: eliminar baldas vacías (local, 2026-10-26)
+
+- En edición aparece una papelera a la derecha, debajo de «+ ↓», solo en las
+  baldas sin productos. La comprobación usa todo el inventario, incluidos los
+  pendientes de colocar, y se revalida al borrar sobre el estado actual.
+- Elimina también el cartel de esa balda; desplaza hacia arriba los productos
+  y carteles inferiores conservando sus datos. Permite reducir hasta una balda.
+  El formato v1 conserva ahora una o dos baldas tras recargar; inventarios nuevos
+  siguen empezando con tres. Guardado y reintento existentes por usuario/sección.
+- Objetivo táctil completo de 44 pt dentro de sus contenedores, textos ES/CA,
+  y funcionalidad común a Despensa/Nevera. Sin SQL ni publicación.
+- TypeScript, ESLint focalizado y 143 pruebas de despensa correctos: borrado
+  intermedio/primero/último, bloqueo por productos/pendientes, datos y carteles,
+  persistencia del hook real, aislamiento de usuario/sección y controles.
+  Pendiente QA visual/táctil nativa.
+
+## Despensa/Nevera: mover mediante pulsación mantenida y huecos disponibles (local, 2026-10-26)
+
+- El pan se activa tras 350 ms manteniendo pulsado (`activateAfterLongPress` de
+  RNGH); un toque breve sigue abriendo el producto. Conserva reordenación y
+  cambio de balda, compactación por foto visible y acciones accesibles.
+- Mientras se sostiene una foto, contornos verdes discontinuos muestran los
+  intervalos vacíos donde cabe por ancho visible y altura de balda. Excluyen la
+  propia instancia, reservan márgenes y se actualizan con la vista previa.
+  El producto sostenido se eleva visualmente. Al soltar/cancelar o cambiar el
+  inventario/modo se limpian las ayudas; solo un producto puede moverse a la vez.
+- Implementación común a Despensa/Nevera y a todos los productos. Las ayudas
+  no capturan toques ni modifican fotos, cantidades o metadatos. ES/CA actualizados.
+- TypeScript, ESLint focalizado y 137 pruebas de despensa correctos, incluyendo
+  los worklets serializados reales de Expo, cálculo de huecos para fotos anchas/
+  estrechas, altura insuficiente, activación, ocultación y cancelación.
+- QA iPhone 15 Pro/iOS 26.5: pulsación sin desplazamiento muestra los huecos,
+  soltar los oculta, reordenación horizontal con gesto sostenido correcta y
+  balda llena rechaza el traslado. Orden de prueba restaurado. Sin publicación.
+
+## Despensa/Nevera: insertar una balda debajo (local, 2026-10-26)
+
+- En modo edición, cada balda muestra a la derecha el botón «+ ↓», también
+  sin cartel. Inserta una balda justo debajo; los productos y carteles de las
+  inferiores se desplazan juntos, conservando orden, cantidades, caducidad,
+  notas, medidas de imagen y ubicaciones de cocina.
+- Disponible en Despensa y Nevera, con acabado propio, objetivo táctil de 44 pt
+  y etiqueta accesible ES/CA. Usa el guardado v1 por usuario/sección y sus
+  avisos/reintento existentes. No requiere SQL ni publicación.
+- TypeScript y ESLint focalizado correctos. 135 pruebas de despensa correctas,
+  con regresión de inserción intermedia, primera/última balda, carteles,
+  recarga y botón en ambas secciones. Pendiente QA visual/táctil nativa.
+
+## Despensa/Nevera: corrección del crash al arrastrar (local, 2026-10-26)
+
+- `compactPantryRow` capturaba `nextPackedPantryPlacement` antes de inicializarse:
+  Expo transforma los worklets y esa dependencia quedaba `undefined` en UI.
+  Movido el auxiliar antes de su consumidor; geometría y espaciado intactos.
+- Nueva regresión `scripts/tests/pantry-worklets.test.mjs`: usa el preset real
+  de Expo y ejecuta el código serializado con sus cierres capturados. Reproduce
+  `nextPackedPantryPlacement is not a function` antes del cambio; después verifica
+  compactación, reordenación y traslado entre baldas correctamente.
+- Typecheck, ESLint del módulo y 129 pruebas de despensa correctos.
+  QA nativo en iPhone 15 Pro/iOS 26.5: arrastrada la leche hacia la derecha
+  pasando el pan, confirmado visualmente el nuevo orden sin error y devuelta
+  mediante arrastre al orden original. Sin SQL ni publicación.
+
+## Despensa/Nevera: selección múltiple al añadir (local, 2026-10-26)
+
+- El selector permite marcar y desmarcar productos en lista y cuadrícula.
+  Conserva la selección por supermercado/ID entre búsquedas, categorías,
+  paginación y cambios de supermercado/vista. No guarda altas hasta confirmar.
+- Barra inferior con contador y «Añadir a la despensa/nevera», textos ES/CA y
+  estado accesible. Cerrar descarta la selección. Las compras siguen usando
+  su importación existente.
+- Confirmación atómica: si no caben todos, no añade ninguno y mantiene el
+  selector y la selección con aviso. Si caben, guarda en una actualización y
+  cierra. Conserva geometría, productos pendientes y aislamiento por sección.
+- TypeScript, ESLint focalizado, diff y 132 pruebas de despensa correctos;
+  incluyen selección entre supermercados con el mismo ID, desmarcado, alta
+  conjunta, rechazo parcial y reintento. Pendiente QA visual/táctil nativa.
+  Sin SQL ni publicación.
+
+## Despensa/Nevera: compactación por bordes visibles (local, 2026-10-26)
+
+- Cada balda se compacta desde la izquierda, con `PANTRY_PRODUCT_GAP` (0,012 del
+  ancho de lienzo, unos 4 pt en este iPhone) entre bordes visibles. Cierra también
+  los huecos excesivos de envases estrechos. Conserva tamaño de fotos, orden
+  visual dentro de la balda y orden de registros/lista. Altas, borrados, medidas
+  nuevas, lecturas y guardado usan la misma compactación.
+- Arrastrar inserta el producto entre vecinos, desplazándolos en la vista previa
+  y compactando origen/destino. Si no cabe, rechaza la inserción completa.
+  El commit guarda los vecinos afectados, usa la geometría viva y un ancla de
+  siguiente producto para conservar la intención aunque lleguen nuevas medidas.
+  Cancelar restaura el snapshot actual sin escribir. Acciones accesibles de
+  izquierda/derecha reordenan una posición; arriba/abajo conserva baldas.
+- `pendingPlacement?: true` identifica el overflow en el layout v1 existente;
+  espera detrás de los productos ya colocados y se elimina al recuperar sitio.
+  Evita intercambiar productos colocados/pendientes en cada recarga. Cantidades,
+  caducidades, notas, carteles y aislamiento por usuario/sección se conservan.
+- Encontrado en QA: las fotos oficiales `images.bonarea.com` carecen de cabecera
+  CORS, por lo que cinco fotos de esta despensa seguían sin medida. El decoder
+  usa ahora fetch/FileReader nativos y entrega los bytes originales como data
+  URL al canvas local. Sin dependencia de CORS del CDN, cambios de foto ni nuevas
+  librerías. Dos descargas simultáneas, timeout/cancelación al cambiar inventario
+  y caché acotada existente. Conserva alternativa de cuadrado completo si falla.
+- Al cambiar medida o URL se mantiene el borde izquierdo previo antes de
+  compactar para evitar que nuevos márgenes transparentes cambien el orden.
+- TypeScript, ESLint focalizado, diff y 128 pruebas correctos. Incluyen anchos
+  estrechos/anchos/asimétricos, margen uniforme, idempotencia con overflow,
+  inserción, rechazo atómico, cancelación, accesibilidad, medida tardía, blob
+  nativo, aislamiento de inventarios y conservación de existencias.
+- QA iPhone 15 Pro/iOS 26.5 tras relanzar: balda Quesos compactada, incluidos
+  pollo bonÀrea y leche Mercadona; 31/31 instancias con medida frente a 26/31
+  anteriores. Margen geométrico de 0,012 verificado en la balda. Revisión visual
+  de otras baldas visibles; no se ha probado arrastre con dedo en dispositivo
+  físico. Sin SQL ni publicación. Sustituye la política anterior de mantener
+  huecos guardados mientras no hubiera solapamiento.
+
+## Despensa/Nevera: separación por fotografía visible (local, 2026-10-26)
+
+- Colisiones, límites de balda, altas (catálogo y compras), arrastre y recuperación
+  usan los bordes visibles izquierdo/derecho de cada foto y el margen existente
+  `PANTRY_PRODUCT_GAP`. Tienen en cuenta transparencia asimétrica y el ajuste
+  `contain`; ya no dependen del ancho genérico del 55 %. Tamaño de foto intacto.
+- El área de selección de las fotos medidas también sigue su ancho visible;
+  conserva el centro del lienzo y la papelera. Los worklets reciben únicamente
+  geometría, sin nombres ni URL. El commit de arrastre revalida con la medida
+  actual para no sobrescribir una medición recibida durante el gesto.
+- Un único decodificador para la sección activa mide también los productos
+  pendientes de colocar, sin activar el modo borrado. Las URL se mantienen
+  estables al recibir metadatos para no reiniciar las descargas. La caché en
+  memoria se reaplica al cambiar de sección/añadir copias.
+- `visibleBounds` y `boundsImageUrl` se guardan por instancia en el layout v1
+  existente, aislado por usuario/sección. Se reutilizan al recargar sin conexión
+  y para añadir copias de una foto ya presente. Se invalidan si cambia la URL;
+  las respuestas tardías solo actualizan instancias vivas con la misma imagen.
+- Si una imagen aún no se ha medido, o falla la lectura/CORS, reserva su cuadrado
+  completo de forma conservadora; al medir se libera espacio. Esto puede mover
+  productos guardados de balda en la primera carga. Si no caben en ninguna,
+  permanecen guardados y accesibles como pendientes; nunca se eliminan ni reducen.
+- TypeScript, ESLint focalizado y 116 pruebas correctos: caso pan/pasta, fotos
+  anchas/estrechas/asimétricas, arrastre, overflow, persistencia real del hook,
+  caducidad/notas/cantidades, aislamiento y borrados frente a respuestas tardías.
+- iPhone 15 Pro/iOS 26.5: relanzada la app, entrada en Despensa y cambio Armario/
+  Lista comprobados. Las baldas visibles muestran las fotos separadas; sin
+  errores de JS en el registro. No se ha hecho un recorrido completo de todas
+  las baldas ni pruebas de arrastre en dispositivo físico.
+- Sin migración SQL ni publicación. Este apartado sustituye la limitación
+  anterior del decodificador exclusivo para el modo de eliminación.
+
+## Pulsación de papelera y borrado de existencias (local, 2026-10-26)
+
+- La papelera de cada producto se renderiza en una capa hermana de 44×44 pt,
+  sobre los productos y fuera de su marco compacto/gestos de selección y
+  movimiento. Esto permite pulsar toda el área aunque la esquina visible de
+  la foto sobresalga del marco de colisión; conserva anclaje y tamaño visual.
+- `onPress` elimina por `instanceId` mediante el callback de su sección y
+  `usePantryLayout.update`: retirada inmediata y guardado AsyncStorage por
+  usuario/sección. La otra sección y otras copias del mismo producto permanecen.
+  Los fallos de guardado usan el aviso/reintento existente.
+- TypeScript, ESLint focalizado y 106 pruebas correctos. Regresión de modo
+  borrado en baldas/lista, instancia elegida, escrituras y aislamiento de
+  Despensa/Nevera. Pendiente de comprobar la pulsación nativa en dispositivo.
+
+## Papelera de producto anclada a la fotografía visible (local, 2026-10-26)
+
+- Ajuste posterior: icono aumentado de 12 a 16 pt en baldas y lista;
+  círculo de 26,4 pt y anclaje sin cambios.
+
+- Las baldas de Despensa/Nevera calculan el rectángulo de píxeles visibles de
+  cada imagen (alfa >= 16), incluido su centrado con `contentFit="contain"`.
+  La papelera se centra en su esquina superior derecha; conserva círculo de
+  26,4 pt, icono de 16 pt y área táctil de 44 pt, también si sobresale del
+  marco compacto de colisión. No cambia la fotografía ni la posición guardada.
+- Un WebView invisible por sección en modo borrado decodifica como máximo dos
+  imágenes a la vez, a un máximo de 512 px. Caché de metadatos en memoria por
+  URL (máximo 512), sin datos de usuario ni nuevas dependencias/migraciones.
+  Cambiar la URL requiere una nueva medida. Si falla la descarga/lectura CORS,
+  se conserva la posición anterior como alternativa y se reintenta al reactivar
+  el modo. Sin conexión, la caché en memoria sigue disponible.
+- TypeScript, ESLint focalizado y 105 pruebas de despensa correctos, con casos
+  de transparencia, imágenes no cuadradas, puente de mensajes y anclaje del
+  botón. Pendiente de QA visual/táctil nativa y distribución.
+
+## Despensa/Nevera: modo de eliminación directa (local, 2026-10-26)
+
+- Ajuste visual posterior: papelera de producto un 40 % menor (círculo de
+  26,4 pt e icono de 12 pt), manteniendo el objetivo táctil de 44 pt.
+
+- Nuevo botón de papelera a la izquierda de añadir producto. Activa/desactiva
+  las papeleras rojas en la esquina superior derecha de cada producto; el
+  botón de modo queda rojo mientras está activo.
+- Cada papelera elimina la instancia completa y su cantidad con la persistencia
+  existente por usuario/sección. Disponible en baldas, lista y productos sin
+  espacio. En este modo no se abre la ficha ni se arrastran productos.
+- Añadir o editar carteles desactiva el modo; cambiar de sección también.
+  Textos accesibles ES/CA. Sin migración SQL ni publicación.
+- TypeScript, ESLint focalizado y 100 pruebas de despensa correctos.
+  Pendiente de comprobación visual/táctil nativa.
+
+## BonÀrea: catálogo activo completado con fotos sin fondo (producción, 2026-10-26)
+
+- Completados **135 productos**: 90 alimentos/bebidas con referencia `03*`
+  y los 45 pendientes anteriores. El recuento previo de 88 adicionales era
+  incorrecto; eran 90. Supabase confirma **3.008 activos con imagen y cero
+  pendientes**, y 3.068 productos con imagen incluyendo no activos.
+- Publicados 134 PNG nuevos en `product-illustrations/bonarea/cutouts-20261026/`
+  y enlazado un PNG oficial ya transparente en `bonarea_products.illustration_url`.
+  El usuario autorizó expresamente el recorte mediante script. Se modificó solo
+  alfa: igualdad RGB y resolución verificadas para los 134 recortes. La prueba
+  ImageGen que alteraba el brillo se descartó y eliminó.
+- Revisadas las fotos y máscaras. Los 134 objetos públicos devuelven HTTP 200
+  y el mismo SHA-256 del archivo aprobado; los 135 enlaces coinciden con la tabla.
+  Los 2.933 enlaces anteriores conservan su digest. El límite de archivo del
+  bucket se amplió temporalmente para 11 originales grandes y quedó restaurado
+  a 3 MiB; sin cambios de accesos ni políticas.
+- Recuperadas dos fuentes: Ramón Bilbao desde su JPG oficial (el catálogo
+  indicaba foto ausente) y Plum Cake Menal 600 g desde la ficha de AECOC/Pa de
+  Mel (la foto de BonÀrea muestra un embutido). `thumbnail` permanece original.
+- Eliminadas imágenes, scripts, modelos, dependencias y manifiestos temporales
+  de esta tanda: 3.346 archivos, 426.250.212 bytes, más la prueba ImageGen.
+  TypeScript correcto. Recibo resumido:
+  `docs/bonarea-cutouts-publicacion-20261026-final.json`.
+
+
+## Despensa/Nevera: refresco de imágenes guardadas (local, 2026-10-26)
+
+- La URL de cada producto estaba persistida en AsyncStorage; cambiar
+  `illustration_url` en Supabase solo afectaba a nuevas selecciones.
+- `usePantryLayout` consulta ahora las imágenes al recibir foco y al volver
+  al primer plano. `fetchPantryImageUrls` agrupa por súper/ID en lotes de 100,
+  sin exigir publicación/disponibilidad para existencias ya compradas.
+- Solo actualiza URL válidas que cambian, conservando posición, cantidad,
+  notas, caducidad, carteles y ubicación. Fusiona sobre el estado actual;
+  no restaura borrados ni pisa imágenes más recientes. Cancela al perder
+  foco/desmontar; sin conexión conserva las imágenes guardadas.
+- TypeScript, ESLint focalizado y 99 pruebas de despensa correctos.
+  Sin migración SQL. Corrección local, pendiente de distribución y QA nativa.
+
+## Albahaca Hacendado: imagen sin fondo aprobada y publicada (2026-10-26)
+
+- Producto Mercadona `34128`: el usuario aprueba la prueba ImageGen mostrada.
+  Sustituida su `illustration_url` por `mercadona/34128/e8de6346726372b1.png`.
+  `thumbnail` permanece intacto. MIME, SHA-256 remoto y enlace guardado verificados.
+- Fuente, imagen y prompt en `assets/product-cutouts/mercadona-34128/`.
+  TypeScript correcto. Las instancias locales ya guardadas pueden conservar
+  la URL anterior; nuevas selecciones reciben la imagen aprobada.
+- Aprobación específica de esta imagen; resto del catálogo pendiente.
+
+## Mercadona: cambio a fotos sin fondo, muestra pendiente (2026-10-26)
+
+- El usuario solicita sustituir el diseño ilustrado por las fotografías
+  originales con fondo transparente; elige primero una muestra de cinco.
+- Pruebas locales en `assets/product-cutouts/mercadona-20261026-sample/`:
+  10699, 12000, 16452, 4040 y 4193. ImageGen altera tonos/contraste/detalles;
+  no cumplen la conservación exacta de la foto y no se publican.
+- Sin cambios en enlaces de Supabase ni borrados remotos. Sustitución pendiente.
+- Esta decisión sustituye la directriz histórica de ilustrar Mercadona.
+
+## Nevera: mismas funciones que Despensa (local, 2026-10-22)
+
+- Nevera incorpora el selector de baldas/lista, las acciones flotantes de añadir
+  producto y editar, y los carteles con nombre, emoticono y borrado. Reutiliza
+  el editor de baldas, sus bloqueos de interacción y las animaciones de
+  Despensa; los carteles, botones y fondo conservan el acabado azul de Nevera.
+  Se retiran los huecos «+» de productos, igual que en Despensa.
+- Las vistas y sus listas permanecen montadas y conservan su desplazamiento;
+  cada sección recuerda su propia vista durante la sesión. Productos, baldas,
+  carteles y ubicaciones siguen guardándose por usuario y sección en las
+  claves existentes. Los callbacks de carteles comprueban qué sección está
+  en edición para evitar escrituras tardías al cambiar de sección.
+- «Mis compras» también está disponible al añadir a Nevera. Comparte la misma
+  importación atómica con cantidades y control de espacio; el destino activo
+  llega al historial y a los textos ES/CA del botón y de productos no disponibles.
+- Sin migración SQL. Cambio local pendiente de publicar. TypeScript, ESLint
+  focalizado y 94 pruebas de despensa/nevera correctos. En iPhone 15 Pro se
+  comprueban selector, lista vacía, alta desde catálogo, ficha y retirada del
+  producto, y creación/edición/eliminación de un cartel azul. Los datos de
+  prueba se retiran después; la Nevera vuelve a quedar vacía.
+
+## Sin gluten por nombre: Ametller, El Jamón, Hipercor, HiperDino, Lidl y Mercadona (2026-10-22)
+
+- Migración `20261022125140_name_gluten_free_catalogs.sql` aplicada. Publicados
+  clasificados: Ametller 44, El Jamón 38, Hipercor 1.978, HiperDino 84, Lidl 2 y
+  Mercadona 49; totales con no publicados: 48/42/2.418/84/2/53. Cero NULL y
+  discrepancias frente a la regla por nombre en las ocho tablas afectadas.
+- Detector compartido en `scripts/lib/gluten-free-names.mjs` y función SQL
+  `public.catalog_name_gluten_free(text)`: variantes ES/CA/otros idiomas,
+  abreviaturas explícitas y errores de escritura observados. Excluye glutamato,
+  glutamina y Gluta-Hya. S/G exige un tipo de alimento para evitar «sin gas».
+  Coincidencia JS/SQL verificada sobre 2.678 nombres y casos de control.
+- Los seis syncs escriben la bandera; Ametller y Mercadona revisan ES y CA tras
+  completar la traducción. Lidl e Hipercor la guardan también en sus maestras
+  actuales (`*_product_master`); las vistas por tienda/centro la proyectan con
+  `security_invoker=true`. Espejos legados también rellenados. No se añade
+  ninguna columna física a las tablas de precios.
+- App: carga progresiva 80/1.000 y ficha sin gluten en Ametller, El Jamón,
+  HiperDino, Lidl y Mercadona. Mercadona pasa de ILIKE por nombre a la bandera,
+  permite los cuatro órdenes de precio y mantiene región. Lidl conserva tienda
+  seleccionada y recarga al cambiarla. Ficha Mercadona obtiene la bandera en la
+  consulta de espejo que ya realizaba, sin una petición adicional.
+- Hipercor: por decisión del usuario se prepara clasificación, sync y
+  `fetchHipercorGlutenFreeProducts(centerId, ...)`, sin añadirlo al selector ni
+  activar toda su integración. El centro es explícito, sin inferirlo del CP.
+  Centro 010130: 1.975 disponibles. Ver `HIPERCOR.md`.
+- Índices aplicados. Primera página SQL: ~0,36–0,99 ms en los cinco catálogos
+  activos; Hipercor ~6,56 ms. Sin red/renderizado. TypeScript, ESLint, sintaxis y
+  21 pruebas correctos; búsquedas Lidl, acceso público y seguridad verificados.
+  App y sync locales, pendientes de publicar. Reglas y mantenimiento en
+  `scripts/README-gluten-free-names.md`.
+
+## Sin gluten por categorías: Ahorramás, BM, Caprabo, Consum y Eroski (2026-10-22)
+
+- Backfill aplicado en producción con
+  `20261022121240_category_gluten_free_catalogs.sql`. Productos publicados
+  marcados: Ahorramás 10, BM 80, Caprabo 77, Consum 13 y Eroski 116; totales
+  incluyendo no publicados: 10, 81, 88, 13 y 139. Cero NULL y discrepancias.
+- Las categorías exclusivas están centralizadas en
+  `scripts/lib/gluten-free-categories.mjs`. Consum: 2717/5016/5338; BM: 4110;
+  Eroski/Caprabo: 5000385/2060143/2060863/2059795; Ahorramás: galletas,
+  cereales y harina sin gluten. Se excluyen las ramas mixtas de pasta integral
+  y sin gluten: contienen productos con gluten. No se infiere desde el nombre.
+- BM usa todas las categorías originales, no solo la pareja N1/N2 de la app.
+  La bandera permanece en `bm_products` y se proyecta en `bm_product_locations`
+  con `security_invoker=true`; la búsqueda RPC sigue funcionando. La carga
+  conserva ubicación/disponibilidad BM y región/precio zonal Consum.
+- Los cinco syncs rellenan la bandera; Ahorramás, Eroski y Caprabo conservan
+  ahora las pertenencias múltiples al deduplicar. BM une las categorías de
+  todas las zonas de la ejecución. El backfill usa las pertenencias guardadas;
+  próximos syncs podrán recuperar categorías secundarias perdidas anteriormente.
+- Catálogo con filtro persistente y páginas de 80 y hasta 1.000; fichas con
+  «Sin gluten» e icono `barley-off`. Índices parciales en las cuatro tablas con
+  precios y en la maestra BM. Primera página SQL (`EXPLAIN ANALYZE`):
+  Ahorramás ~0,16 ms, Consum ~0,23 ms, Eroski ~0,50 ms, Caprabo ~0,45 ms;
+  BM ~3,14 ms para 77 productos disponibles en una zona. Sin medición de red ni
+  renderizado. Base de datos aplicada; app y sync locales sin publicar.
+- Validación: TypeScript, ESLint, sintaxis de scripts y diff correctos; ocho
+  pruebas existentes y regresión de pertenencias múltiples/categoría secundaria
+  BM comprobadas. Lectura pública de las cinco tablas/vista verificada.
+
+## Sin gluten en Plusfresc y Sorli (producción/local, 2026-10-22)
+
+- La columna `gluten_free_label` se actualiza desde las etiquetas explícitas del
+  catálogo: Plusfresc `raw.characteristics[].id = "SGL_SI"`; Sorli
+  `raw.agrupaciones[].idAgrupacion = 4` («Sin Gluten»). Los syncs mantienen la
+  columna en cada upsert.
+- Backfill aplicado con
+  `20261022145000_plusfresc_sorli_gluten_free_labels.sql`: 698 productos
+  publicados de Plusfresc y 1.199 de Sorli marcados (720 y 1.275 en total);
+  cero NULL y cero discrepancias frente a `raw`. Índices parciales para precio y precio unitario
+  aplicados en ambos sentidos.
+- El Catálogo carga páginas progresivas de 80 y hasta 1.000, conserva el centro
+  elegido en Plusfresc y muestra «Sin gluten» con `barley-off` en las fichas.
+  Primera página `EXPLAIN ANALYZE`: Plusfresc ~38,5 ms a ~0,55 ms y Sorli
+  ~40,6 ms a ~0,51 ms. App y sync locales pendientes de publicar.
+
+## Despensa: posición de carteles y botones de alta (local, 2026-10-22)
+
+- Corregida la reducción de toda la despensa tras animar su altura: el marco
+  deja de combinar `aspectRatio` con una altura explícita animada, que hacía
+  que Yoga redujera también el ancho. La medida horizontal vuelve a depender
+  solo del espacio disponible; en iPhone 15 Pro se comprobó visualmente el
+  tamaño al entrar en edición, añadir y quitar un cartel.
+- Crear o eliminar un cartel anima durante 360 ms el espacio que ocupa:
+  balda, productos, carteles inferiores y altura total se desplazan juntos.
+  El cartel y el «+» se funden al aparecer o desaparecer. El cartel conserva
+  una sola vista durante el fundido, incluso si se borra y se recrea rápido;
+  evita el duplicado que causaba la animación de salida anterior. El balanceo
+  se activa al crearlo. «Reducir movimiento» aplica los cambios sin animación.
+  TypeScript, ESLint focalizado y `git diff --check` correctos. La vista previa
+  del simulador está disponible mediante XcodeBuildMCP; el acceso desde `simctl`
+  en el terminal de Codex estaba restringido.
+- Cada balda coloca su cartel y su botón «+» vacío en la misma posición.
+  Antes, el «+» de una balda podía aparecer junto al cartel de la siguiente
+  porque usaban referencias verticales distintas.
+- El botón «+» es circular de 20 pt, ubicado a la izquierda bajo su balda.
+  Conserva el centro vertical anterior y amplía el área táctil con `hitSlop`.
+  Tiene fondo marrón opaco, borde sólido oscuro e icono crema.
+- Los botones de emoji y eliminación forman parte del ancho del cartel y
+  reservan espacio incluso fuera de edición; el nombre no se superpone a ellos.
+  TypeScript correcto. Cambio local pendiente de publicar.
+
+## Fichas sin gluten de Aldi y Carrefour (local, 2026-10-22)
+
+- Las características del producto muestran la fila «Sin gluten» con el icono
+  `barley-off` y el texto localizado cuando `glutenFreeByTag` está activa, igual
+  que en las fichas de bonÀrea y Bonpreu. Aldi solo la muestra si la etiqueta
+  está presente; Carrefour la coloca junto a las demás características.
+
+## Sin gluten en Condis y Dia (producción/local, 2026-10-22)
+
+- La columna se rellena desde señales explícitas del catálogo: Condis
+  `raw.without_gluten = 1`; Dia `raw.allergens[]` con `name = "Sin gluten"`
+  (también reconoce `"Sense gluten"`). No se infiere desde el nombre. El
+  backfill `20261022120000_condis_dia_gluten_free_labels.sql` está aplicado y
+  los syncs escriben el booleano en cada upsert.
+- Verificación en producción: Condis 664 y Dia 1.373 productos publicados con
+  la etiqueta; cero nulos y cero diferencias frente a `raw`. La migración
+  `20261022121500_condis_dia_gluten_free_price_indexes.sql` añade índices
+  parciales para precio y precio unitario en ambos sentidos.
+- El filtro progresivo del Catálogo ya incluye ambos supermercados y sus fichas
+  reutilizan el apartado «Sin gluten» con icono `barley-off`. `EXPLAIN ANALYZE`
+  de la primera página por precio: Condis ~3,0 ms a ~0,6 ms; Dia ~2,6 ms a
+  ~0,6 ms. El cliente y los syncs están locales, pendientes de publicar.
+
+## Sin gluten en Froiz y Gadis (producción/local, 2026-10-22)
+
+- Froiz marca explícitamente `raw.properties.is_glutenfree = true`; Gadis usa
+  `raw.properties[]` con `property_code = "16"` (coincide con la descripción
+  «Sin gluten»). Backfill aplicado con
+  `20261022130000_froiz_gadis_gluten_free_labels.sql`; ambos syncs mantienen la
+  columna en cada upsert.
+- Verificación en producción: 51 productos Froiz y 523 Gadis publicados con la
+  etiqueta; cero nulos y cero discrepancias frente a `raw`. Índices parciales
+  para orden por precio/precio unitario aplicados con
+  `20261022133000_froiz_gadis_gluten_free_price_indexes.sql`.
+- El filtro progresivo del Catálogo ya incluye ambas tiendas y el dato se
+  muestra en sus fichas mediante el apartado con icono `barley-off`.
+  `EXPLAIN ANALYZE` de la primera página: Froiz ~9,2 ms a ~0,36 ms; Gadis
+  ~14,0 ms a ~0,60 ms. Cambios de app/sync locales, pendientes de publicar.
+
+## Columna «sin gluten» en el resto de supermercados (producción, 2026-10-22)
+
+- Aplicada la migración
+  `supabase/migrations/20261022081750_add_gluten_free_label_to_remaining_catalogs.sql`
+  en las otras 20 tablas maestras: Ahorramás, Alcampo, Aldi, Ametller, BM,
+  Caprabo, Carrefour, Condis, Consum, Dia, El Jamón, Eroski, Froiz, Gadis,
+  Hipercor, HiperDino, Lidl, Mercadona, Plusfresc y Sorli.
+- Añadida `gluten_free_label boolean` nullable, sin default. De estas veinte
+  tablas, solo Alcampo conserva los productos en `NULL` hasta implementar su
+  lógica. Las demás tienen backfill y sus syncs escriben la bandera.
+  No se añadieron columnas a tablas staging/sync ni índices.
+- Verificación en Supabase: las 20 tablas tienen la columna y todas permiten
+  NULL sin valor por defecto.
+
+## Etiquetas sin gluten de Carrefour y Aldi (producción/local, 2026-10-22)
+
+- Aplicada `20261022082733_carrefour_aldi_gluten_free_labels.sql`. Carrefour
+  usa `raw.info_tags[].message = "Sin gluten"`; Aldi usa el asset de certificado
+  `raw.assets[]` con tipo `certificate` y URL `.../07_Sin_gluten`.
+- Backfill verificado en producción: 4.854 productos publicados de Carrefour
+  y 263 de Aldi marcados, cero diferencias frente a `raw`, ningún NULL en esas
+  dos tablas. Los syncs de ambos supermercados escriben `gluten_free_label` en
+  cada upsert para mantenerlo actualizado.
+- La columna conserva tipo boolean nullable y sin default. Se añadieron índices
+  parciales por precio y precio unitario para acelerar las páginas del filtro.
+
+## Filtro sin gluten progresivo de Aldi y Carrefour (local/índices en producción, 2026-10-22)
+
+- Catálogo consulta `gluten_free_label = true`, respeta la disponibilidad
+  regional de Carrefour y muestra primero 80 productos; después añade páginas
+  de hasta 1.000 con indicador de carga. Búsqueda y ordenación se aplican a los
+  resultados cargados, y la búsqueda espera a completar la colección antes de
+  declarar que no hay coincidencias. Cambiar de súper cancela la petición.
+- La primera página de Carrefour proyecta solo el precio de la comunidad
+  autónoma seleccionada, en vez del objeto de precios regionales completo. Aldi
+  ya usa una proyección ligera. El detalle de producto mantiene su flujo actual.
+- Índices parciales para precio/precio unitario, ASC/DESC e `id` aplicados en
+  ambas tablas mediante `20261022085900_gluten_free_price_indexes_aldi_carrefour.sql`.
+  `EXPLAIN ANALYZE` antes/después: Aldi ~4,5 ms a ~0,4–0,5 ms; Carrefour ~55 ms
+  a ~0,6–1,0 ms (incluida la condición regional Catalunya).
+- Hay 263 productos Aldi (2 páginas con el tamaño actual) y 4.854 Carrefour
+  (6 páginas). La primera página serializada estimada es ~33 KB para Aldi y
+  ~49 KB para Carrefour con precio regional reducido, frente a ~117 KB de
+  Carrefour con el objeto regional completo (reducción ~58%). Son estimaciones
+  de JSON en PostgreSQL, no bytes reales transferidos. No se midió latencia
+  REST completa, render ni imágenes; la mejora del cliente sigue local y
+  pendiente de publicar.
+
+## Muestra progresiva sin gluten: bonÀrea y Bonpreu (local, 2026-10-22)
+
+- Catálogo muestra la primera página (80 productos) al llegar y añade las
+  siguientes (hasta 1.000 cada una) con indicador al pie. Las páginas siguen
+  el orden de precio activo; cambiarlo reinicia la carga. La búsqueda espera
+  a completar el conjunto antes de mostrar coincidencias o «sin resultados».
+  Conserva cancelación al cambiar tienda y reintento si falla la carga.
+  Mercadona mantiene su carga actual.
+- Las consultas de listado de Bonpreu dejan de enviar ingredientes, nutrición y
+  otros campos de ficha. `fetchBonpreuProduct` sigue pidiendo el detalle completo
+  al abrir el modal. Durante la carga progresiva, las tarjetas aparecen sin
+  esperar a la precarga de imágenes. La ordenación/búsqueda de la colección
+  recibida se memoriza entre renders no relacionados.
+- Medición de solo lectura por REST desde Mac, ES, orden por precio ascendente,
+  tres pasadas con cursor (80 + páginas de 1.000): bonÀrea 689 filas en dos
+  peticiones, primera página 91–244 ms y total 241–396 ms; Bonpreu 1.641 filas
+  en tres peticiones, primera 105–273 ms y total 564–660 ms. Bonpreu transfirió
+  ~753 KiB frente a ~1.270 KiB con la proyección anterior (que añadía columna
+  de orden alfabético). No mide render ni descarga de imágenes.
+  Cambio de cliente local pendiente de publicar; no requiere otra migración.
+
+## Columna «sin gluten» de bonÀrea y Bonpreu (producción, 2026-10-22)
+
+- Aplicada la migración
+  `supabase/migrations/20261022075606_bonarea_bonpreu_gluten_free_label.sql`:
+  `gluten_free_label` es una columna booleana `GENERATED ALWAYS ... STORED` en
+  `bonarea_products` y `bonpreu_products`. Se calcula de las etiquetas originales
+  de `raw`, rellena los productos existentes y se actualiza sola en los upserts;
+  los syncs no escriben la columna. `false` significa «sin etiqueta», no
+  «contiene gluten». Hay índices B-tree para `published`, la bandera y la
+  ordenación por nombre ES/CA en cada tabla.
+- El cliente proyecta esta columna en listados, búsquedas, categorías y fichas;
+  el filtro consulta `.eq('gluten_free_label', true)` y deja de filtrar JSONB.
+  La ficha y las subcategorías leen la misma bandera, sin proyectar los arrays
+  de etiquetas de `raw`.
+- Verificación en producción: bonÀrea 689 y Bonpreu 1.641 publicados con la
+  bandera, cero diferencias frente al JSON original en todas las filas.
+  `EXPLAIN ANALYZE` de la primera página ES: 2,0 y 2,4 ms con los índices
+  nuevos (antes 21 y 262 ms). El orden CA también usa sus índices (1,7 y
+  2,2 ms). Por REST desde Mac, tres lecturas completas ES con páginas de 500
+  y `offset`: bonÀrea 229–342 ms, Bonpreu 668–1.083 ms. No incluye render ni
+  imágenes; con la mejora posterior de arriba ya hay carga progresiva.
+  TypeScript correcto.
+
+## Línea base del filtro sin gluten en bonÀrea y Bonpreu (2026-10-22)
+
+- Medición de las consultas PostgREST actuales desde Mac, con clave anon, en
+  castellano (tres pasadas): bonÀrea 689 filas/2 páginas de 500, 291–471 ms
+  (mediana 459 ms), 239 KiB de JSON; Bonpreu 1.641 filas/4 páginas,
+  1.591–1.882 ms (mediana 1.654 ms), 1.221 KiB de JSON. Una pasada en catalán:
+  358 ms y 1.389 ms respectivamente. No incluye render ni imágenes del móvil.
+- `EXPLAIN ANALYZE` de la primera página: 21 ms bonÀrea y 262 ms Bonpreu.
+  Ambas tablas carecen de índice para la etiqueta en `raw`; Bonpreu hace un
+  barrido secuencial de 24.247 filas. La UI espera todas las páginas antes de
+  mostrar los resultados. El índice específico y la carga visible de la
+  primera página ya están implementados como se indica arriba.
+
+## Selección «Sin gluten» compartida entre supermercados (local, 2026-10-22)
+
+- El estado del filtro en Catálogo vive en `CatalogStoreContext`, junto a la
+  tienda activa. Cambiar de supermercado, abrir otra vista o volver a montar
+  `CatalogScreen` conserva la selección durante la sesión. Al cambiar de cuenta
+  se restablece. Mercadona, bonÀrea, Bonpreu, Aldi, Carrefour, Condis, Dia,
+  Froiz y Gadis aplican sus consultas al entrar en Productos con el filtro activo.
+
+## Fichas sin gluten de bonÀrea y Bonpreu (local, 2026-10-22)
+
+- La ficha de bonÀrea muestra una fila «Sin gluten» justo después de
+  «Descripción» cuando `raw.caracteristiques` contiene `SENSE_GLUTEN`.
+  Bonpreu/Esclat la muestra después de «Información del producto» cuando
+  `raw.iconAttributes` contiene `glutenFree`.
+- La fila reutiliza el icono `barley-off` del filtro y explica en ES/CA que el
+  producto es sin gluten. Las consultas de detalle proyectan la etiqueta para
+  que el dato esté disponible al abrir la ficha desde cualquier pantalla.
+  Sin migración SQL.
+
+## Filtro «Sin gluten» por etiqueta en bonÀrea y Bonpreu (local, 2026-10-22)
+
+- En Productos del Catálogo, bonÀrea y Bonpreu/Esclat comparten el control de
+  filtros de Mercadona. La consulta recorre todas las filas publicadas con la
+  etiqueta propia del producto: `raw.caracteristiques[].descripcio = SENSE_GLUTEN`
+  en bonÀrea y `raw.iconAttributes[].file = glutenFree` en Bonpreu. Bonpreu
+  supera 1000 coincidencias, por lo que la lectura usa páginas con cursor.
+- La búsqueda y la ordenación se aplican dentro de esos resultados. En las
+  subcategorías, el mismo filtro usa la etiqueta proyectada de cada producto,
+  sin deducirla del nombre visible. No requiere SQL ni cambios en los syncs.
+- Pendiente: aplicar las etiquetas de producto a Alcampo, Condis, Dia, Froiz,
+  Gadis, Plusfresc y Sorli. Aldi y Carrefour ya tienen la columna rellenada;
+  véase el estado de producción al inicio de este documento.
+
+## Despensa: ancho y texto del cartel estables al editar (local, 2026-10-21)
+
+- El cartel ocupa el ancho disponible descontando las acciones, cuyo espacio
+  se reserva también en lectura. Su tamaño ya no depende de cada carácter.
+- Un único `TextInput` en el flujo, editable solo en edición, sustituye el
+  texto invisible y el campo superpuesto. Mantiene altura, alineación y origen
+  del texto al escribir o borrar; los nombres largos se desplazan dentro del
+  campo sin redimensionar la madera. Conserva los 36 pt de alto.
+
+## Despensa: texto de cartel vacío traducido (local, 2026-10-21)
+
+- Añadida `pantry.shelfLocation` en castellano y catalán. Al borrar el nombre
+  completo del cartel aparece «Balda N»/«Prestatge N» en lugar de la clave
+  interna; también corrige el texto accesible y el subtítulo del selector de emoji.
+
+## Despensa: carteles de madera rota (local, 2026-10-21)
+
+- `PantryWoodSign` dibuja una tabla con bordes irregulares, astillas, grietas y
+  vetas sutiles mediante SVG. Acabado madera clara ligeramente más oscuro que
+  el cartel crema anterior y texto marrón también en modo oscuro.
+- Conserva los 36 pt de alto y la reserva compacta de 40 pt. El contorno se
+  adapta al ancho disponible sin estirar las astillas; edición y lectura
+  comparten dimensiones.
+- Los carteles de las baldas inferiores cuelgan de la balda superior contigua
+  mediante dos cuerdas de madera que llegan hasta su cara inferior.
+- Al crear un cartel o entrar en modo de edición, la tabla se balancea desde
+  fuera hacia dentro y se asienta; respeta la preferencia de movimiento reducido.
+
+## Despensa: carteles más cerca de los productos (local, 2026-10-21)
+
+- La fila reservada para cada cartel de balda baja de 52 a 40 pt. Los productos
+  quedan 12 pt más cerca del borde inferior del cartel, manteniendo el tamaño
+  visible de este.
+
+## Despensa: fondo madera también en Lista (local, 2026-10-21)
+
+- La vista Lista reutiliza `PantryWoodBackground`, manteniendo el acabado de
+  madera de la vista con productos en baldas detrás de las filas. Las filas
+  quedan más compactas: imagen 44×50 pt, padding 8 pt y separación 7 pt.
+- En cada fila se muestra el número de unidades (solo si supera 1) en una
+  insignia redonda con el color de acento; se elimina la ubicación de cocina
+  bajo el nombre. Si el producto tiene caducidad, se muestra debajo del nombre
+  en formato `DD/MM/AAAA`. Las filas tienen fondo blanco translúcido (60 %)
+  para dejar ver ligeramente la madera. La Lista y las baldas usan la
+  ilustración recortada del producto.
+
+## Gadis: sync semanal los lunes (local, 2026-10-21)
+
+- `.github/workflows/sync-gadis.yml` cambia de diario a cada lunes a las
+  05:20 UTC. El mantenimiento diario de embeddings permanece sin cambios.
+- Cambio local, pendiente de publicar en GitHub; sin ejecutar el sync.
 
 ## Integración Mac y Windows (rama conjunta, 2026-10-21)
 
@@ -255,6 +2957,37 @@
   menos), reduciendo la imagen de 60 a 54 pt y el relleno. Solo afecta a este
   selector; Cuadrícula y las demás listas conservan su presentación. Sin SQL.
 
+## BonÀrea: 528 fotos nuevas vinculadas; tanda de 700 parcialmente bloqueada (2026-10-24)
+
+- Revisadas 700 fotos PNG transparentes en 28 hojas de contacto y comprobadas sus URL y SHA-256 remotos. Se vincularon 528 productos alimentarios publicados y disponibles; Supabase confirma 2.933 productos con imagen y conserva los 2.405 previos.
+- La revisión automática rechazó la actualización de 700 filas porque el lote incluía artículos `05*` de ferretería/ropa y otros productos no publicados o no disponibles. No se reintentó esa escritura. Quedan 172 revisados sin vincular; requieren decidir si entran artículos y estados fuera del alcance habitual.
+- TypeScript correcto (`npx tsc --noEmit`). Borrados los archivos temporales. Recibo: `docs/bonarea-cutouts-publicacion-20261024-700-04.json`.
+
+## BonÀrea: otros 700 productos vinculados, 2405 en total (2026-10-24)
+
+- Vinculadas 700 fotos oficiales PNG con transparencia nativa a `public.bonarea_products.illustration_url`. Los 700 productos estaban publicados y disponibles; no se repiten IDs ni URL dentro del lote.
+- Las 700 fotos se revisaron en 28 hojas de contacto. Cada archivo remoto devolvió HTTP 200 y su SHA-256/tamaño coincide con el PNG revisado; no se retocaron los píxeles ni se generaron ilustraciones.
+- Verificación en Supabase: 700 nuevas URLs enlazadas y 2.405 productos con imagen en total; se preservaron las 1.705 previas. TypeScript correcto (`npx tsc --noEmit`).
+- Eliminadas las copias de trabajo, hojas de contacto y scripts temporales tras verificar la publicación. Recibo: `docs/bonarea-cutouts-publicacion-20261024-700-03.json`.
+
+## BonÀrea: otros 700 productos vinculados, 1705 en total (2026-10-24)
+
+- Publicadas **700 fotografías adicionales con transparencia** en `public.bonarea_products.illustration_url`: **1705 productos con imagen** en total. Los 1005 enlaces anteriores quedan verificados y sin cambios.
+- Selección del catálogo actual: productos publicados y disponibles, sin URL de ilustración previa y con foto oficial PNG. 700 IDs, URL y hashes distintos dentro de la tanda; sin repetir IDs ni URL de las 1005 fotos anteriores.
+- Fotos originales con alfa nativo, sin modificar el producto. Revisados los 700 en 28 vistas; comprobados los 700 PNG remotos (HTTP 200, tamaño y SHA-256). Las URL oficiales ya sirven los archivos aprobados, sin duplicar almacenamiento.
+- Omitidos 15 candidatos: 14 sin transparencia y una discrepancia conocida de foto/nombre (`13*0091305`). Sustituidos para completar exactamente 700.
+- Eliminada la carpeta temporal de adquisición, revisión y verificación después de confirmar la publicación. Sin imágenes, galerías ni manifiestos nuevos en el proyecto. Recibo resumido: `docs/bonarea-cutouts-publicacion-20261024-700-02.json`.
+- Sin cambios de esquema, políticas, app ni ilustraciones antiguas. `npx tsc --noEmit` correcto en esta tanda.
+
+## BonÀrea: 1005 fotos vinculadas en producción y copias locales eliminadas (2026-10-24)
+
+- Las tres tandas de fotografías con transparencia (5 + 300 + 700) están vinculadas en `public.bonarea_products.illustration_url`: **1005 productos**, cero ausentes o URL diferentes a las aprobadas. La columna correcta tiene dos eles (`illustration_url`).
+- Se usan las URL públicas oficiales de BonÀrea: ya sirven exactamente los PNG aprobados. Comprobados los 1005 HTTP 200, firma PNG, tamaño y SHA-256 remoto frente al archivo local antes de borrar. Sin duplicar almacenamiento.
+- La actualización final añadió 700 URL; 305 ya estaban vinculadas en la comprobación inmediatamente anterior. No se cambian `thumbnail`, esquema, políticas ni código de cliente.
+- A petición del usuario se eliminan las tres carpetas `assets/product-cutouts/bonarea-20261024-{5,300,700}/` completas (1060 archivos; 2.130.670.785 bytes), incluidas galerías, manifiestos y scripts auxiliares, más su caché temporal (1069 archivos; 2.179.875.366 bytes). Esos enlaces locales históricos ya no existen.
+- Recibo resumido: `docs/bonarea-cutouts-publicacion-20261024.json`. Las tandas anteriores de ilustraciones ImageGen, descritas debajo, quedan preservadas y fuera de esta vinculación de fotografías.
+- TypeScript ejecutado: persisten cinco errores TS2339 en `src/api/pantry.ts:47-49`, ajenos a esta operación de datos; no se modifica ese código.
+
 ## BonÀrea: segunda tanda de 1000 ilustraciones en curso (2026-10-20)
 
 - Reanudada el 21-10 tras el reset de cuota indicado por ImageGen: primera
@@ -378,9 +3111,25 @@
   el alta de productos y añadir baldas. Salir a Nevera termina este modo.
 - Cada balda puede tener un cartel encima del bloque de productos. En modo
   edición, cada balda sin cartel ofrece un «+» compacto bajo la balda. Crea un
-  cartel editable en línea: nombre de hasta 40 caracteres, emoticono mediante
+  cartel editable en línea: nombre de hasta 25 caracteres, emoticono mediante
   `GroupIconPickerSheet` y X para quitar el cartel. Guardado automático;
   fuera del modo edición queda visible y su nombre se usa en Lista y ficha.
+- En Nevera el cartel tiene bordes redondeados, tonos de hielo y una fina
+  capa de nieve con formas que varían entre baldas; se adapta a los modos claro y oscuro.
+- Las baldas de Nevera llevan una capa de nieve vectorial con relieve y
+  degradado, dibujada con `react-native-svg` y adaptada al tema.
+- La ficha de producto permite cambiar entre Despensa y Nevera. Al cambiar de
+  zona conserva sus datos y queda pendiente de colocar en la zona de destino;
+  la ficha permanece abierta y la vista de fondo no cambia de sección.
+- El selector de supermercado para añadir productos respeta las preferencias,
+  la región y las restricciones Plus del catálogo. Lidl usa la tienda elegida en el catálogo.
+- Al añadir al carrito productos de Consum y otros catálogos desde la ficha,
+  si no se puede recuperar el catálogo se usan el nombre, identificador y foto
+  guardados; precio y categoría quedan vacíos si no están disponibles.
+- El botón de «Sin colocar» muestra una exclamación roja mientras está cerrado
+  y hay productos pendientes; desaparece al abrirlo y reaparece al cerrarlo.
+- El modo de borrado despliega «Borrar todo» desde la papelera con una
+  transición reversible; la papelera activa es blanca con icono rojo.
 - En modo edición, el «+» de una balda sin cartel mide 32 pt, queda alineado
   a la izquierda debajo de esa balda y conserva un área táctil de 44 pt.
 - `shelfLabels` es opcional en el layout v1 y conserva el almacenamiento por
@@ -409,7 +3158,8 @@
   selección recorta localmente los productos ya cargados y se combina con la
   búsqueda y el orden; al desactivarla se recupera la lista completa sin perder
   las cantidades seleccionadas.
-- Los demás supermercados coinciden por el nombre visible («sin gluten» o
+- Bonpreu y bonÀrea usan sus etiquetas `raw` proyectadas; los otros
+  supermercados de esta vista coinciden por el nombre visible («sin gluten» o
   «sense gluten»). En Mercadona el espejo comprueba ambos nombres
   (`display_name` y `display_name_ca`), igual que su filtro general, para que el
   resultado no dependa del idioma activo. Es una indicación explícita en el
@@ -2983,8 +5733,9 @@ Documento canónico de la integración: [HIPERCOR.md](HIPERCOR.md).
   páginas visitadas. Barra flotante con `GlassSurface` y safe areas en ambos SO.
 - En iOS el detector vive dentro de cada pantalla nativa (`screenLayout`). Los
   scrolls verticales ceden al pan horizontal; carruseles mantienen su gesto.
-  En la raíz de Catálogo el pager tiene prioridad sobre swipe-to-favorite de
-  filas; favoritos siguen en la ficha. En listas de detalle se conserva ese swipe.
+  La integración inicial daba prioridad al pager sobre las filas en la raíz
+  de Catálogo. Desde el 2026-11-10, el gesto hacia la derecha sobre una fila
+  vuelve a alternar el favorito.
   Stacks de detalle mantienen el back nativo; DailyWord sigue ocultando la barra.
 - Demo social opcional: `npm run demo:tabs`, cinco placeholders independientes.
   Arranque real: `npm start` y Run en `ios/QuFalta.xcworkspace` (scheme QuFalta).
@@ -6456,7 +9207,7 @@ del surtido nacional canónico.
 
 - **Nombre:** QuéFalta (antes "MercaApp"/"LaCompra"). La carpeta del repo sigue llamándose `MercaAppMobile`.
 - **Qué es:** app móvil para organizar la compra **en grupo** (lista compartida en tiempo real, carrito por grupos) con catálogo real de **Mercadona**.
-- **Stack app:** Expo **SDK 57**, React Native 0.86.3, React 19.2.3 y TypeScript 6.0.3. Backend **Supabase** (auth + Postgres + storage + edge functions). Catálogo: **API pública de Mercadona** (`https://tienda.mercadona.es/api`).
+- **Stack app:** Expo **SDK 58**, React Native 0.88.0, React 19.3.0 y TypeScript 6.0.3. Backend **Supabase** (auth + Postgres + storage + edge functions). Catálogo: **API pública de Mercadona** (`https://tienda.mercadona.es/api`).
 - **iOS:** bundle `com.quefalta.app`, scheme `QuFalta`, Apple Team ID `LX4BLQDZS4`, EAS projectId `cdae19f5-47a5-4a4c-9f94-2befcada0885`.
 - **Dominio:** `quefalta.es` (web Astro, repo aparte).
 - **Repos:** app → `github.com/rruizosm/QueFalta` · web → `github.com/rruizosm/QueFalta-Web` (carpeta hermana `quefalta-web/`, NO está en este repo).
@@ -6608,7 +9359,7 @@ La anon key se copia de Supabase → Project Settings → API. (Es pública/segu
 - ⏳ **Dia añadido como 6º súper** (2026-06-12): código completo — sync (`scripts/sync-dia.mjs`, SSR Vike de dia.es con JSON `vike_pageContext` embebido, DRY_RUN completo OK: 5.433 productos en 287 N2, ~6 min), espejo (`dia_catalog.sql`), app y comparativa. Mismos pendientes que Consum (migración + run + `similar_products.sql`). `lib/price.mjs` ahora convierte DOCENA→€/ud.
 - ⏳ **Sorli añadido como 7º súper** (2026-07-10): código completo — sync (`scripts/sync-sorli.mjs`: la API firma un token de sesión en el navegador, así que arranca con Playwright y pagina con fetch; BILINGÜE es/ca en 2 pasadas; DRY_RUN OK: 9.460 productos, 1.109 categorías), espejo (`sorli_catalog.sql`, autocontenida), app completa (selector, búsqueda, navegación, categorías, ficha `SorliProductModal`, favoritos, zonas) y comparativa. Pendientes: ejecutar la migración, re-ejecutar `similar_products.sql`, primer run del sync (workflow `sync-sorli.yml`, lunes 06:50, tras Dia) y validar en device. Logo en `assets/stores/sorli.png`.
 - ⏳ **Eroski (8º) y Caprabo (9º) añadidos** (2026-07-11): comparten backend (Apache Tapestry) → un scraper compartido `scripts/lib/eroski-tapestry.mjs` (GET de la página de categoría —SSR del 1er lote de 20— y después `POST supermarket:loadpage` con cookies de sesión + Origin/Referer; saca cada producto del JSON `data-metrics` del tile: id/nombre/marca/categoría/precio; ⚠️ la paginación `?pageNumber=N` original DEJÓ de funcionar el 2026-07-11: el server devuelve "No se obtuvieron resultados") y dos syncs mínimos (`sync-eroski.mjs`, `sync-caprabo.mjs`). Solo castellano, SIN €/unidad ni EAN, pero con nutrición de ficha HTML incremental normalizada para el Índice Alimentario. DRY_RUN completo OK (2026-07-11, ya con loadpage): **Eroski 21.073 productos** / 803 hojas / 0% sin tiles; **Caprabo 10.657** / 750 hojas (8% sin tiles por 429 de rate-limit tras encadenar crawls desde la misma IP — en CI no pasa). OJO: los crawls con `?pageNumber` daban 10.694 en Eroski = LA MITAD del catálogo (solo el 1er lote de cada hoja). GUARDARRAÍL anti-throttling: bajo carga el server sirve la página sin productos (o 429, con backoff largo + Retry-After) → reintentos en la pág. 1 + aborta el run si >20% de hojas llegan SIN TILES (para que markStale no despublique productos vivos); las hojas cuyo contenido ya se vio en otras categorías (~60 por súper, solapamiento del árbol) se cuentan APARTE como "solo-duplicados" y no disparan el aborto (la 1ª versión las mezclaba y abortó el run de CI del 2026-07-11 con un falso "56% vacías"). App: tipo/adaptador/modal (`TapestryProductModal`)/pantalla (`TapestryProductsScreen`) COMPARTIDOS por ambos, con funciones de `catalog.ts` por tabla. Migraciones `eroski_catalog.sql`+`caprabo_catalog.sql` (autocontenidas, es-only) + ampliación `20260718133958_eroski_caprabo_nutrition.sql` para tablas ya creadas. Pendientes: ejecutar las migraciones, re-ejecutar `similar_products.sql` (ya con ambos brazos), primer run (`sync-eroski.yml` lunes 09:00 / `sync-caprabo.yml` 09:30) y validar en device. Logos en `assets/stores/{eroski,caprabo}.png`. Ver `scripts/README-eroski-caprabo-sync.md`.
-- ⏳ **Lista agrupada por zonas del súper** (2026-06-12): Lista y cesta de grupo agrupan Tienda → Zona ("pasillo": Fruta y verdura, Congelados al final…) con alfabético dentro. Mapeo de N1 de los 6 supers → ~15 zonas canónicas por keywords en `src/constants/zones.ts` (solo cliente, afinable sin migrar). La categoría se captura al añadir (`list_items.category_name`); manuales/históricos → "Otros". ⚠️ Si se añade un nuevo punto de "añadir a la cesta", pasar `categoryName`. Pendiente: ejecutar `list_items_category.sql`.
+- ✅ **Lista agrupada por subcategorías del súper** (2026-10-26): Lista y cesta de grupo agrupan Tienda → subcategoría propia del retailer, orden alfabético; `category_name` ya se captura al añadir y `list_items_category.sql` está aplicado. Ver el detalle al inicio de este documento.
 - 🧪 Comparativa de productos similares entre supers (detalle de producto) — **ACTIVADA PARA TESTERS** con `PRICE_COMPARISON_ENABLED = true`: funciona bajo demanda, usa la capa híbrida/caché y el cliente ya apunta a `catalog_cheaper_products_v5`. Antes de distribuir ese cliente debe desplegarse `20260817124758_comparator_semantic_identity_guard.sql`; la RPC v4 permanece disponible para builds anteriores.
 - Monetización «QuéFalta Plus» (3,99 €/mes · 19,99 €/año): **ACTIVA DESDE LA VERSIÓN 1.3**. El paywall presenta «Todos tus supermercados» —incluido Lidl—, orden por precio unitario, Radar de ahorro ilimitado, alertas personalizadas ilimitadas, productos asociados a notas y estadísticas. Cliente `PAYWALL_ENABLED = true` y servidor `paywall_enabled() = true`.
 - Configuración externa de Plus (2026-08-22): Apple ya tiene los productos
@@ -6632,3 +9383,104 @@ La anon key se copia de Supabase → Project Settings → API. (Es pública/segu
   nullable `groups.icon_emoji` y limita su longitud. Aplicada y verificada en
   producción como `20260822073002`; reutiliza la policy UPDATE existente, por
   lo que solo el administrador puede cambiarlo.
+## Ametller desactivado en el selector de Despensa/Nevera (local, 2026-11-05)
+
+- Ametller queda deshabilitado en el selector de supermercados para añadir
+  productos. Se conserva soporte para existencias ya guardadas, refresco de
+  imágenes e importación desde compras. Sin cambios de catálogo ni SQL.
+## Bonpreu Esclat habilitado en Despensa/Nevera (local, 2026-11-05)
+
+- Se puede añadir Esclat desde el selector en ambas secciones. Usa `thumbnail`
+  (foto actual del producto) como imagen de balda y lista; no requiere
+  `illustration_url`. Categorías, refresco, importación de compras y reposición
+  a la cesta conservan la identidad `esclat:<id>`. Sin SQL ni publicación.
+## Bonpreu Esclat desactivado en el selector de Despensa/Nevera (local, 2026-11-05)
+
+- Esclat queda oculto para nuevas altas. Se conserva el soporte de productos
+  guardados, refresco e importación desde compras, usando `thumbnail` como
+  imagen. Sin cambios de catálogo ni SQL.
+## Miniaturas de productos al volver a una fila (local, 2026-11-10)
+
+- Ajuste del 10-11. En iOS se usa la URL precargada en memoria y disco.
+  Expo puede pintar una referencia decodificada antes de aplicar
+  `contentFit="contain"` y dejarla recortada. La ruta por URL encuadra la foto
+  con las propiedades ya aplicadas.
+- Android entrega la URL a la vista nativa desde el primer render. La ruta
+  anterior dejaba la celda vacía si la referencia decodificada aún esperaba
+  en la cola de JavaScript y remontaba la vista al cambiar de URL. La precarga
+  y la vista usan la misma URL con caché de memoria y disco. Al cambiar de
+  producto, `recyclingKey` limpia la foto anterior. Pendiente QA en Android
+  físico al bajar y volver a las mismas filas.
+- Las miniaturas comparten el fondo de su tarjeta durante la carga y tras
+  mostrar la foto. El recuadro queda reservado para la alternativa si la
+  imagen falta o falla. De 118 archivos de la muestra del 06-11, había
+  transparencia en Lidl (6/6), bonÀrea (5/6), Sorli (3/6) y Ahorramás (1/6).
+  Los márgenes ya incluidos en cada archivo se conservan.
+
+- En web, las vistas que comparten `ProductImage` reutilizan referencias de
+  miniaturas ya decodificadas desde el primer render. La precarga y las
+  filas comparten la caché por URL. Guarda hasta 48
+  referencias con un tamaño de hasta 384 px por lado.
+- La cola deduplica las precargas. En web, los trabajos pendientes de filas
+  recicladas se descartan si ya no hay lectores. Las fichas conservan su
+  fuente habitual.
+- Recorrido de Catálogo de Lidl en iPhone 15 Pro simulado. Pendiente
+  comprobación en dispositivo físico y con caché fría.
+
+## Ficha de producto: precarga e indicador para esperas reales (local, 2026-11-09)
+
+- Lista y cuadrícula precargan el detalle, la variación semanal y la foto de
+  hasta seis productos visibles tras 80 ms de estabilidad. La primera tanda
+  empieza junto con las miniaturas si el listado aún se está preparando. Dos
+  productos pueden preparar sus datos en paralelo. Las fotos de los espejos se encolan
+  desde el listado y los datos usan las mismas claves de idioma, zona y tienda
+  que la ficha.
+- La nutrición ya resuelta en la caché de Open Food Facts se lee en el primer
+  render. La precarga externa conserva su límite de una consulta cada 15 s.
+- La ficha revela el contenido con la imagen nativa ya montada. Si la carga
+  continúa después de 150 ms, muestra el indicador y permite cerrar. Si la foto
+  falta, falla o supera 4,5 s, se muestra su alternativa.
+- Pendiente medir la latencia en dispositivo con y sin caché.
+
+# Grupos: cesta conservada al volver (local, 2026-11-07)
+
+La comprobación del límite permite reutilizar la caché cuando el acceso ya está
+resuelto; la lista activa comparte su instantánea con el detalle del grupo.
+El detalle reutiliza una instantánea de la cesta por usuario y grupo y la
+revalida en segundo plano. La primera consulta sin instantánea indica carga;
+con el límite de cestas activado se verifica el acceso antes de mostrar datos.
+
+## BM: ficha e índice nutricional (local, 2026-11-07)
+
+- El detalle provincial solicita nutrición, ingredientes, alérgenos y conservación
+  ya existentes en la vista remota. Nutrición ocupa el primer apartado y usa el
+  mismo cálculo local/disclosure que los demás catálogos, sin consulta a OFF.
+- Comprobada lectura remota de la vista. Sin SQL ni publicación; QA visual pendiente.
+## Alertas personalizadas: espacio de cabecera en Android (2026-11-09)
+
+- El contenido reserva espacio para la cabecera superpuesta solo cuando Liquid Glass está disponible; con cabecera en flujo deja 18 puntos de separación. En Android el interruptor permanece visible y deshabilitado mientras se guarda su cambio, sin indicador de carga. Pendiente comprobación visual en dispositivo.
+## Despensa/Nevera: indicador de selección en Android (local, 2026-11-09)
+
+- Eliminada la elevación del contenedor transparente de los botones de selección
+  para evitar su silueta poligonal en Android. Se conserva el círculo y la sombra
+  de iOS; afecta tanto a la lista como a la cuadrícula. Pendiente QA visual nativa.
+
+## Despensa/Nevera: cabecera compacta en Android (local, 2026-11-09)
+
+- Título más pequeño sin padding tipográfico adicional y controles de productos,
+  categorías y compras de 36 dp en Android. iOS
+  conserva el diseño anterior. Pendiente QA visual nativa y con texto ampliado.
+
+## Mercadona: icono del selector (local, 2026-11-09)
+
+- El selector de tiendas comparte componente y recurso entre iOS y Android.
+  Usa una versión suavizada de 256 px del icono original de 2160 px para evitar
+  una reducción excesiva en Android. Pendiente QA visual nativa.
+
+# Historial: eliminar compras (local, 2026-11-09)
+
+- Perfil permite eliminar una compra compartida tras confirmar; desaparece para
+  todos los miembros y sus productos se borran en cascada. El botón de papelera
+  acompaña a «Repetir compra». Traducciones en español y catalán.
+- Pendiente aplicar `supabase/pending_delete_purchases.sql` en Supabase antes de
+  que funcione el borrado. No se ha aplicado en remoto; validar RLS y cascada.

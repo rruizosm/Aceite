@@ -1,11 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
+import { type ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import type { OpenFoodFactsNutrition } from '../api/openFoodFacts';
 import type { CatalogStore } from '../constants/stores';
 import { colors } from '../constants/colors';
-import { useReducedMotion } from '../hooks/useReducedMotion';
 import { shouldRevealProductDiscovery } from '../lib/productDetailLoading';
 import { useTranslation } from '../context/LanguageContext';
+import { useDetailNutritionReady } from './ProductDetailPresentation';
 import FoodIndexSummary from './FoodIndexSummary';
 import SimilarProductsSection from './SimilarProductsSection';
 
@@ -25,38 +25,21 @@ interface Props {
 }
 
 /**
- * Revela como una sola unidad el índice y el comparador. Mientras se resuelve
- * la nutrición conserva un hueco compacto de carga; así el comparador no llega
- * a pintarse en una posición provisional para saltar después hacia abajo.
+ * El índice nutricional se resuelve debajo del comparador durante la preparación
+ * de la ficha, sin desplazar ni remontar el botón.
  */
 export default function ProductDetailDiscoverySection({
   nutrition,
   productId,
   excludeStore,
 }: Props) {
-  const reducedMotion = useReducedMotion();
   const { t } = useTranslation();
   const reveal = shouldRevealProductDiscovery(nutrition.active, nutrition.resolved);
-  const opacity = useRef(new Animated.Value(reveal ? 1 : 0)).current;
-
-  useEffect(() => {
-    if (!reveal) {
-      opacity.setValue(0);
-      return;
-    }
-    if (reducedMotion) {
-      opacity.setValue(1);
-      return;
-    }
-    Animated.timing(opacity, {
-      toValue: 1,
-      duration: 180,
-      useNativeDriver: true,
-    }).start();
-  }, [opacity, reducedMotion, reveal]);
-
-  if (!reveal) {
-    return (
+  useDetailNutritionReady(reveal);
+  return (
+    <View>
+      <SimilarProductsSection productId={productId} excludeStore={excludeStore} />
+      {!reveal ? (
       <View
         style={styles.pending}
         accessibilityRole="progressbar"
@@ -64,12 +47,7 @@ export default function ProductDetailDiscoverySection({
       >
         <ActivityIndicator size="small" color={colors.accent} />
       </View>
-    );
-  }
-
-  return (
-    <Animated.View style={{ opacity }}>
-      {nutrition.info?.foodIndex ? (
+      ) : nutrition.info?.foodIndex ? (
         <FoodIndexSummary
           index={nutrition.info.foodIndex}
           onPress={nutrition.open}
@@ -78,9 +56,7 @@ export default function ProductDetailDiscoverySection({
           {nutrition.inlineContent}
         </FoodIndexSummary>
       ) : null}
-
-      <SimilarProductsSection productId={productId} excludeStore={excludeStore} />
-    </Animated.View>
+    </View>
   );
 }
 

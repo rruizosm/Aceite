@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Keyboard,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +24,7 @@ import { fonts } from '../constants/typography';
 import { useThemedStyles } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import GroupIconPickerSheet from './GroupIconPickerSheet';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -41,6 +43,9 @@ interface Props {
   submitIcon?: IoniconName;
   /** mientras es true se muestra spinner y no se puede cerrar */
   busy?: boolean;
+  /** Selector opcional para adjuntar un icono al nombre. */
+  selectedEmoji?: string;
+  onEmojiChange?: (emoji: string) => void;
   onSubmit: (value: string) => void;
   onClose: () => void;
 }
@@ -57,6 +62,8 @@ export default function NameInputSheet({
   submitLabel,
   submitIcon = 'add',
   busy = false,
+  selectedEmoji,
+  onEmojiChange,
   onSubmit,
   onClose,
 }: Props) {
@@ -67,9 +74,11 @@ export default function NameInputSheet({
   const labelText = label ?? t('group.nameLabel');
   const placeholderText = placeholder ?? t('group.namePlaceholder');
   const [value, setValue] = useState(initialValue);
+  const [iconPickerVisible, setIconPickerVisible] = useState(false);
 
   useEffect(() => {
     if (visible) setValue(initialValue);
+    else setIconPickerVisible(false);
   }, [visible, initialValue]);
 
   const canSubmit = !!value.trim() && !busy;
@@ -112,30 +121,45 @@ export default function NameInputSheet({
 
           <View style={styles.body}>
             <Text style={styles.inputLabel}>{labelText}</Text>
-            <View style={styles.inputWrap}>
-              <TextInput
-                style={styles.input}
-                placeholder={placeholderText}
-                placeholderTextColor={colors.inkFaint}
-                value={value}
-                onChangeText={setValue}
-                autoFocus
-                maxLength={maxLength}
-                returnKeyType="done"
-                onSubmitEditing={submit}
-              />
-              {value.length > 0 && (
+            <View style={styles.inputRow}>
+              <View style={[styles.inputWrap, styles.nameField]}>
+                <TextInput
+                  style={styles.input}
+                  placeholder={placeholderText}
+                  placeholderTextColor={colors.inkFaint}
+                  value={value}
+                  onChangeText={setValue}
+                  autoFocus
+                  maxLength={maxLength}
+                  returnKeyType="done"
+                  onSubmitEditing={submit}
+                />
+                {value.length > 0 && (
+                  <TouchableOpacity
+                    onPress={() => setValue('')}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common.clear')}
+                  >
+                    <Ionicons name="close-circle" size={18} color={colors.inkFaint} />
+                  </TouchableOpacity>
+                )}
+              </View>
+              {onEmojiChange && (
                 <TouchableOpacity
-                  onPress={() => setValue('')}
-                  hitSlop={8}
+                  style={styles.emojiButton}
+                  onPress={() => { Keyboard.dismiss(); setIconPickerVisible(true); }}
+                  disabled={busy}
+                  activeOpacity={0.75}
                   accessibilityRole="button"
-                  accessibilityLabel={t('common.clear')}
+                  accessibilityLabel={t('group.iconTitle')}
                 >
-                  <Ionicons name="close-circle" size={18} color={colors.inkFaint} />
+                  <Text style={styles.emojiButtonText}>{selectedEmoji ?? '🛒'}</Text>
+                  <Ionicons name="chevron-down" size={13} color={colors.inkSoft} />
                 </TouchableOpacity>
               )}
             </View>
-            <Text style={styles.inputCounter}>{value.length}/{maxLength}</Text>
+            <Text style={[styles.inputCounter, onEmojiChange && styles.inputCounterWithEmoji]}>{value.length}/{maxLength}</Text>
 
             <TouchableOpacity
               onPress={submit}
@@ -157,6 +181,15 @@ export default function NameInputSheet({
           </View>
         </View>
       </KeyboardAvoidingView>
+      {onEmojiChange && (
+        <GroupIconPickerSheet
+          visible={visible && iconPickerVisible}
+          selectedIcon={selectedEmoji ?? null}
+          busy={busy}
+          onSave={(emoji) => { onEmojiChange(emoji); setIconPickerVisible(false); }}
+          onClose={() => setIconPickerVisible(false)}
+        />
+      )}
     </Modal>
   );
 }
@@ -188,6 +221,14 @@ const themedStyles = () => StyleSheet.create({
     backgroundColor: colors.white,
   },
   body: { paddingHorizontal: 20, paddingTop: 18 },
+  inputRow: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
+  nameField: { flex: 1, minWidth: 0 },
+  emojiButton: {
+    width: 54, borderRadius: 16,
+    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white,
+    alignItems: 'center', justifyContent: 'center', gap: 1,
+  },
+  emojiButtonText: { fontSize: 25, lineHeight: 31 },
   inputLabel: {
     fontSize: 11.5, fontFamily: fonts.bold, color: colors.inkSoft,
     textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8,
@@ -199,6 +240,7 @@ const themedStyles = () => StyleSheet.create({
     borderRadius: 16, paddingHorizontal: 14,
   },
   input: { flex: 1, paddingVertical: 14, fontSize: 16, fontFamily: fonts.medium, color: colors.ink },
+  inputCounterWithEmoji: { marginRight: 66 },
   inputCounter: {
     fontSize: 11, fontFamily: fonts.medium, color: colors.inkFaint,
     alignSelf: 'flex-end', marginTop: 6,

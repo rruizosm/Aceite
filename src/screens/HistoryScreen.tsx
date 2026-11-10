@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import type { PantryVisibleBounds } from '../lib/pantryVisibleBounds';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, Image,
   StyleSheet, StatusBar, ActivityIndicator, RefreshControl,
@@ -17,13 +18,16 @@ import { useTranslation } from '../context/LanguageContext';
 import { useHeaderTopPadding } from '../hooks/useHeaderTopPadding';
 import { useTabBarBottomPadding } from '../hooks/useTabBarBottomPadding';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { fetchPurchases, fetchPurchaseItems, type Purchase } from '../api/purchases';
+import { deletePurchase, fetchPurchases, fetchPurchaseItems, type Purchase } from '../api/purchases';
+import { useAuth } from '../context/AuthContext';
+import { startupKeys, writeStartupCache } from '../lib/startupCache';
+import ConfirmDialog from '../components/ConfirmDialog';
 import type { NewListItem } from '../api/lists';
 import ProfileSubscreenHeader from '../components/ProfileSubscreenHeader';
 import { glassAvailable } from '../components/GlassSurface';
 import PaywallModal from '../components/PaywallModal';
 import { GroupCartLimitError } from '../lib/groupCartLimit';
-import type { PantryPurchaseProduct } from '../lib/pantryLayout';
+import type { PantryPurchaseProduct, PantrySection } from '../lib/pantryLayout';
 import PantryPurchaseProducts from '../components/PantryPurchaseProducts';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -36,10 +40,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 interface HistoryScreenProps {
   /** Present the history inside a product picker, returning to that picker. */
   onBack?: () => void;
-  onAddPantryPurchase?: (products: readonly PantryPurchaseProduct[]) => boolean;
+  pantrySection?: PantrySection;
+  onAddPantryPurchase?: (products: readonly PantryPurchaseProduct[], bounds?: ReadonlyMap<string, PantryVisibleBounds>) => boolean;
 }
 
-export default function HistoryScreen({ onBack, onAddPantryPurchase }: HistoryScreenProps = {}) {
+export default function HistoryScreen({ onBack, onAddPantryPurchase, pantrySection = 'pantry' }: HistoryScreenProps = {}) {
   const styles = useThemedStyles(themedStyles);
   const reducedMotion = useReducedMotion();
   const screenHeaderTop = useHeaderTopPadding(52);
@@ -52,6 +57,7 @@ export default function HistoryScreen({ onBack, onAddPantryPurchase }: HistorySc
   const navigation = useNavigation<any>();
   const { loadItemsIntoGroupCart } = useCart();
   const toast = useToast();
+  const { session } = useAuth();
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -61,14 +67,39 @@ export default function HistoryScreen({ onBack, onAddPantryPurchase }: HistorySc
   const [itemsCache, setItemsCache] = useState<Record<string, NewListItem[]>>({});
   const [itemsLoadingId, setItemsLoadingId] = useState<string | null>(null);
   const [headerH, setHeaderH] = useState(0);
+  const [deleteTarget, setDeleteTarget] = useState<Purchase | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const loadVersion = useRef(0);
   const glassInset = glassAvailable ? headerH : 0;
 
   const load = useCallback(() => {
+    const version = ++loadVersion.current;
     return fetchPurchases()
-      .then(setPurchases)
-      .catch(() => setPurchases([]))
+      .then((list) => { if (version === loadVersion.current) setPurchases(list); })
+      .catch(() => { if (version === loadVersion.current) setPurchases([]); })
       .finally(() => setLoading(false));
   }, []);
+
+  const handleDelete = async () => {
+    const target = deleteTarget;
+    if (!target || deletingId) return;
+    setDeleteTarget(null);
+    setDeletingId(target.id);
+    try {
+      await deletePurchase(target.id);
+      ++loadVersion.current;
+      const remaining = purchases.filter((purchase) => purchase.id !== target.id);
+      setPurchases(remaining);
+      setExpandedId(null);
+      setItemsCache((cache) => { const next = { ...cache }; delete next[target.id]; return next; });
+      if (session?.user.id) writeStartupCache(startupKeys.lastPurchase(session.user.id), remaining[0] ?? null);
+      toast.show(t('history.deleteSuccess'));
+    } catch {
+      toast.show(t('history.deleteError'), 'error');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -140,7 +171,7 @@ export default function HistoryScreen({ onBack, onAddPantryPurchase }: HistorySc
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.paper} />
+      <StatusBar barStyle={colors.statusBar} />
 
       <ProfileSubscreenHeader title={t(onBack ? 'pantry.myPurchases' : 'profile.purchaseHistory')} icon="receipt-outline"
         headerTop={headerTop} onBack={onBack} onLayout={(event) => setHeaderH(event.nativeEvent.layout.height)} />
@@ -204,7 +235,7 @@ export default function HistoryScreen({ onBack, onAddPantryPurchase }: HistorySc
                       {expanded && (
                         <View style={[styles.expanded, showBorder && styles.rowBorder]}>
                           {onAddPantryPurchase ? (
-                            <PantryPurchaseProducts key={p.id} purchaseId={p.id} onAddPurchase={onAddPantryPurchase} />
+                            <PantryPurchaseProducts key={p.id} purchaseId={p.id} onAddPurchase={onAddPantryPurchase} section={pantrySection} />
                           ) : itemsLoadingId === p.id ? (
                             <ActivityIndicator size="small" color={colors.accent} style={{ paddingVertical: 16 }} />
                           ) : prods && prods.length > 0 ? (
@@ -227,10 +258,11 @@ export default function HistoryScreen({ onBack, onAddPantryPurchase }: HistorySc
                                   )}
                                 </View>
                               ))}
+                              <View style={styles.actions}>
                               <TouchableOpacity
                                 style={styles.repeatBtn}
                                 onPress={() => handleRepeat(p)}
-                                disabled={!!repeatingId}
+                                disabled={!!repeatingId || !!deletingId}
                                 activeOpacity={0.85}
                               >
                                 {repeatingId === p.id ? (
@@ -242,9 +274,19 @@ export default function HistoryScreen({ onBack, onAddPantryPurchase }: HistorySc
                                   </>
                                 )}
                               </TouchableOpacity>
+                              <TouchableOpacity style={styles.deleteBtn} onPress={() => setDeleteTarget(p)} hitSlop={8}
+                                disabled={!!deletingId || !!repeatingId} accessibilityRole="button"
+                                accessibilityLabel={t('history.delete')}>
+                                {deletingId === p.id ? <ActivityIndicator size="small" color="#d6452b" /> : <Ionicons name="trash-outline" size={20} color="#d6452b" />}
+                              </TouchableOpacity>
+                              </View>
                             </>
                           ) : (
-                            <Text style={styles.noDetail}>{t('history.noDetail')}</Text>
+                            <View style={styles.actions}><Text style={[styles.noDetail, { flex: 1 }]}>{t('history.noDetail')}</Text>
+                              <TouchableOpacity style={styles.deleteBtn} onPress={() => setDeleteTarget(p)} disabled={!!deletingId} hitSlop={8}
+                                accessibilityRole="button" accessibilityLabel={t('history.delete')}>
+                                {deletingId === p.id ? <ActivityIndicator size="small" color="#d6452b" /> : <Ionicons name="trash-outline" size={20} color="#d6452b" />}
+                              </TouchableOpacity></View>
                           )}
                         </View>
                       )}
@@ -258,6 +300,8 @@ export default function HistoryScreen({ onBack, onAddPantryPurchase }: HistorySc
       )}
 
       <PaywallModal visible={paywallVisible} onClose={() => setPaywallVisible(false)} />
+      <ConfirmDialog visible={!!deleteTarget} title={t('history.delete')} message={t('history.deleteMessage')}
+        confirmLabel={t('history.delete')} destructive rounded="buttons" onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />
     </View>
   );
 }
@@ -309,10 +353,13 @@ const themedStyles = () => StyleSheet.create({
   prodPrice: { fontSize: 12.5, fontFamily: fonts.bold, color: colors.accent },
   noDetail: { fontSize: 13, fontFamily: fonts.medium, color: colors.inkSoft, paddingVertical: 12 },
   repeatBtn: {
+    flex: 1,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
     backgroundColor: colors.accent, borderRadius: 14,
     paddingVertical: 11, marginTop: 8, marginBottom: 4,
   },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  deleteBtn: { width: 31, height: 31, borderRadius: 15.5, borderWidth: 1.5, borderColor: '#d6452b', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   repeatText: { fontSize: 13.5, fontFamily: fonts.bold, color: colors.white },
   centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, gap: 10 },
   emptyTitle: { fontSize: 17, fontFamily: fonts.bold, color: colors.ink, textAlign: 'center' },

@@ -1,3 +1,4 @@
+import type { ScrollViewInstance } from 'react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, RefreshControl, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
@@ -8,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
 import { useTranslation } from '../context/LanguageContext';
-import { useThemedStyles } from '../context/ThemeContext';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useProfile } from '../context/ProfileContext';
@@ -57,6 +58,7 @@ function keyboardHaptic() {
 
 export default function DailyWordScreen() {
   const styles = useThemedStyles(themedStyles);
+  const { scheme } = useTheme();
   const { t, lang } = useTranslation();
   const { session } = useAuth();
   const { profile, isPremium, loading: profileLoading, refresh: refreshProfile } = useProfile();
@@ -140,7 +142,7 @@ export default function DailyWordScreen() {
     groupReady: cartHydrated, tab, period, offset: periodOffset,
   });
   const [chromeHeight, setChromeHeight] = useState(top + 112);
-  const playScroll = useRef<ScrollView>(null);
+  const playScroll = useRef<ScrollViewInstance>(null);
   const [playViewportHeight, setPlayViewportHeight] = useState(0);
   const [keyboardHeight, setKeyboardHeight] = useState(230 + bottom);
   const reducedMotion = useReducedMotion();
@@ -394,12 +396,14 @@ export default function DailyWordScreen() {
           {header}
           <View style={[styles.chromeSegments, { paddingLeft: Math.max(16, insets.left), paddingRight: Math.max(16, insets.right) }]}>
             <SlidingSegments<GameTab> emphasized opaqueSelection={!glassAvailable} value={tab} onChange={selectTab}
+              selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
               segments={[
                 { key: 'play', label: t('wordGame.play'), icon: 'grid-outline' },
                 { key: 'ranking', label: t('wordGame.ranking'), icon: 'trophy-outline' },
                 { key: 'group', label: t('wordGame.group'), icon: 'people-outline' },
               ]} />
             {game && tab !== 'play' && <SlidingSegments<RankingPeriod> condensed emphasized transparentTrack={glassAvailable} opaqueSelection={!glassAvailable} value={period} onChange={selectPeriod}
+              selectedContentColor={scheme === 'dark' ? '#fff' : undefined}
               segments={periods.map((value) => ({ key: value, label: t(`wordGame.${value}`) }))} />}
           </View>
         </GlassSurface>

@@ -3,6 +3,7 @@ import { notifyGroupInvite } from './push';
 import type { GroupMember } from '../types';
 import { linkedNoteProductFromRow, type LinkedNoteProduct } from './lists';
 import { normalizeStoreKey, storeOfItem, type Store } from '../constants/stores';
+import { excludeDeletedGroups } from '../lib/deletedGroups';
 
 /** Base pública de la web (Universal Links). Ver quefalta-web/. */
 const WEB_BASE_URL = 'https://quefalta.es';
@@ -60,6 +61,7 @@ export interface GroupItem {
   inCart: boolean;
   categoryEmoji: string | null;
   categoryName: string | null;
+  rootCategoryName?: string | null;
   unitPrice: number | null;
   imageUrl: string | null;
   mercadonaProductId: string | null;
@@ -94,13 +96,13 @@ async function requestMyGroups(userId: string): Promise<GroupSummary[]> {
   }));
 }
 
-export function fetchMyGroups(userId: string): Promise<GroupSummary[]> {
+export function fetchMyGroups(userId: string, fresh = false): Promise<GroupSummary[]> {
   // CartContext, Home y Grupos pueden revalidar a la vez durante el arranque.
   // Comparten la misma petición en vuelo para no triplicar el SELECT pesado.
   const requestKey = userId;
   const pending = groupsRequests.get(requestKey);
-  if (pending) return pending;
-  const request = requestMyGroups(userId).finally(() => {
+  if (pending && !fresh) return pending;
+  const request = requestMyGroups(userId).then((groups) => excludeDeletedGroups(userId, groups)).finally(() => {
     if (groupsRequests.get(requestKey) === request) groupsRequests.delete(requestKey);
   });
   groupsRequests.set(requestKey, request);

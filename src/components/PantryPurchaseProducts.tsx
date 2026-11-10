@@ -4,17 +4,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { fetchPurchaseItems } from '../api/purchases';
 import { resolvePantryPurchaseProducts } from '../api/pantry';
 import type { NewListItem } from '../api/lists';
-import type { PantryProduct, PantryPurchaseProduct } from '../lib/pantryLayout';
+import type { PantryProduct, PantryPurchaseProduct, PantrySection } from '../lib/pantryLayout';
 import { colors } from '../constants/colors';
 import { fonts } from '../constants/typography';
 import { useThemedStyles } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 
+
 interface PurchaseProduct { item: NewListItem; product: PantryProduct | null }
 
 /** Purchase detail for pantry selection. Profile history keeps its prices/actions. */
-export default function PantryPurchaseProducts({ purchaseId, onAddPurchase }: {
+export default function PantryPurchaseProducts({ purchaseId, onAddPurchase, section = 'pantry' }: {
   purchaseId: string;
+  section?: PantrySection;
   onAddPurchase: (products: readonly PantryPurchaseProduct[]) => boolean;
 }) {
   const styles = useThemedStyles(themedStyles);
@@ -36,6 +38,7 @@ export default function PantryPurchaseProducts({ purchaseId, onAddPurchase }: {
     return () => controller.abort();
   }, [purchaseId, attempt]);
 
+
   if (error) return <View style={styles.status}>
     <Text style={styles.notice} accessibilityRole="alert">{t('history.detailError')}</Text>
     <Pressable style={styles.retry} onPress={() => setAttempt((value) => value + 1)} accessibilityRole="button">
@@ -54,21 +57,21 @@ export default function PantryPurchaseProducts({ purchaseId, onAddPurchase }: {
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={2}>{item.productName}</Text>
         <Text style={styles.quantity}>{item.quantity} {item.unit ?? 'ud'}</Text>
-        {!product && <Text style={styles.notice}>{t('pantry.productUnavailable')}</Text>}
+        {!product && <Text style={styles.notice}>{t(section === 'fridge' ? 'pantry.fridgeProductUnavailable' : 'pantry.productUnavailable')}</Text>}
       </View>
     </View>
   ))}
     {noSpace && <Text style={styles.notice} accessibilityRole="alert">{t('pantry.noSpace')}</Text>}
     <Pressable testID="pantry-add-purchase" accessibilityRole="button"
-      accessibilityLabel={t('pantry.addPurchase')} accessibilityState={{ disabled: !available.length }}
+      accessibilityLabel={t(section === 'fridge' ? 'pantry.addFridgePurchase' : 'pantry.addPurchase')} accessibilityState={{ disabled: !available.length }}
       disabled={!available.length} onPress={() => {
         if (!available.length || adding.current) return;
         adding.current = true;
         if (!onAddPurchase(available)) { adding.current = false; setNoSpace(true); }
-      }} style={({ pressed }) => [styles.addPurchase, !available.length && styles.addPurchaseDisabled,
+      }} style={({ pressed }) => [styles.addPurchase, (!available.length) && styles.addPurchaseDisabled,
         pressed && styles.addPurchasePressed]}>
       <Ionicons name="basket-outline" size={16} color={colors.white} />
-      <Text style={styles.addPurchaseText}>{t('pantry.addPurchase')}</Text>
+      <Text style={styles.addPurchaseText}>{t(section === 'fridge' ? 'pantry.addFridgePurchase' : 'pantry.addPurchase')}</Text>
     </Pressable>
   </View>;
 }

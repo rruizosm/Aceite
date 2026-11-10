@@ -5,7 +5,12 @@ export interface ImagePrefetchHandle {
 }
 
 /** One bounded queue across screens; cancellation releases only that caller's work. */
-export function createImagePrefetchQueue(load: (uri: string) => Promise<boolean>, concurrency = 2, capacity = 24) {
+export function createImagePrefetchQueue(
+  load: (uri: string) => Promise<boolean>,
+  concurrency = 2,
+  capacity = 24,
+  isStillWarm: (uri: string) => boolean = () => true,
+) {
   const jobs = new Map<string, { owners: Set<symbol>; started: boolean }>();
   const requests = new Map<symbol, { pending: Set<string>; resolve: () => void }>();
   const recent = new Map<string, number>();
@@ -50,7 +55,7 @@ export function createImagePrefetchQueue(load: (uri: string) => Promise<boolean>
     const ready = new Promise<void>((resolve) => { resolveReady = resolve; });
 
     for (const uri of new Set(uris)) {
-      if (!uri || (recent.get(uri) ?? 0) > Date.now()) continue;
+      if (!uri || ((recent.get(uri) ?? 0) > Date.now() && isStillWarm(uri))) continue;
       const job = jobs.get(uri);
       if (job) {
         job.owners.add(owner);
