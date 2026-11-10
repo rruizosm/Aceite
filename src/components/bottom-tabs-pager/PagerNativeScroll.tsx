@@ -9,11 +9,16 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { PagerGestureContext } from './PagerGestureContext';
 import { FlashList, type FlashListProps, type FlashListRef } from '@shopify/flash-list';
 
+// Always returns a gesture: the pager context is null while a tab is not
+// focused, and swapping `list` for `<GestureDetector>{list}</GestureDetector>`
+// when it gains focus changes the parent element type, so React remounted the
+// whole list (every product image flashed empty on the first view of a tab).
+// A detector that is always present only swaps its gesture relations.
 function useScrollGesture(horizontal?: boolean | null) {
   const pager = useContext(PagerGestureContext);
   return useMemo(() => {
-    if (!pager) return null;
     const native = Gesture.Native();
+    if (!pager) return native;
     // Existing horizontal carousels keep their own gesture; vertical feeds yield
     // only when the pager has positively recognized a horizontal drag.
     return horizontal ? native.blocksExternalGesture(pager) : native.requireExternalGestureToFail(pager);
@@ -57,7 +62,7 @@ export const PagerNativeScrollView = forwardRef<ScrollViewInstance, ScrollViewPr
     scrollToOverflowEnabled={false} overScrollMode={props.overScrollMode ?? 'never'}>
     {props.children}{spacer}
   </Animated.ScrollView>;
-  return gesture ? <GestureDetector gesture={gesture}>{view}</GestureDetector> : view;
+  return <GestureDetector gesture={gesture}>{view}</GestureDetector>;
 });
 
 export type PagerNativeFlatList<ItemT> = FlatList<ItemT>;
@@ -67,7 +72,7 @@ export const PagerNativeFlatList = forwardRef<FlatList, FlatListProps<unknown> &
   const list = <AnimatedFlatList {...props} ref={ref} {...behavior} scrollEventThrottle={16}
     scrollToOverflowEnabled={false} overScrollMode={props.overScrollMode ?? 'never'}
     ListFooterComponent={spacer ? <>{footerElement(props.ListFooterComponent)}{spacer}</> : props.ListFooterComponent} />;
-  return gesture ? <GestureDetector gesture={gesture}>{list}</GestureDetector> : list;
+  return <GestureDetector gesture={gesture}>{list}</GestureDetector>;
 }) as <ItemT>(props: FlatListProps<ItemT> & ScrollBehavior & RefAttributes<FlatList<ItemT>>) => ReactElement;
 
 /** Reutiliza celdas de productos conservando los gestos y scroll del pager. */
@@ -80,7 +85,7 @@ export const PagerNativeRecyclingList = forwardRef<FlashListRef<unknown>, FlashL
   const list = <AnimatedRecyclingList {...props} ref={ref} {...behavior} scrollEventThrottle={16}
     scrollToOverflowEnabled={false} overScrollMode={props.overScrollMode ?? 'never'}
     ListFooterComponent={spacer ? <>{footerElement(props.ListFooterComponent)}{spacer}</> : props.ListFooterComponent} />;
-  return gesture ? <GestureDetector gesture={gesture}>{list}</GestureDetector> : list;
+  return <GestureDetector gesture={gesture}>{list}</GestureDetector>;
 }) as <ItemT>(props: FlashListProps<ItemT> & ScrollBehavior & RefAttributes<FlashListRef<ItemT>>) => ReactElement;
 
 export type PagerNativeSectionList<ItemT, SectionT = object> = SectionList<ItemT, SectionT>;
@@ -90,5 +95,5 @@ export const PagerNativeSectionList = forwardRef<SectionList<unknown>, SectionLi
   const list = <AnimatedSectionList {...props} ref={ref} {...behavior} scrollEventThrottle={16}
     scrollToOverflowEnabled={false} overScrollMode={props.overScrollMode ?? 'never'}
     ListFooterComponent={spacer ? <>{footerElement(props.ListFooterComponent)}{spacer}</> : props.ListFooterComponent} />;
-  return gesture ? <GestureDetector gesture={gesture}>{list}</GestureDetector> : list;
+  return <GestureDetector gesture={gesture}>{list}</GestureDetector>;
 }) as <ItemT, SectionT = object>(props: SectionListProps<ItemT, SectionT> & ScrollBehavior & RefAttributes<SectionList<ItemT, SectionT>>) => ReactElement;
