@@ -26,7 +26,7 @@ import CatalogFilterButton from '../components/CatalogFilterButton';
 import SlidingSegments from '../components/SlidingSegments';
 import ProductFilterSheet, { PRICE_RANGES, type FilterGroup, type PriceSort } from '../components/ProductFilterSheet';
 import { useHeaderTopPadding } from '../hooks/useHeaderTopPadding';
-import { sortByRelevance } from '../lib/sort';
+import { compareNameBase, sortByRelevance, sortNames } from '../lib/sort';
 import { catalogStoreRequiresPlus, limitsApply } from '../constants/limits';
 import { useCatalogStore } from '../context/CatalogStoreContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -348,7 +348,7 @@ export default function NewArrivalsScreen() {
   const categories = useMemo(() => {
     const set = new Set<string>();
     base.forEach((p) => { if (p.categoryName) set.add(p.categoryName); });
-    return [...set].sort((a, b) => a.localeCompare(b, 'es'));
+    return sortNames(set);
   }, [base]);
 
   const categoryGroups = useMemo<FilterGroup[]>(() => {
@@ -361,7 +361,7 @@ export default function NewArrivalsScreen() {
       return {
         key: item.key,
         label: item.name,
-        options: [...values].sort((a, b) => a.localeCompare(b, 'es')).map((value) => ({
+        options: sortNames(values).map((value) => ({
           value: `${item.key}\u001f${value}`,
           label: value,
         })),
@@ -384,7 +384,7 @@ export default function NewArrivalsScreen() {
         if (priceA != null && priceB == null) return -1;
         const difference = (priceA ?? 0) - (priceB ?? 0);
         if (difference !== 0) return activeSort === 'asc' ? difference : -difference;
-        return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+        return compareNameBase(a.name, b.name);
       });
     }
     const words = stripAccents(query).trim().split(/\s+/).filter((w) => w.length >= 2);

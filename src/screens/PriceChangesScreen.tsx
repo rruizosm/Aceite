@@ -29,6 +29,7 @@ import ProductFilterSheet, {
 } from '../components/ProductFilterSheet';
 import { catalogStoreRequiresPlus, limitsApply } from '../constants/limits';
 import { useCatalogStore } from '../context/CatalogStoreContext';
+import { compareNameBase, sortNames } from '../lib/sort';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import PaywallModal from '../components/PaywallModal';
 
@@ -261,7 +262,7 @@ export default function PriceChangesScreen() {
           : b.deltaPct - a.deltaPct;
         if (deltaDiff !== 0) return deltaDiff;
       }
-      return a.product.name.localeCompare(b.product.name);
+      return compareNameBase(a.product.name, b.product.name);
     });
   }, [cache, store, stores, direction, pricePerUnitSort, cacheKeyFor]);
 
@@ -270,7 +271,7 @@ export default function PriceChangesScreen() {
     allChanges.forEach(({ product }) => {
       if (product.categoryName) values.add(product.categoryName);
     });
-    return [...values].sort((a, b) => a.localeCompare(b, 'es'));
+    return sortNames(values);
   }, [allChanges]);
 
   const categoryGroups = useMemo<FilterGroup[]>(() => {
@@ -283,7 +284,7 @@ export default function PriceChangesScreen() {
       return {
         key: item.key,
         label: item.name,
-        options: [...values].sort((a, b) => a.localeCompare(b, 'es')).map((value) => ({
+        options: sortNames(values).map((value) => ({
           value: `${item.key}${FACET_SEPARATOR}${value}`,
           label: value,
         })),

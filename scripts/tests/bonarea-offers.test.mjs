@@ -11,6 +11,7 @@ const compile = (path) => ts.transpileModule(readFileSync(new URL(path, import.m
 const catalogCode = compile('../../src/api/catalog.ts');
 const adaptersCode = compile('../../src/lib/productAdapters.ts');
 const offerTypesCode = compile('../../src/lib/offerTypes.ts');
+const sortCode = compile('../../src/lib/sort.ts');
 
 // Usa el constructor PostgREST real: comprueba los filtros/proyecciones enviados
 // al servidor además de ejecutar las funciones de producción y su adaptador real.
@@ -32,10 +33,12 @@ function setup(pages, language = 'es') {
   };
   const adapters = load(adaptersCode);
   const offerTypes = load(offerTypesCode);
+  const sort = load(sortCode, (path) => (path === '../i18n' ? { getLanguage: () => language } : {}));
   const catalog = load(catalogCode, (path) => {
     if (path === '../lib/supabase') return { supabase };
     if (path === '../lib/productAdapters') return adapters;
     if (path === '../lib/offerTypes') return offerTypes;
+    if (path === '../lib/sort') return sort;
     if (path === '../i18n') return { getLanguage: () => language };
     if (path === '../lib/catalogRequestCache') return {
       catalogRequestKey: () => '', cacheCatalogRequest: (_key, fetch) => fetch(),

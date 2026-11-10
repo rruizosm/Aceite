@@ -21,6 +21,26 @@ export function compareByName(a: string, b: string): number {
   return a.localeCompare(b, getLanguage());
 }
 
+/** Igual que compareByName pero sin desempate por localeCompare: dos nombres que
+ *  solo difieren en acentos/mayúsculas devuelven 0 (equivale a
+ *  `sensitivity: 'base'`). Pensado para comparadores de orden con desempates
+ *  propios. En Hermes/Android `localeCompare(x, 'es')` cruza a Intl nativo en
+ *  cada llamada: ordenar ~300 nombres así costaba ~1 s de hilo JS. */
+export function compareNameBase(a: string, b: string): number {
+  const na = strip(a);
+  const nb = strip(b);
+  return na < nb ? -1 : na > nb ? 1 : 0;
+}
+
+/** Copia ordenada a→z de una lista de textos (categorías, facetas). Normaliza
+ *  cada texto una sola vez y no llama a localeCompare: determinista y barato. */
+export function sortNames(values: Iterable<string>): string[] {
+  return [...values]
+    .map((value) => ({ value, key: strip(value) }))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.value < b.value ? -1 : a.value > b.value ? 1 : 0))
+    .map((entry) => entry.value);
+}
+
 /** Devuelve una copia ordenada alfabéticamente por el nombre que extrae `name`. */
 export function sortByName<T>(items: T[], name: (item: T) => string): T[] {
   return [...items].sort((x, y) => compareByName(name(x), name(y)));
