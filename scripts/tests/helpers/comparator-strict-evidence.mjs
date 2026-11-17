@@ -41,8 +41,9 @@ const AUTHORIZED_SUCCESSORS = {
     beforeMacCatalogChanges: '45938c5ce3fcee4927b3176d364f7d81da80380a2d749245ae6994d3b87a2d06',
     beforeOctober30Publication: 'ca50abc78b0e27ddb5e8441816ad9c98e98428fefc3b00f45f0d3686d5941422',
     beforeNovemberIntegration: '2cfa7ed225791e8c54a2e60eaf8f5cdd4b2bca16b0c02868827e297cf7d9a811',
-    to: 'baca5330bf2a3ea9632657d3438b4bea1f4eb980e236e0a4bcd4140aa3834ae1',
-    reason: '3ce4e1ab updates catalog lookups for the shared browser and product details. Owner-published cf346108 adds materialized gluten-free filters, lightweight Bonpreu lists and price pagination; historical receipts remain immutable; Carrefour paginated offer RPC through main 8149d84, followed by Mac catalog integration in cba85df; current bytes verified during the 2026-10-21 Mac/Windows merge',
+    beforeCatalogLoading: 'baca5330bf2a3ea9632657d3438b4bea1f4eb980e236e0a4bcd4140aa3834ae1',
+    to: '9776ad872e26488138e7ce98f06066d510e3096614bd7f59cfc1e8dcb016a4a7',
+    reason: 'Main commit 0ac19ba0 (PR #83) updates loading for new arrivals, offers and price changes. The prior verified version includes shared catalog lookups, materialized gluten-free filters, lightweight Bonpreu lists and Carrefour offer pagination.',
   },
 };
 
