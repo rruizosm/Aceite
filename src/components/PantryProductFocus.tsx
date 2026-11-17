@@ -123,7 +123,24 @@ export default function PantryProductFocus({ product, section = 'pantry', onChan
   const [expiryInput, setExpiryInput] = useState(() => expiryDateToInput(expiryDate));
   const [expiryError, setExpiryError] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const noteScrollFrame = useRef<number | null>(null);
   const keyboardVisible = size.height < window.height - 100;
+  const revealNote = useCallback(() => {
+    if (!notesFocused || noteScrollFrame.current !== null) return;
+    noteScrollFrame.current = requestAnimationFrame(() => {
+      noteScrollFrame.current = null;
+      scrollRef.current?.scrollToEnd({ animated: false });
+    });
+  }, [notesFocused]);
+  useEffect(() => {
+    revealNote();
+    return () => {
+      if (noteScrollFrame.current === null) return;
+      cancelAnimationFrame(noteScrollFrame.current);
+      noteScrollFrame.current = null;
+    };
+  }, [revealNote, contentHeight]);
+
   const expiryStatus = pantryExpiryStatus(expiryDate, today);
   const expiryPulse = useSharedValue(1);
   useEffect(() => {
@@ -290,6 +307,21 @@ export default function PantryProductFocus({ product, section = 'pantry', onChan
   const panelHeight = keyboardVisible ? availableHeight
     : Math.min(contentHeight == null ? availableHeight : Math.ceil(contentHeight + actionsHeight + 2), availableHeight);
   const panelTop = size.height - panelBottom - panelHeight;
+  const panelBounds = useSharedValue({ top: panelTop, height: panelHeight });
+  const previousKeyboardVisible = useRef(keyboardVisible);
+  useEffect(() => {
+    const keyboardChanged = previousKeyboardVisible.current !== keyboardVisible;
+    previousKeyboardVisible.current = keyboardVisible;
+    if (closing.current) return;
+
+    // Animate absolute bounds so the resized keyboard-avoiding parent doesn't
+    // move the panel before the transition starts.
+    const bounds = { top: panelTop, height: panelHeight };
+    panelBounds.set(!reducedMotion && (keyboardChanged || keyboardVisible)
+      ? withTiming(bounds, { duration: 280, easing: Easing.inOut(Easing.cubic) })
+      : bounds);
+  }, [keyboardVisible, panelTop, panelHeight, panelBounds, reducedMotion]);
+
   // The close button sits beside the hero: use the space below the safe area,
   // without borrowing height from the editable panel or changing saved art sizes.
   const imageTop = insets.top + 4;
@@ -299,17 +331,24 @@ export default function PantryProductFocus({ product, section = 'pantry', onChan
   const targetX = (size.width - imageSide) / 2;
   const targetY = imageTop + (originalPanelTop - imageTop - imageSide) / 2;
   const fade = useAnimatedStyle(() => ({ opacity: progress.value }));
-  const panel = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateY: reducedMotion ? 0 : (panelHeight + panelBottom) * (1 - progress.value) }],
-  }));
+  const panel = useAnimatedStyle(() => {
+    const { top, height } = panelBounds.value;
+    return {
+      top,
+      height,
+      opacity: progress.value,
+      transform: [{ translateY: reducedMotion ? 0 : (height + panelBottom) * (1 - progress.value) }],
+    };
+  });
   const zoom = useAnimatedStyle(() => {
     const p = progress.value;
     if (keyboardVisible) return { opacity: 0 };
+    // Reveal the photo as the returning panel clears its resting position.
+    const imageOpacity = Math.max(0, Math.min(1, 1 - (panelTop - panelBounds.value.top) / 32));
     const rect = origin.value;
-    if (reducedMotion || !rect) return { opacity: started ? p : 0, transform: [] };
+    if (reducedMotion || !rect) return { opacity: started ? p * imageOpacity : 0, transform: [] };
     return {
-      opacity: started ? 1 : 0,
+      opacity: started ? imageOpacity : 0,
       transform: [
         { translateX: (rect.x + rect.width / 2 - targetX - imageSide / 2) * (1 - p) },
         { translateY: (rect.y + rect.height / 2 - targetY - imageSide / 2) * (1 - p) },
@@ -328,19 +367,17 @@ export default function PantryProductFocus({ product, section = 'pantry', onChan
     <Animated.View pointerEvents="none" style={[styles.backdrop, fade]} />
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <View ref={rootRef} collapsable={false} style={styles.root} accessibilityViewIsModal
-      onAccessibilityEscape={() => close()} onLayout={({ nativeEvent: { layout } }) => {
-        setSize(layout);
-        if (notesFocused || expiryFocused) requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: !reducedMotion }));
-      }}>
+      onAccessibilityEscape={() => close()} onLayout={({ nativeEvent: { layout } }) => setSize(layout)}>
       <Pressable testID="pantry-focus-dismiss" style={StyleSheet.absoluteFill} onPress={() => close()} accessible={false} />
       <Animated.View testID="pantry-focus-panel" style={[styles.panel,
-        { width: panelWidth, left: (size.width - panelWidth) / 2, top: panelTop, bottom: panelBottom }, panel]}>
+        { width: panelWidth, left: (size.width - panelWidth) / 2 }, panel]}>
         <View pointerEvents="none" style={styles.panelSheen}>
           <LinearGradient colors={[colors.accentLight, 'transparent']} style={StyleSheet.absoluteFill} />
         </View>
         <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} style={styles.detailsScroll}
           keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           contentContainerStyle={styles.details}
+          onLayout={revealNote}
           onContentSizeChange={(_, height) => { if (height > 0) setContentHeight(height); }}>
           <View style={styles.heading}>
             <View style={styles.nameRow}>

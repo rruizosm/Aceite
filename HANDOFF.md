@@ -1,3 +1,28 @@
+## Froiz, productos de listas con fondo transparente (2026-11-12)
+
+- Publicados y verificados los 259 productos disponibles del historial de listas.
+  Quedan seis productos no publicados sin ilustración. Evidencias en
+  `assets/product-cutouts/froiz-20261112-shopping-259/`.
+
+## Ilustraciones: campo disponible en todos los catálogos del panel (2026-11-12)
+
+- Aplicada en producción `20261112213805_add_missing_supermarket_illustration_urls.sql`.
+  Añade `illustration_url text` nullable en 14 catálogos de QuéFalta Datos y
+  en el maestro de Hipercor. Las nuevas columnas empiezan vacías.
+- QuéFalta Datos detecta el campo en los 21 supermercados que cubre. Lidl e
+  Hipercor guardan las ilustraciones en el maestro, compartido por sus tiendas.
+
+
+## Froiz, recortes publicados del lote 07 (2026-11-11)
+
+- Lote 07 completo con 300 imágenes nuevas verificadas y 2.700 acumuladas.
+  Auditoría de 7.452 filas sin errores. Evidencias en `assets/product-cutouts/froiz-20261111-imagegen-300-07/`.
+
+## Froiz, recortes publicados (2026-11-11)
+
+- Lote 06 completo: 300 de 300 y 2.400 en el catálogo. Auditoría de 7.452 filas
+  sin errores. Evidencias en `assets/product-cutouts/froiz-20261110-imagegen-300-06/`.
+
 ## Despensa/Nevera: bienvenida en la primera visita (local, 2026-11-07)
 
 - Popup «Tu despensa ya disponible en QuéFalta», en español/catalán. Explica
@@ -90,6 +115,12 @@
 ## Despensa/Nevera: controles durante el borrado (local, 2026-11-07)
 
 - Al activar el borrado se deshabilitan los selectores, añadir productos o baldas, editar y pendientes; permanecen disponibles borrar productos, borrar todo y terminar. Se cierra el panel de pendientes. Pendiente QA visual nativa.
+
+## Froiz — lote 05 completo (2026-11-10)
+
+- Lote 05 cerrado con 300/300 publicados y verificados. Acumulado 2.100/2.100.
+  No hay cola activa. Las 99 reservas del lote se deben contrastar con el
+  catálogo vigente y el historial si se usan en una selección posterior.
 
 ## Froiz — lote 04 completo (2026-11-10)
 
@@ -8394,3 +8425,23 @@ dashboard privado `rruizosm/QueFalta-Datos` (`QueFaltaDatos/`, Astro SSR + servi
 - `.easignore` excluye `assets/product-cutouts/` (2,4 GB locales), que contiene
   fuentes, recortes y evidencias ajenas al build. Se conservan los lotes en curso;
   las imágenes publicadas se cargan por URL. No se ha lanzado un build remoto.
+
+## Despensa/Nevera: pruebas y transiciones (local, 2026-11-10)
+
+- El selector se monta al abrirse y conserva el montaje durante la salida. Las
+  baldas reservan su altura inicial antes de que se aplique el estilo animado.
+- Actualizadas las simulaciones y expectativas de pruebas para la vista compartida,
+  el panel de detalle y las etiquetas actuales. Pendiente QA visual en dispositivo.
+
+## Despensa/Nevera: baldas para todos los supermercados (local, 2026-11-16)
+
+- «Sin colocar» admite los 21 supermercados del catálogo móvil cuando el
+  producto tiene una `illustration_url` HTTPS válida. Las fotos originales
+  siguen sirviendo para la vista de lista.
+- Al entrar en Despensa/Nevera o volver a la app, el refresco consulta las
+  existencias por supermercado e ID. Cuando un producto de solo lista gana
+  una ilustración, la misma entrada pasa a «Sin colocar» en su sección.
+  Conserva cantidad, nota, ubicación y caducidad.
+- BM consulta la disponibilidad en la vista por ubicación y busca la
+  ilustración en `bm_products`. En producción se comprobó la columna y los
+  permisos de lectura en los 21 catálogos. Sin migración ni publicación.

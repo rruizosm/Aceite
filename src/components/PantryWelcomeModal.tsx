@@ -1,5 +1,4 @@
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/colors';
@@ -10,12 +9,6 @@ import { useThemedStyles } from '../context/ThemeContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { usePantryWelcome } from '../hooks/usePantryWelcome';
 import PantryWelcomeDemo from './PantryWelcomeDemo';
-
-const stores = [
-  { name: 'Mercadona', logo: require('../../assets/stores/mercadona.png') },
-  { name: 'Lidl', logo: require('../../assets/stores/lidl.png') },
-  { name: 'bonÀrea', logo: require('../../assets/stores/bonarea.png') },
-];
 
 export default function PantryWelcomeModal({ active }: { active: boolean }) {
   const { session } = useAuth();
@@ -42,12 +35,6 @@ export default function PantryWelcomeModal({ active }: { active: boolean }) {
             </View>
           </View>
           <Text style={styles.featureTitle}>{t('pantry.welcome.storesTitle')}</Text>
-          <View style={styles.stores}>
-            {stores.map(store => <View key={store.name} style={styles.store}>
-              <Image source={store.logo} contentFit="contain" style={styles.logo} accessible={false} />
-              <Text style={styles.storeName}>{store.name}</Text>
-            </View>)}
-          </View>
           <Text style={styles.detail}>{t('pantry.welcome.moreStores')}</Text>
         </ScrollView>
         <View style={styles.footer}>
@@ -71,10 +58,6 @@ const themedStyles = () => StyleSheet.create({
   featureText: { flex: 1, gap: 4 },
   featureTitle: { fontFamily: fonts.bold, color: colors.ink, fontSize: 15, lineHeight: 21 },
   detail: { fontFamily: fonts.medium, color: colors.inkSoft, fontSize: 13, lineHeight: 19 },
-  stores: { flexDirection: 'row', gap: 8 },
-  store: { flex: 1, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 10 },
-  logo: { width: 36, height: 30 },
-  storeName: { fontFamily: fonts.semibold, color: colors.ink, fontSize: 11, textAlign: 'center' },
   footer: { padding: 18, paddingTop: 10 },
   button: { minHeight: 48, borderRadius: 24, padding: 13, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' },
   buttonText: { fontFamily: fonts.bold, color: '#FFFFFF', fontSize: 15 },

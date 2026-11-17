@@ -174,7 +174,7 @@ export function removablePantryShelfIndices(layout: PantryLayout): number[] {
 export function removePantryShelf(layout: PantryLayout, index: number): PantryLayout {
   if (!Number.isInteger(index) || !removablePantryShelfIndices(layout).includes(index)) return layout;
   const shelfCount = layout.shelfCount - 1;
-  const items = layout.items.filter(item => item.awaitingPlacement || (item.product.shelfEligible === false && !item.manualPosition) || pantryShelfIndex(item, layout.shelfCount) !== index).map(item => {
+  const items = layout.items.filter(item => item.awaitingPlacement || item.product.shelfEligible === false || pantryShelfIndex(item, layout.shelfCount) !== index).map(item => {
     const previous = pantryShelfIndex(item, layout.shelfCount);
     return previous > index ? { ...item, shelfIndex: previous - 1,
       y: pantryShelfSurfaceY(previous - 1) - item.size * PANTRY_ASPECT_RATIO / 2 } : item;
@@ -578,7 +578,7 @@ export function arrangePantryItems(items: readonly PantryItem[], shelfCount = PA
   const pending: PantryItem[] = [];
   const unplaced: PantryItem[] = [];
   const cursors = new Map<number, number>();
-  const manualShelves = new Set(items.filter(item => item.manualPosition === true)
+  const manualShelves = new Set(items.filter(item => item.manualPosition === true && item.product.shelfEligible !== false)
     .map(item => pantryShelfIndex(item, shelfCount)));
   const withPlacement = (item: PantryItem, placement: PantryPlacement, pending = false): PantryItem => {
     const next = item.x === placement.x && item.y === placement.y && item.size === placement.size
@@ -607,7 +607,7 @@ export function arrangePantryItems(items: readonly PantryItem[], shelfCount = PA
       placement.x + pantryHorizontalExtents(placement).right + PANTRY_PRODUCT_GAP));
   };
   for (const item of ordered) {
-    if (item.awaitingPlacement || (item.product.shelfEligible === false && !item.manualPosition)) { unplaced.push(item); continue; }
+    if (item.awaitingPlacement || item.product.shelfEligible === false) { unplaced.push(item); continue; }
     const shelfIndex = pantryShelfIndex(item, shelfCount);
     const placement = manualShelves.has(shelfIndex)
       ? findPantryPlacement(item, placed, shelfCount)

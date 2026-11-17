@@ -40,7 +40,7 @@ const dependencies = {
   },
   'react-native-reanimated': {
     __esModule: true, default: { View: 'Animated.View' },
-    Easing: { inOut: fn => fn, cubic: value => value }, withTiming: value => value,
+    Easing: { inOut: fn => fn, out: fn => fn, cubic: value => value, quad: value => value }, withTiming: value => value, withSequence: (...values) => values.at(-1), cancelAnimation() {},
     runOnJS: (fn) => fn, useAnimatedStyle: (fn) => ({ ...fn(), evaluate: fn }), useSharedValue: (value) => ({ value }),
   },
   '../hooks/useReducedMotion': { useReducedMotion: () => false },
@@ -49,6 +49,7 @@ const dependencies = {
   '../context/ThemeContext': { useThemedStyles: (factory) => factory(), useTheme: () => ({ scheme: 'light' }) },
   '../lib/pantryLayout': layout,
   './PantryShelfLabel': 'PantryShelfLabel',
+  './PantrySnowCap': 'PantrySnowCap',
   './PantryNoteButton': 'PantryNoteButton',
   './PantryExpiryAlarm': 'PantryExpiryAlarm',
   './PantryImageBoundsProbe': { __esModule: true, default: 'PantryImageBoundsProbe', pantryImageBoundsCache: new Map() },
@@ -876,7 +877,7 @@ test('long-press release keeps a deliberate gap on pantry and fridge shelves', (
 });
 
 
-test('sign names accept only native-measured prefixes that fit with the emoji and editing buttons', () => {
+test('sign names cap editing at 25 characters, fit in read mode and retain their emoji', () => {
   let cursor = 0;
   const state = [];
   const writes = [];
@@ -903,45 +904,17 @@ test('sign names accept only native-measured prefixes that fit with the emoji an
       onChange: (_, next) => { writes.push(next); label = next; } });
   };
   const find = (tree, id) => nodes(tree).find(node => node.props.testID === id);
-  render().props.onLayout({ nativeEvent: { layout: { width: 370 } } });
   const input = () => find(render(), 'pantry-label-name-0');
-  input().props.onChangeText('Aceite de oliva virgen extra');
-  assert.equal(writes.length, 0, 'never persist an overflowing candidate before measuring');
-  assert.equal(input().props.value, 'Aceite de oliva virgen extra',
-    'keep native typing visible while its asynchronous measurement is pending');
-  assert.ok(nodes(render()).some(node => node.type === 'Text'
-    && node.props.children === 'Aceite de oliva virgen extra'),
-  'size the input from the same draft so new characters are not clipped');
-  let probe = find(render(), 'pantry-label-fit-0');
-  const prefixes = probe.props.children.split('\n');
-  assert.equal(prefixes.at(-1), '🫒  Aceite de oliva virgen extra');
-  // 370 * .76 - padding 36 - buttons 68 - safety 2 = 175.2 pt.
-  probe.props.onTextLayout({ nativeEvent: { lines: prefixes.map((_, i) => ({ width: 25 + i * 8 })) } });
-  assert.equal(label.name, 'Aceite de oliva vi');
-  assert.equal(label.emoji, '🫒');
-  input().props.onChangeText('iiiiiiiiiiiiiiiiiiiiiiii');
-  const stale = find(render(), 'pantry-label-fit-0');
-  input().props.onChangeText('WWWWWWWWWWWWWWWWWWWWWWWW');
-  assert.equal(input().props.value, 'WWWWWWWWWWWWWWWWWWWWWWWW');
-  stale.props.onTextLayout({ nativeEvent: { lines: Array.from({ length: 25 }, () => ({ width: 100 })) } });
-  assert.equal(writes.length, 1, 'ignore a measurement superseded by newer typing');
-  assert.equal(input().props.value, 'WWWWWWWWWWWWWWWWWWWWWWWW',
-    'a stale measurement must not rewind the native field');
-  probe = find(render(), 'pantry-label-fit-0');
-  probe.props.onTextLayout({ nativeEvent: { lines: Array.from({ length: 25 }, (_, i) => ({ width: 25 + i * 15 })) } });
-  assert.equal(label.name, 'WWWWWWWWWW', 'wide letters consume more of the available space');
-  assert.equal(input().props.value, label.name, 'show the fitted name once the current measurement completes');
+  const longName = 'Aceite de oliva virgen extra '.repeat(3);
+  input().props.onChangeText(longName);
+  assert.equal(writes.length, 1);
+  assert.equal(label.name, longName.slice(0, 25));
+  assert.equal(input().props.value, label.name);
+  assert.ok(nodes(render()).some(node => node.type === 'Text' &&
+    node.props.children === label.name && node.props.adjustsFontSizeToFit));
   find(render(), 'pantry-label-emoji-0').props.onPress();
   nodes(render()).find(node => node.type === 'GroupIconPickerSheet').props.onSave('🥫');
-  probe = find(render(), 'pantry-label-fit-0');
-  assert.equal(probe.props.children.split('\n')[0], '🥫  ');
-  probe.props.onTextLayout({ nativeEvent: { lines: Array.from({ length: 11 }, (_, i) => ({ width: 35 + i * 15 })) } });
-  assert.equal(label.name, 'WWWWWWWWW');
-  assert.equal(label.emoji, '🥫', 'changing the emoji also validates the remaining space');
-  input().props.onChangeText('iiiiiiiiiiiiiiiiiiiiiiii');
-  probe = find(render(), 'pantry-label-fit-0');
-  probe.props.onTextLayout({ nativeEvent: { lines: Array.from({ length: 25 }, (_, i) => ({ width: 35 + i * 3 })) } });
-  assert.equal(label.name.length, 24, 'narrow letters are allowed to use all available space');
+  assert.deepEqual(label, { name: longName.slice(0, 25), emoji: '🥫' });
 });
 
 test('pending product starts only after a long press, tracks the finger and finalizes once', () => {

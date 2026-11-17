@@ -29,11 +29,15 @@ export function refreshPantryItemImages(
       ...(originalImageUrl !== item.product.originalImageUrl ? { originalImageUrl } : {}),
       ...(metaLabel !== item.product.metaLabel ? { metaLabel } : {}),
       illustrationUrl: url ?? item.product.illustrationUrl };
-    if (!imageChanged) return { ...item, product };
-    const { visibleBounds: _bounds, boundsImageUrl: _url, ...rest } = item;
+    // List-only stock needs an explicit placement once catalogue artwork becomes available.
+    const nextItem: PantryItem = item.product.shelfEligible === false && shelfEligible === true
+      ? { ...item, product, manualPosition: undefined, pendingPlacement: true, awaitingPlacement: true }
+      : { ...item, product };
+    if (!imageChanged) return nextItem;
+    const { visibleBounds: _bounds, boundsImageUrl: _url, ...rest } = nextItem;
     const x = item.visibleBounds && item.boundsImageUrl === original.illustrationUrl
       ? item.x + item.size * item.visibleBounds.left : item.x;
-    return { ...rest, x, product };
+    return { ...rest, x };
   });
   return changed ? next : items;
 }

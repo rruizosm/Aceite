@@ -240,7 +240,11 @@ def status():
         if current_hash != r['output_sha256']:
             # Cleanup may have atomically replaced this master during the scan.
             r = read(BATCH / 'receipts' / f'{r["id"]}.json')
-        if current_hash != r['output_sha256'] or sha(pathlib.Path(r['native_output_path'])) != r.get('native_output_sha256', r['output_sha256']):
+        native_hash = r.get('native_output_sha256', r['output_sha256'])
+        native = pathlib.Path(r['native_output_path'])
+        if not native.is_file() and r.get('postprocessing'):
+            native = BATCH / 'attempts' / f'{r["id"]}-before-alpha-cleanup-{native_hash[:12]}' / 'image.png'
+        if current_hash != r['output_sha256'] or not native.is_file() or sha(native) != native_hash:
             errors.append(f'Native copy hash mismatch: {r["id"]}')
         if r.get('postprocessing'):
             report = read(BATCH / r['postprocessing']['report_file'])

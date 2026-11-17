@@ -96,7 +96,7 @@ function harness(initialItems = [item], options = {}) {
     '@react-navigation/native': { useNavigation: () => ({ navigate() {} }) },
     '@expo/vector-icons/Ionicons': 'Icon',
     'expo-blur': { BlurTargetView: 'View' },
-    'react-native': { Animated: { View: 'View', Value: class { interpolate() { return 0; } }, ValueXY: class { setValue(value) { this.point = value; } getTranslateTransform() { return [{ translateX: this.point?.x ?? 0 }, { translateY: this.point?.y ?? 0 }]; } } }, Alert: { alert: (...args) => options.alerts?.push(args) }, ActivityIndicator: 'ActivityIndicator', Keyboard: { dismiss() {} }, Platform: { OS: 'ios' },
+    'react-native': { Animated: { View: 'View', timing: () => ({ start: (done) => done?.({ finished: true }), stop() {} }), Value: class { interpolate() { return 0; } }, ValueXY: class { setValue(value) { this.point = value; } getTranslateTransform() { return [{ translateX: this.point?.x ?? 0 }, { translateY: this.point?.y ?? 0 }]; } } }, Alert: { alert: (...args) => options.alerts?.push(args) }, ActivityIndicator: 'ActivityIndicator', Keyboard: { dismiss() {} }, Platform: { OS: 'ios' },
       Pressable: 'Pressable', ScrollView: 'ScrollView', SectionList: 'SectionList', Image: 'Image', Text: 'Text', View: 'View',
       StyleSheet: { create: (styles) => styles }, useWindowDimensions: () => ({ fontScale: 1 }) },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 59, bottom: 34 }) },
@@ -269,7 +269,7 @@ test('pantry shows food and edit buttons at the lower right in both views', () =
   selectorFor(h.render(), 'fridge').props.onChange('fridge');
   assert.equal(byId(h.render(), 'pantry-edit'), undefined);
   assert.equal(byId(h.render(), 'pantry-add-product'), undefined);
-  assert.equal(byType(h.render(), 'PantryFridge').props.showAddSlots, false);
+  assert.ok(byId(h.render(), 'fridge-list'));
   assert.ok(byId(h.render(), 'fridge-add-product'));
   assert.ok(byId(h.render(), 'fridge-edit'));
 });
@@ -728,7 +728,7 @@ test('Carrefour details and restocking keep store identity, region, current pric
 });
 
 
-test('fridge lists and view choices remain independent even when inventories share an instance ID', () => {
+test('fridge inventories remain independent with a shared view even when inventories share an instance ID', () => {
   const cold = { ...item, product: { ...milk, name: 'Leche fría' }, quantity: 3, expiryDate: '2026-11-02' };
   const h = harness([item], { fridgeItems: [cold] });
   selectorFor(h.render(), 'fridge').props.onChange('fridge');
@@ -745,8 +745,8 @@ test('fridge lists and view choices remain independent even when inventories sha
   assert.equal(h.saved('fridge')[0].quantity, 4);
   assert.deepEqual(h.saved(), [item]);
   selectorFor(h.render(), 'fridge').props.onChange('pantry');
-  assert.equal(selectorFor(h.render(), 'cupboard').props.value, 'cupboard');
-  assert.deepEqual(byType(h.render(), 'PantryShelf').props.items, [item]);
+  assert.equal(selectorFor(h.render(), 'cupboard').props.value, 'list');
+  assert.deepEqual(byId(h.render(), 'pantry-list').props.sections.flatMap(section => section.data), [item]);
   selectorFor(h.render(), 'fridge').props.onChange('fridge');
   assert.equal(selectorFor(h.render(), 'cupboard').props.value, 'list');
   assert.equal(byId(h.render(), 'fridge-list').props.sections.flatMap(section => section.data)[0].notes, 'Solo nevera');
@@ -823,7 +823,7 @@ test('delete mode removes only the tapped instance and saves the correct invento
   selectorFor(h.render(), 'fridge').props.onChange('fridge');
   assert.equal(byId(h.render(), 'fridge-delete-products').props.accessibilityState.selected, false);
   byId(h.render(), 'fridge-delete-products').props.onPress();
-  byType(h.render(), 'PantryFridge').props.onRemove(cold.instanceId);
+  byId(h.render(), `fridge-delete-item-${cold.instanceId}`).props.onPress({ stopPropagation() {} });
   assert.deepEqual(h.saved('fridge'), []);
   assert.equal(h.writes('fridge'), 1);
   assert.deepEqual(h.saved(), []);
@@ -1303,7 +1303,7 @@ test('pending products stay in the list before and after explicit shelf placemen
   assert.equal(byId(h.render(), 'pantry-list').props.sections.flatMap(section => section.data)[0].quantity, 7);
 });
 
-test('pending tiles offer dragging and accessible shelf selection, and disable during deletion', () => {
+test('pending tiles can open their product and are hidden during deletion', () => {
   for (const section of ['pantry', 'fridge']) {
     const h = harness([]);
     if (section === 'fridge') selectorFor(h.render(), 'fridge').props.onChange('fridge');
@@ -1317,12 +1317,12 @@ test('pending tiles offer dragging and accessible shelf selection, and disable d
     byType(h.render(), 'PantryProductFocus').props.onClose();
     byId(h.render(), `${section}-delete-products`).props.onPress();
     tile = byId(h.render(), `${section}-pending-${pending.instanceId}`);
-    assert.equal(tile.props.disabled, true);
+    assert.equal(tile, undefined);
     assert.equal(h.saved(section).length, 1);
   }
 });
 
-test('original-only stock starts pending and can be dragged onto a shelf', () => {
+test('original-only stock remains accessible from the list', () => {
   const h = harness([]);
   selectorFor(h.render(), 'cupboard').props.onChange('list');
   byId(h.render(), 'pantry-add-product').props.onPress();
@@ -1347,7 +1347,7 @@ test('original-only stock starts pending and can be dragged onto a shelf', () =>
   assert.equal(byType(h.render(), 'PantryShelf').props.items.length, 0);
 });
 
-test('original photos can be manually placed and survive normalization', () => {
+test('manual placement cannot put original-only stock on a shelf', () => {
   const h = harness([]);
   byId(h.render(), 'pantry-add-product').props.onPress();
   const product = { ...milk, shelfEligible: false };
@@ -1355,8 +1355,8 @@ test('original photos can be manually placed and survive normalization', () => {
   const pending = h.saved()[0];
   byType(h.render(), 'PantryShelf').props.onPlace(pending.instanceId, { ...layout.pantrySlotPlacement(2, 0), manualPosition: true });
   const restored = layout.decodePantryLayout(layout.encodePantryLayout({ items: h.saved(), shelfCount: 3 }));
-  assert.equal(layout.arrangePantryItems(restored.items).placed.length, 1);
-  assert.equal(restored.items[0].awaitingPlacement, undefined);
+  assert.equal(layout.arrangePantryItems(restored.items).placed.length, 0);
+  assert.equal(restored.items[0].awaitingPlacement, true);
 });
 
 test('both pending trays take priority over paging and share their scroll gesture with the products', () => {
@@ -1522,7 +1522,7 @@ test('opening a product from a list preserves all note buttons and floating cont
 });
 
 
-test('pending tray permits only Mercadona, Lidl and bonArea with confirmed catalogue artwork', () => {
+test('pending tray permits every catalogue store with confirmed artwork', () => {
   const stock = stores.CATALOG_STORES.flatMap(({ key: store }) => [true, false, undefined].map((shelfEligible) => ({
     ...item, instanceId: `${store}-${shelfEligible}`, awaitingPlacement: true, pendingPlacement: true,
     product: { ...milk, store, shelfEligible },
@@ -1535,9 +1535,10 @@ test('pending tray permits only Mercadona, Lidl and bonArea with confirmed catal
     byId(h.render(), `${section}-pending-products`).props.onPress();
     const tree = h.render();
     const tiles = nodes(tree).filter(node => node.type === 'PantryPendingProduct');
-    assert.deepEqual(tiles.map(tile => tile.props.item.instanceId).sort(), ['bonarea-true', 'lidl-true', 'mercadona-true']);
+    assert.deepEqual(tiles.map(tile => tile.props.item.instanceId).sort(),
+      stores.CATALOG_STORES.map(({ key }) => `${key}-true`).sort());
     assert.match(byId(tree, `${section}-pending-products`).props.accessibilityLabel, /pantry.pendingProducts/);
-    const forbidden = stock.find(entry => entry.instanceId === 'carrefour-true');
+    const forbidden = stock.find(entry => entry.instanceId === 'carrefour-false');
     tiles[0].props.onStart(forbidden, 150, 500);
     assert.equal(byId(h.render(), 'pantry-pending-drag-preview'), undefined);
     selectorFor(h.render(), 'cupboard').props.onChange('list');

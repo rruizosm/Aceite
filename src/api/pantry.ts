@@ -13,14 +13,20 @@ const pantryTables: Record<PantryStore, string> = {
   consum: 'consum_products', dia: 'dia_products', sorli: 'sorli_products', eroski: 'eroski_products', caprabo: 'caprabo_products', condis: 'condis_products', aldi: 'aldi_products', bm: 'bm_products', eljamon: 'eljamon_products', hiperdino: 'hiperdino_products', alcampo: 'alcampo_products', plusfresc: 'plusfresc_products', gadis: 'gadis_products', froiz: 'froiz_products', ahorramas: 'ahorramas_products',
 };
 interface PantryImageRow {
-  id: string;
+  id: string | number;
   illustration_url?: string | null;
   thumbnail?: string | null;
   packaging?: string | null;
   size_instructions?: { unit_size?: unknown; size_format?: unknown } | null;
-  category_id?: string | null;
+}
+interface PantrySearchProduct extends PantryImageRow {
+  display_name: string;
+  display_name_ca?: string | null;
+  raw?: { price_instructions?: PantryImageRow['size_instructions'] } | null;
+}
+interface PantrySearchRow extends PantrySearchProduct {
   category_name?: string | null;
-  category_ids?: string[] | null;
+  master?: PantrySearchProduct | null;
 }
 /** Mercadona packaging names the container; the actual contents live in raw price instructions. */
 export function pantryPackageContents(store: PantryStore, row: Pick<PantryImageRow, 'packaging' | 'size_instructions'>): string | null {
@@ -54,6 +60,20 @@ interface PantrySearchOptions {
   glutenOnly?: boolean;
 }
 
+async function fetchPantryImageRows(store: PantryStore, ids: string[], signal?: AbortSignal): Promise<PantryImageRow[]> {
+  const columns = store === 'mercadona' ? 'id, illustration_url, thumbnail, size_instructions:raw->price_instructions'
+    : store === 'lidl' ? 'id, illustration_url, thumbnail, packaging' : 'id, illustration_url, thumbnail';
+  const rows: PantryImageRow[] = [];
+  for (let start = 0; start < ids.length; start += 100) {
+    let request = supabase.from(pantryTables[store]).select(columns).in('id', ids.slice(start, start + 100)).returns<PantryImageRow[]>();
+    if (signal) request = request.abortSignal(signal);
+    const { data, error } = await request;
+    if (error) throw error;
+    rows.push(...(data ?? []));
+  }
+  return rows;
+}
+
 /** Saved stock can outlive availability; refresh by identity without catalogue filters. */
 export async function fetchPantryImageUrls(
   products: readonly PantryProduct[], signal?: AbortSignal, contents?: Map<string, string | null>,
@@ -63,23 +83,14 @@ export async function fetchPantryImageUrls(
   await Promise.all(PANTRY_STORES.map(async (store) => {
     const ids = [...new Set(products.filter((product) => (product.store ?? 'mercadona') === store)
       .map((product) => product.id))];
-    for (let start = 0; start < ids.length; start += 100) {
-      const columns = !['mercadona', 'lidl', 'bonarea', 'carrefour', 'ametller', 'aldi'].includes(store) ? 'id, thumbnail'
-        : store === 'carrefour' ? 'id, illustration_url, thumbnail, category_id, category_name, category_ids'
-        : store === 'mercadona' ? 'id, illustration_url, thumbnail, size_instructions:raw->price_instructions'
-          : store === 'lidl' ? 'id, illustration_url, thumbnail, packaging' : 'id, illustration_url, thumbnail';
-      let request = supabase.from(pantryTables[store]).select(columns).in('id', ids.slice(start, start + 100)).returns<PantryImageRow[]>();
-      if (signal) request = request.abortSignal(signal);
-      const { data, error } = await request;
-      if (error) throw error;
-      for (const row of data ?? []) {
-        if (isPantryImageUrl(row.thumbnail)) originals?.set(`${store}:${row.id}`, row.thumbnail);
-        if (store === 'mercadona' || store === 'lidl') contents?.set(`${store}:${row.id}`, pantryPackageContents(store, row));
-        const shelfEligible = isPantryImageUrl(row.illustration_url);
-        eligibility?.set(`${store}:${row.id}`, shelfEligible);
-        const imageUrl = shelfEligible ? row.illustration_url : row.thumbnail;
-        if (isPantryImageUrl(imageUrl)) urls.set(`${store}:${row.id}`, imageUrl);
-      }
+    for (const row of await fetchPantryImageRows(store, ids, signal)) {
+      const key = `${store}:${row.id}`;
+      if (isPantryImageUrl(row.thumbnail)) originals?.set(key, row.thumbnail);
+      if (store === 'mercadona' || store === 'lidl') contents?.set(key, pantryPackageContents(store, row));
+      const shelfEligible = isPantryImageUrl(row.illustration_url);
+      eligibility?.set(key, shelfEligible);
+      const imageUrl = shelfEligible ? row.illustration_url : row.thumbnail;
+      if (isPantryImageUrl(imageUrl)) urls.set(key, imageUrl);
     }
   }));
   return urls;
@@ -98,43 +109,25 @@ export async function resolvePantryPurchaseProducts(
     const id = store === 'mercadona' ? item.mercadonaProductId || item.storeProductId : item.storeProductId;
     return id ? { store: pantryStore, id } : null;
   });
-  const illustrations = new Map<string, string>();
+  const images = new Map<string, Omit<PantryProduct, 'id' | 'store' | 'name'>>();
   await Promise.all(PANTRY_STORES.map(async (store) => {
     const ids = [...new Set(refs.filter((ref) => ref?.store === store).map((ref) => ref!.id))];
-    for (let start = 0; start < ids.length; start += 100) {
-      const columns = !['mercadona', 'lidl', 'bonarea', 'carrefour', 'ametller', 'aldi'].includes(store) ? 'id, thumbnail'
-        : store === 'carrefour'
-        ? 'id, illustration_url, thumbnail, category_id, category_name, category_ids'
-        : store === 'mercadona' ? 'id, illustration_url, thumbnail, size_instructions:raw->price_instructions'
-          : store === 'lidl' ? 'id, illustration_url, thumbnail, packaging'
-          : 'id, illustration_url, thumbnail';
-      let request = supabase.from(pantryTables[store])
-        .select(columns)
-        .in('id', ids.slice(start, start + 100)).returns<PantryImageRow[]>();
-      if (signal) request = request.abortSignal(signal);
-      const { data, error } = await request;
-      if (error) throw error;
-      for (const row of data ?? []) {
-        const imageUrl = isPantryImageUrl(row.illustration_url) ? row.illustration_url : row.thumbnail;
-        if (isPantryImageUrl(imageUrl)) illustrations.set(`${store}:${row.id}`, JSON.stringify({
-          illustrationUrl: imageUrl,
-          shelfEligible: isPantryImageUrl(row.illustration_url),
-          ...(pantryPackageContents(store, row) ? { metaLabel: pantryPackageContents(store, row) } : {}),
-          ...(isPantryImageUrl(row.thumbnail) ? { originalImageUrl: row.thumbnail } : {}),
-        }));
-      }
+    for (const row of await fetchPantryImageRows(store, ids, signal)) {
+      const shelfEligible = isPantryImageUrl(row.illustration_url);
+      const imageUrl = shelfEligible ? row.illustration_url : row.thumbnail;
+      if (!isPantryImageUrl(imageUrl)) continue;
+      const metaLabel = pantryPackageContents(store, row);
+      images.set(`${store}:${row.id}`, {
+        illustrationUrl: imageUrl, shelfEligible,
+        ...(metaLabel ? { metaLabel } : {}),
+        ...(isPantryImageUrl(row.thumbnail) ? { originalImageUrl: row.thumbnail } : {}),
+      });
     }
   }));
   return refs.map((ref, index) => {
-    const imageData = ref && illustrations.get(`${ref.store}:${ref.id}`);
+    const imageData = ref && images.get(`${ref.store}:${ref.id}`);
     if (!ref || !imageData) return null;
-    const { illustrationUrl, originalImageUrl, metaLabel, shelfEligible } = JSON.parse(imageData) as {
-      illustrationUrl: string; originalImageUrl?: string; metaLabel?: string; shelfEligible?: boolean;
-    };
-    return { id: ref.id, store: ref.store, name: items[index].productName, illustrationUrl,
-      ...(shelfEligible !== undefined ? { shelfEligible } : {}),
-      ...(metaLabel ? { metaLabel } : {}),
-      ...(originalImageUrl ? { originalImageUrl } : {}) };
+    return { ...ref, name: items[index].productName, ...imageData };
   });
 }
 
@@ -173,17 +166,26 @@ export async function searchPantryProducts(
   request = request.order(lidl ? 'master(display_name_norm)' : nameColumn)
     .order(lidl ? 'product_id' : 'id').range(offset, offset + PANTRY_SEARCH_PAGE_SIZE);
   if (signal) request = request.abortSignal(signal);
-  const { data, error } = await request;
+  const { data, error } = await request.returns<PantrySearchRow[]>();
   if (error) throw error;
   const rows = data ?? [];
+  const page = rows.slice(0, PANTRY_SEARCH_PAGE_SIZE);
+  // BM's location view carries availability; artwork lives in the product table.
+  const bmImages = store === 'bm' ? new Map(
+    (await fetchPantryImageRows(store, page.map(row => String(row.id)), signal))
+      .map(row => [String(row.id), row.illustration_url]),
+  ) : undefined;
   return { hasMore: rows.length > PANTRY_SEARCH_PAGE_SIZE,
-    products: rows.slice(0, PANTRY_SEARCH_PAGE_SIZE).flatMap((row: any): PantryCatalogProduct[] => {
+    products: page.flatMap((row): PantryCatalogProduct[] => {
       const product = lidl ? row.master : row;
-      if (!product || !isPantryImageUrl(product.thumbnail)) return [];
-      const shelfEligible = isPantryImageUrl(product.illustration_url);
+      if (!product) return [];
+      const illustration = bmImages ? bmImages.get(String(row.id)) : product.illustration_url;
+      const shelfEligible = isPantryImageUrl(illustration);
+      const imageUrl = isPantryImageUrl(product.thumbnail) ? product.thumbnail : illustration;
+      if (!isPantryImageUrl(imageUrl)) return [];
       return [{ id: String(product.id), store,
         name: language === 'ca' && product.display_name_ca ? product.display_name_ca : product.display_name,
-        imageUrl: product.thumbnail, illustrationUrl: shelfEligible ? product.illustration_url : product.thumbnail,
+        imageUrl, illustrationUrl: shelfEligible ? illustration : imageUrl,
         shelfEligible, metaLabel: pantryPackageContents(store, { ...product, size_instructions: product.size_instructions ?? product.raw?.price_instructions }), categoryName: row.category_name ?? null,
         unitPrice: null, priceLabel: '', pricePerUnit: null, pricePerUnitLabel: null }];
     }) };
