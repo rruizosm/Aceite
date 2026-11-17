@@ -38,14 +38,23 @@ function nodes(tree) {
 }
 function focusHarness(reduced = false, extraProps = {}, os = 'ios') {
   let cursor = 0;
-  const slots = [], deps = [], pending = [], cleanups = [], repeats = [], cancelled = [], sharedValues = [];
+  const slots = [], deps = [], pending = [], cleanups = [], repeats = [], cancelled = [], sharedValues = [], timings = [];
+  const frames = new Map();
+  let nextFrame = 0;
   const colors = { red: '#C62828', ink: '#201A17', accentLight: '#F1E7DD' };
   const { default: Focus } = load('components/PantryProductFocus.tsx', {
     'react/jsx-runtime': { jsx, jsxs },
     './GlassSurface': 'GlassSurface',
     './CatalogTabSelector': { CatalogSegments: 'CatalogSegments' },
     react: {
-      useCallback: fn => fn,
+      useCallback: (fn, next) => {
+        const i = cursor++;
+        if (!deps[i] || next.some((v, j) => !Object.is(v, deps[i][j]))) {
+          deps[i] = next;
+          slots[i] = fn;
+        }
+        return slots[i];
+      },
       useRef: initial => { const i = cursor++; return slots[i] ??= { current: initial }; },
       useState: initial => {
         const i = cursor++;
@@ -76,7 +85,11 @@ function focusHarness(reduced = false, extraProps = {}, os = 'ios') {
           sharedValues.push(slots[i]);
         }
         return slots[i];
-      }, withTiming: (value, config, complete) => ({ value, config, complete }),
+      }, withTiming: (value, config, complete) => {
+        const animation = { value, config, complete };
+        timings.push(animation);
+        return animation;
+      },
       withRepeat: (animation, count, reverse) => { const result = { animation, count, reverse }; repeats.push(result); return result; } },
     'react-native-worklets': { scheduleOnRN: fn => fn() },
     '../constants/typography': { fonts: {} }, '../constants/colors': { colors },
@@ -84,6 +97,9 @@ function focusHarness(reduced = false, extraProps = {}, os = 'ios') {
     '../context/ThemeContext': { useThemedStyles: factory => factory() },
     '../context/LanguageContext': { useTranslation: () => ({ t: key => key }) },
     '../hooks/useReducedMotion': { useReducedMotion: () => reduced }, '../lib/pantryLayout': layout,
+  }, {
+    requestAnimationFrame(callback) { const id = ++nextFrame; frames.set(id, callback); return id; },
+    cancelAnimationFrame(id) { frames.delete(id); },
   });
   let expiry = '2026-10-30';
   const props = { product: { id: 'milk', name: 'Leche', illustrationUrl: 'photo' }, quantity: 2,
@@ -91,10 +107,89 @@ function focusHarness(reduced = false, extraProps = {}, os = 'ios') {
     backgroundRef: { current: null }, onEdit(patch) { if ('expiryDate' in patch) expiry = patch.expiryDate; },
     onReady() {}, onClose() {}, onFinish() {} };
   function render() { cursor = 0; const result = Focus({ ...props, expiryDate: expiry, ...extraProps }); pending.splice(0).forEach(fn => fn()); return nodes(result); }
-  return { render, repeats, cancelled, progress: () => sharedValues[0].value,
+  return { render, repeats, cancelled, timings, progress: () => sharedValues[0].value,
     setProgress: value => sharedValues[0].set(value), setExpiry: value => { expiry = value; },
+    flushFrames() {
+      const callbacks = [...frames.values()];
+      frames.clear();
+      callbacks.forEach(callback => callback());
+    },
     unmount() { cleanups.forEach(fn => fn?.()); } };
 }
+
+function panelBounds(tree) {
+  const { top, height } = tree.find(node => node.props?.testID === 'pantry-focus-panel').props.style.at(-1).evaluate();
+  return { top, height };
+}
+
+test('the keyboard animates the panel in both directions and respects reduced motion', () => {
+  for (const os of ['ios', 'android']) for (const reduced of [false, true]) {
+    const h = focusHarness(reduced, {}, os);
+    const tree = h.render();
+    const root = tree.find(node => node.props?.accessibilityViewIsModal);
+    const scroll = tree.find(node => node.type === 'ScrollView');
+    scroll.props.onContentSizeChange(366, 430);
+    const resting = panelBounds(h.render());
+    const editing = { top: 100, height: 412 };
+    for (const [height, target] of [[520, editing], [844, resting]]) {
+      root.props.onLayout({ nativeEvent: { layout: { width: 390, height } } });
+      const next = h.render();
+      const moves = h.timings.filter(animation => typeof animation.value === 'object');
+      if (reduced) {
+        assert.equal(moves.length, 0, os);
+        assert.deepEqual(panelBounds(next), target, os);
+      } else {
+        assert.deepEqual(moves.at(-1).value, target, os);
+        assert.ok(moves.at(-1).config.duration > 0, os);
+      }
+    }
+  }
+});
+
+test('the focused note follows the resized scroll viewport on iOS and Android', () => {
+  for (const os of ['ios', 'android']) {
+    const h = focusHarness(false, {}, os);
+    const tree = h.render();
+    const scroll = tree.find(node => node.type === 'ScrollView');
+    const root = tree.find(node => node.props?.accessibilityViewIsModal);
+    const note = tree.find(node => node.props?.testID === 'pantry-focus-notes');
+    const scrolls = [];
+    scroll.props.ref.current = { scrollToEnd: options => scrolls.push(options) };
+    scroll.props.onLayout({ nativeEvent: { layout: { height: 440 } } });
+    scroll.props.onContentSizeChange(366, 520);
+    h.render();
+    h.flushFrames();
+    assert.equal(scrolls.length, 0, os);
+
+    note.props.onFocus();
+    const focusedScroll = h.render().find(node => node.type === 'ScrollView');
+    h.flushFrames();
+    assert.deepEqual(scrolls, [{ animated: false }], os);
+
+    root.props.onLayout({ nativeEvent: { layout: { width: 390, height: 520 } } });
+    h.render();
+    h.flushFrames();
+    assert.equal(scrolls.length, 1, os);
+
+    focusedScroll.props.onLayout({ nativeEvent: { layout: { height: 380 } } });
+    focusedScroll.props.onLayout({ nativeEvent: { layout: { height: 340 } } });
+    h.render();
+    h.flushFrames();
+    assert.deepEqual(scrolls, [{ animated: false }, { animated: false }], os);
+
+    scroll.props.onContentSizeChange(366, 550);
+    h.render();
+    h.flushFrames();
+    assert.equal(scrolls.length, 3, os);
+
+    focusedScroll.props.onLayout({ nativeEvent: { layout: { height: 440 } } });
+    h.render();
+    note.props.onBlur();
+    h.render();
+    h.flushFrames();
+    assert.equal(scrolls.length, 3, os);
+  }
+});
 
 test('Android zooms from the shelf and returns to its current position before closing', () => {
   let sourceY = 420;
@@ -387,10 +482,10 @@ test('information panel fits its content, keeps actions close and leaves room be
   tree.find(node => node.props?.testID === 'pantry-focus-actions').props.onLayout({ nativeEvent: { layout: { height: 61.6 } } });
   scroll.props.onContentSizeChange(366, 320);
   tree = h.render();
-  const panel = tree.find(node => node.props?.testID === 'pantry-focus-panel');
-  const bounds = panel.props.style[1];
-  assert.equal(bounds.bottom, 34 + 48 - 36);
-  assert.equal(844 - bounds.top - bounds.bottom, 384);
+  const bounds = panelBounds(tree);
+  const bottom = 34 + 48 - 36;
+  assert.equal(844 - bounds.top - bounds.height, bottom);
+  assert.equal(bounds.height, 384);
   const actions = tree.find(node => node.type === 'View' && nodes(node.props?.children)
     .some(child => child.props?.testID === 'pantry-focus-add-cart') && node.props?.style?.justifyContent === 'flex-end');
   assert.ok(actions);
@@ -403,14 +498,14 @@ test('information panel fits its content, keeps actions close and leaves room be
   for (const height of [450, 500, 260]) {
     scroll.props.onContentSizeChange(366, height);
     const resizedTree = h.render();
-    const resized = resizedTree.find(node => node.props?.testID === 'pantry-focus-panel').props.style[1];
-    assert.equal(resized.bottom, bounds.bottom, 'actions remain anchored as dropdowns grow and shrink');
+    const resized = panelBounds(resizedTree);
+    assert.equal(844 - resized.top - resized.height, bottom, 'actions remain anchored as dropdowns grow and shrink');
     assert.equal(resizedTree.find(node => node.props?.testID === 'pantry-focus-actions').props.style.flexShrink, 0);
-    assert.equal(844 - resized.top - resized.bottom, Math.ceil(height + 61.6 + 2), 'grow and shrink with the entire form, beyond the old 480/65% cap');
+    assert.equal(resized.height, Math.ceil(height + 61.6 + 2), 'grow and shrink with the entire form, beyond the old 480/65% cap');
   }
   scroll.props.onContentSizeChange(366, 1200);
-  const expanded = h.render().find(node => node.props?.testID === 'pantry-focus-panel').props.style[1];
-  assert.ok(844 - expanded.top - expanded.bottom < 1200, 'long content retains bounded scroll space');
-  assert.equal(expanded.bottom, bounds.bottom);
+  const expanded = panelBounds(h.render());
+  assert.ok(expanded.height < 1200, 'long content retains bounded scroll space');
+  assert.equal(844 - expanded.top - expanded.height, bottom);
   assert.equal(expanded.top, 44 + Math.min(120, 390 * 0.3) + 12 + 36, 'limit only at the screen space reserved below the photo');
 });

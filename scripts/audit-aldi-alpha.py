@@ -29,14 +29,27 @@ def candidate(source, bounded=False):
     return urlunsplit((url.scheme, url.netloc, path, urlencode(query), ""))
 
 
+def without_asset_suffix(source):
+    url = urlsplit(source)
+    for suffix in (" ID", "%20ID"):
+        if url.path.endswith(suffix):
+            return urlunsplit(url._replace(path=url.path.removesuffix(suffix)))
+    return None
+
+
 def audit(row):
     result = {"id": row["id"], "thumbnail": row.get("thumbnail"),
               "previous_illustration_url": row.get("illustration_url")}
     try:
-        url = candidate(row.get("thumbnail"))
+        source = row.get("thumbnail")
+        url = candidate(source)
         result["candidate_url"] = url
+        fallback_source = without_asset_suffix(source)
+        candidates = {url, candidate(source, bounded=True)}
+        if fallback_source:
+            candidates.update((candidate(fallback_source), candidate(fallback_source, bounded=True)))
         previous = row.get("illustration_url")
-        if previous in (url, candidate(row.get("thumbnail"), bounded=True)):
+        if previous in candidates:
             return dict(result, candidate_url=previous, status="already_linked")
         if previous:
             # Preserve manually curated cutouts; replace only URLs made by this job.
@@ -45,26 +58,39 @@ def audit(row):
                     and old.path.startswith("/is/image/aldinord/")
                     and dict(parse_qsl(old.query)).get("fmt") == "webp-alpha"):
                 return dict(result, status="preserved_custom")
-        for attempt in range(3):
+        bounded = False
+        failures = 0
+        while True:
             try:
                 with urlopen(Request(url, headers={"User-Agent": "QueFalta-image-audit/1.0"}), timeout=30) as response:
                     data = response.read(20 * 1024 * 1024 + 1)
-                if len(data) > 20 * 1024 * 1024:
-                    raise ValueError("image_too_large")
                 break
             except HTTPError as error:
-                if (error.code == 403 and b"illegal image size" in error.read(1024).lower()
-                        and attempt < 2 and url != candidate(row.get("thumbnail"), bounded=True)):
-                    url = candidate(row.get("thumbnail"), bounded=True)
-                    result["candidate_url"] = url
+                with error:
+                    detail = error.read(1024).strip().lower() if error.code == 403 else b""
+                if detail == b"unable to find image":
+                    if not fallback_source:
+                        return dict(result, status="source_missing", error="HTTP 403: Unable to find image")
+                    source, fallback_source = fallback_source, None
+                    bounded = False
+                elif b"illegal image size" in detail and not bounded:
+                    bounded = True
+                else:
+                    failures += 1
+                    if failures == 3:
+                        raise
+                    time.sleep(failures)
                     continue
-                if attempt == 2:
-                    raise
-                time.sleep(attempt + 1)
+                url = candidate(source, bounded=bounded)
+                result["candidate_url"] = url
+                failures = 0
             except Exception:
-                if attempt == 2:
+                failures += 1
+                if failures == 3:
                     raise
-                time.sleep(attempt + 1)
+                time.sleep(failures)
+        if len(data) > 20 * 1024 * 1024:
+            raise ValueError("image_too_large")
         with Image.open(io.BytesIO(data)) as image:
             image.load()
             if image.format != "WEBP":

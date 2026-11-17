@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
 
-function apiFor(rows, tableName = 'lidl_store_products') {
+function apiFor(rows, tableName = 'lidl_store_products', otherTables = {}) {
   const calls = [];
   const supabase = { from: (table) => {
-    assert.equal(table, tableName);
+    assert.ok(table === tableName || Object.hasOwn(otherTables, table), table);
     calls.push(['from', table]);
-    let result = rows;
+    let result = table === tableName ? rows : otherTables[table];
     const get = (row, path) => path.split('.').reduce((value, key) => value?.[key], row);
     const builder = {
       select: (columns) => { calls.push(['select', columns]); return builder; },
@@ -23,6 +23,7 @@ function apiFor(rows, tableName = 'lidl_store_products') {
       or: (filter) => { calls.push(['or', filter]); result = result.filter(row => !row.regions?.length || row.regions.includes('Cataluña')); return builder; },
       overlaps: (column, values) => { result = result.filter(row => get(row, column).some(value => values.includes(value))); return builder; },
       in: (column, values) => { result = result.filter(row => values.includes(get(row, column))); return builder; },
+      returns: () => builder,
       ilike: (column, value) => { result = result.filter(row => get(row, column).includes(value.slice(1, -1))); return builder; },
       order: () => builder,
       range: (start, end) => { result = result.slice(start, end + 1); return builder; },
@@ -35,6 +36,7 @@ function apiFor(rows, tableName = 'lidl_store_products') {
     '../lib/supabase': { supabase },
     '../lib/pantryLayout': { isPantryImageUrl: (url) => typeof url === 'string' && url.startsWith('https://') },
     '../constants/regions': { REGION_ALL: 'ES', REGION_MERCADONA_NAME: { CT: 'Cataluña' } },
+    './catalog': { resolveBmLocationId: async () => 'bilbao' },
   };
   const module = { exports: {} };
   const source = readFileSync(new URL('../../src/api/pantry.ts', import.meta.url), 'utf8');
@@ -182,4 +184,20 @@ test('shared pantry browsing includes products without illustrations and keeps t
     assert.equal(page.products[1].shelfEligible, true);
     assert.equal(page.products[1].illustrationUrl, rows[1].illustration_url);
   }
+});
+
+test('BM browsing reads artwork from the master for the selected location page', async () => {
+  const thumbnail = 'https://example.com/photo.jpg';
+  const illustration_url = 'https://example.com/art.png';
+  const rows = [
+    { id: 'plain', published: true, available: true, location_id: 'bilbao', thumbnail },
+    { id: 'art', published: true, available: true, location_id: 'bilbao', thumbnail: null },
+    { id: 'other', published: true, available: true, location_id: 'other', thumbnail },
+  ];
+  const api = apiFor(rows, 'bm_product_locations', { bm_products: [{ id: 'art', illustration_url }] });
+  const result = await api.searchPantryProducts('', 'es', 0, undefined, { store: 'bm', postalCode: '48001' });
+  assert.deepEqual(result.products.map(({ id, shelfEligible, illustrationUrl }) => [id, shelfEligible, illustrationUrl]), [
+    ['plain', false, thumbnail], ['art', true, illustration_url],
+  ]);
+  assert.deepEqual(api.calls.filter(([op]) => op === 'from'), [['from', 'bm_product_locations'], ['from', 'bm_products']]);
 });

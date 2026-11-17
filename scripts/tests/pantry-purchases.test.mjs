@@ -300,11 +300,12 @@ test('purchase confirmation queues a batch before measuring its photos', async (
 test('shared purchase imports accept original-only stock from newly enabled retailers', async () => {
   const original = 'https://example.com/photo.jpg';
   const client = api({ consum_products: [{ id: '123', thumbnail: original }],
-    aldi_products: [{ id: '456', thumbnail: original, illustration_url: 'https://example.com/art.png' }] });
-  const result = await client.resolve([item('consum', '123'), item('aldi', '456')]);
+    froiz_products: [{ id: '456', thumbnail: original, illustration_url: 'https://example.com/art.png' }] });
+  const result = await client.resolve([item('consum', '123'), item('froiz', '456')]);
   assert.equal(result[0].store, 'consum');
   assert.equal(result[0].shelfEligible, false);
   assert.equal(result[0].originalImageUrl, original);
   assert.equal(result[0].illustrationUrl, original);
   assert.equal(result[1].shelfEligible, true);
+  assert.equal(result[1].illustrationUrl, 'https://example.com/art.png');
 });

@@ -344,6 +344,7 @@ function queryDatabase(rows) {
         order: () => builder,
         range: (start, end) => { result = result.slice(start, end + 1); return builder; },
         abortSignal: () => builder,
+        returns: () => builder,
         then: (resolve) => Promise.resolve({ data: result, error: null }).then(resolve),
       };
       return builder;

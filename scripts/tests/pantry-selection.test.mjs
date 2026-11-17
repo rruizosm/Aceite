@@ -1322,7 +1322,7 @@ test('pending tiles can open their product and are hidden during deletion', () =
   }
 });
 
-test('original-only stock starts pending and can be dragged onto a shelf', () => {
+test('original-only stock remains accessible from the list', () => {
   const h = harness([]);
   selectorFor(h.render(), 'cupboard').props.onChange('list');
   byId(h.render(), 'pantry-add-product').props.onPress();
@@ -1347,7 +1347,7 @@ test('original-only stock starts pending and can be dragged onto a shelf', () =>
   assert.equal(byType(h.render(), 'PantryShelf').props.items.length, 0);
 });
 
-test('original photos can be manually placed and survive normalization', () => {
+test('manual placement cannot put original-only stock on a shelf', () => {
   const h = harness([]);
   byId(h.render(), 'pantry-add-product').props.onPress();
   const product = { ...milk, shelfEligible: false };
@@ -1355,8 +1355,8 @@ test('original photos can be manually placed and survive normalization', () => {
   const pending = h.saved()[0];
   byType(h.render(), 'PantryShelf').props.onPlace(pending.instanceId, { ...layout.pantrySlotPlacement(2, 0), manualPosition: true });
   const restored = layout.decodePantryLayout(layout.encodePantryLayout({ items: h.saved(), shelfCount: 3 }));
-  assert.equal(layout.arrangePantryItems(restored.items).placed.length, 1);
-  assert.equal(restored.items[0].awaitingPlacement, undefined);
+  assert.equal(layout.arrangePantryItems(restored.items).placed.length, 0);
+  assert.equal(restored.items[0].awaitingPlacement, true);
 });
 
 test('both pending trays take priority over paging and share their scroll gesture with the products', () => {
@@ -1522,7 +1522,7 @@ test('opening a product from a list preserves all note buttons and floating cont
 });
 
 
-test('pending tray permits only Mercadona, Lidl and bonArea with confirmed catalogue artwork', () => {
+test('pending tray permits every catalogue store with confirmed artwork', () => {
   const stock = stores.CATALOG_STORES.flatMap(({ key: store }) => [true, false, undefined].map((shelfEligible) => ({
     ...item, instanceId: `${store}-${shelfEligible}`, awaitingPlacement: true, pendingPlacement: true,
     product: { ...milk, store, shelfEligible },
@@ -1535,9 +1535,10 @@ test('pending tray permits only Mercadona, Lidl and bonArea with confirmed catal
     byId(h.render(), `${section}-pending-products`).props.onPress();
     const tree = h.render();
     const tiles = nodes(tree).filter(node => node.type === 'PantryPendingProduct');
-    assert.deepEqual(tiles.map(tile => tile.props.item.instanceId).sort(), ['bonarea-true', 'lidl-true', 'mercadona-true']);
+    assert.deepEqual(tiles.map(tile => tile.props.item.instanceId).sort(),
+      stores.CATALOG_STORES.map(({ key }) => `${key}-true`).sort());
     assert.match(byId(tree, `${section}-pending-products`).props.accessibilityLabel, /pantry.pendingProducts/);
-    const forbidden = stock.find(entry => entry.instanceId === 'carrefour-true');
+    const forbidden = stock.find(entry => entry.instanceId === 'carrefour-false');
     tiles[0].props.onStart(forbidden, 150, 500);
     assert.equal(byId(h.render(), 'pantry-pending-drag-preview'), undefined);
     selectorFor(h.render(), 'cupboard').props.onChange('list');

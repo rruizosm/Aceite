@@ -1,3 +1,131 @@
+## Timeouts de Postgres y alertas de precio (2026-11-14)
+
+- Del 7 al 14 de noviembre, 310 de 361 cancelaciones por `statement_timeout`
+  (8 s) ocurrieron en el `INSERT` de `claim_price_alert_deliveries`. La RPC
+  reevalúa hasta 90 días por ciclo. El cron 18 marcó 672 envíos correctos,
+  pero la Edge Function registró 310 HTTP 500 y tres 503. Los otros timeouts
+  se concentraron en consultas de catálogo el 9 y seis páginas del comparador
+  de Lidl el 7. Detalle y prioridades en el
+  [diagnóstico de timeouts](docs/incidencia-timeouts-supabase-2026-11-14.md).
+  Diagnóstico de solo lectura, sin cambios de producción.
+
+## Froiz, productos de listas con fondo transparente (2026-11-12)
+
+- Publicados y verificados los 259 productos disponibles del historial de listas.
+  Quedan seis productos no publicados sin ilustración. Evidencias en
+  `assets/product-cutouts/froiz-20261112-shopping-259/`.
+
+## HiperDino: continuación de los recortes (2026-11-16)
+
+- Publicadas y verificadas 343 ilustraciones nuevas de `dashboard_shopping_products`.
+  En la comprobación final había 460 de 686 fichas ilustradas y 226 pendientes,
+  incluida una ficha incorporada durante el lote.
+- ImageGen indicó reinicio de cuota el 17 de noviembre a las 20:16:16 (Madrid).
+  El original de Garofalo 000000000008446473 sigue devolviendo 403.
+  Selección, manifiesto y pendientes en `assets/product-cutouts/hiperdino-lista/`.
+
+## HiperDino: recortes del historial de compra (2026-11-15)
+
+- Publicados y verificados 117 recortes de `dashboard_shopping_products` en
+  `hiperdino_products.illustration_url`. Quedan 546 fichas pendientes.
+- ImageGen indicó que la cuota se restablece el 16 de noviembre a las 19:52:37
+  (Madrid). El CDN devolvió 403 para la foto de Garofalo 000000000008446473.
+  Selección, manifiesto y pendientes en `assets/product-cutouts/hiperdino-lista/`.
+
+## El Jamón y Caprabo: recortes del historial de compra (2026-11-15)
+
+- Publicados y verificados 226 recortes nuevos de `dashboard_shopping_products`
+  (215 Caprabo y 11 El Jamón). Caprabo queda con 444 de 444 fichas ilustradas.
+  El Jamón queda con 200 de 201. La ficha 24008213 sigue pendiente tras el
+  rechazo de la foto por moderación en la tanda anterior.
+- Selección y manifiestos de publicación del 15 de noviembre en
+  `assets/product-cutouts/eljamon-caprabo-lista/`.
+
+## El Jamón y Caprabo: continuación de recortes (2026-11-14)
+
+- Publicadas y verificadas 336 ilustraciones nuevas de
+  `dashboard_shopping_products`: 167 de El Jamón y 169 de Caprabo.
+  Quedan 9 y 110 fichas, respectivamente.
+- Se recuperó el original de Caprabo 5583182. ImageGen rechazó El Jamón
+  24008213 por moderación y agotó la cuota para los otros 118 pendientes.
+  El servicio indicó reinicio el 15 de noviembre a las 18:10:47 (Madrid).
+  Selección, manifiestos y pendientes en `assets/product-cutouts/eljamon-caprabo-lista/`.
+
+## El Jamón y Caprabo: recortes de productos usados en listas (2026-11-13)
+
+- Publicadas y verificadas 82 ilustraciones de `dashboard_shopping_products`
+  (22 El Jamón y 60 Caprabo). Quedan 175 y 276 fichas, respectivamente.
+- ImageGen alcanzó su límite. El servicio indicó reinicio el 14 de noviembre
+  a las 18:03:25 (Madrid). La foto de Caprabo 5583182 devolvió HTTP 403.
+  Selección, URL verificadas y pendientes en `assets/product-cutouts/eljamon-caprabo-lista/`.
+
+## Condis y BM: recortes de productos usados en listas (2026-11-13)
+
+- Publicadas y verificadas 150 ilustraciones de `dashboard_shopping_products`
+  (49 Condis y 101 BM). Se actualizaron las `illustration_url` de las 150
+  fichas y no quedan pendientes en ninguno de los dos supermercados.
+- Evidencias de selección, transparencia, lectura pública y hash en el lote
+  `assets/product-cutouts/condis-bm-lista-20261113/`.
+
+## Sorli y Mercadona: continuación de los recortes (2026-11-13)
+
+- Publicadas y verificadas 166 ilustraciones nuevas (3 Sorli y 163
+  Mercadona), incluida una ficha de Mercadona incorporada durante el lote.
+  Se actualizó `illustration_url` en las fichas de `dashboard_shopping_products`.
+- Sorli queda completo. En Mercadona quedan 11 fichas cuyas imágenes rechazó
+  ImageGen y otros dos IDs del historial sin ficha en el catálogo.
+  Detalle en `assets/product-cutouts/sorli-mercadona-lista-20261112/pending-20261113.json`.
+
+## Sorli y Mercadona: recortes de productos usados en listas (2026-11-12)
+
+- Publicadas y verificadas 85 ilustraciones de `dashboard_shopping_products`
+  (33 Sorli y 52 Mercadona). Quedan 3 y 168 fichas por ilustrar,
+  respectivamente. Dos IDs adicionales de Mercadona no tienen ficha.
+- ImageGen alcanzó su cuota con reinicio el 13 de noviembre a las 17:31:06
+  (Madrid). Cinco fotos de Mercadona se rechazaron por moderación. Selección,
+  URL verificadas y motivos en `assets/product-cutouts/sorli-mercadona-lista-20261112/`.
+
+## PlusFresc: recortes de productos usados en listas (2026-11-12)
+
+- Publicadas 32 ilustraciones de los 32 productos de PlusFresc en
+  `dashboard_shopping_products`. Se actualizaron las 32 `illustration_url`
+  correspondientes y se verificaron la lectura pública, el hash y las URL
+  guardadas. Cero pendientes en esa selección.
+- Se usó la edición integrada de imágenes con transparencia. Algunas
+  ilustraciones conservan pequeños restos en los bordes o diferencias en el
+  texto del envase. Evidencias en `assets/product-cutouts/plusfresc-lista-20261112/`.
+
+## Ilustraciones: campo disponible en todos los catálogos del panel (2026-11-12)
+
+- Aplicada en producción `20261112213805_add_missing_supermarket_illustration_urls.sql`.
+  Añade `illustration_url text` nullable en 14 catálogos de QuéFalta Datos y
+  en el maestro de Hipercor. Las nuevas columnas empiezan vacías.
+- QuéFalta Datos detecta el campo en los 21 supermercados que cubre. Lidl e
+  Hipercor guardan las ilustraciones en el maestro, compartido por sus tiendas.
+
+
+## Despensa/Nevera: nota visible con el teclado (local, 2026-11-11)
+
+- La ficha desplaza el formulario hasta la nota al enfocarla y vuelve a ajustar
+  el desplazamiento cuando cambia la altura visible o la del contenido. El ajuste
+  usa la medida del ScrollView, que se actualiza después de la del modal.
+- La posición y la altura de la ficha se animan juntas durante 280 ms al abrir
+  o cerrar el teclado. El formulario mantiene visible la nota durante la
+  transición. Con Reducir movimiento el ajuste de la ficha es inmediato.
+- TypeScript, ESLint del componente y pruebas de Despensa/Nevera correctos,
+  incluidas la visibilidad de la nota y ambas transiciones para iOS y Android.
+  Pendiente QA visual nativa.
+
+## Froiz, recortes publicados del lote 07 (2026-11-11)
+
+- Lote 07 completo con 300 imágenes nuevas verificadas y 2.700 acumuladas.
+  Auditoría de 7.452 filas sin errores. Evidencias en `assets/product-cutouts/froiz-20261111-imagegen-300-07/`.
+
+## Froiz, recortes publicados (2026-11-11)
+
+- Lote 06 completo: 300 de 300 y 2.400 en el catálogo. Auditoría de 7.452 filas
+  sin errores. Evidencias en `assets/product-cutouts/froiz-20261110-imagegen-300-06/`.
+
 ## Integración Mac y Windows (2026-11-10)
 
 - Integrados los cambios de Mac y los syncs de Windows para Carrefour, Alcampo
@@ -189,6 +317,12 @@
 ## Despensa/Nevera: controles durante el borrado (local, 2026-11-07)
 
 - Al activar el borrado se deshabilitan los selectores, añadir productos o baldas, editar y pendientes; permanecen disponibles borrar productos, borrar todo y terminar. Se cierra el panel de pendientes. Pendiente QA visual nativa.
+
+## Froiz — lote 05 completo (2026-11-10)
+
+- 300 recortes adicionales publicados y verificados. La selección acumulada
+  suma 2.100 ilustraciones en 7.452 fichas y no quedan productos pendientes.
+  El lote y su auditoría están en `assets/product-cutouts/froiz-20261110-imagegen-300-05`.
 
 ## Froiz — lote 04 completo (2026-11-10)
 
@@ -1257,6 +1391,16 @@
 
 ## Aldi: imágenes oficiales transparentes (producción, 2026-11-04)
 
+- Corrección local del 17-11 para el run `43951930136`: catálogo actualizado
+  con 2.913 productos y 155 categorías, y 317 ilustraciones publicadas. El
+  auditor salió con error por dos HTTP 403 de Scene7 (`Unable to find image`).
+  Ahora prueba sin el sufijo final ` ID`/`%20ID` y verifica el alfa antes de
+  enlazar. Los recursos que Scene7 no encuentra quedan como `source_missing`
+  en el artifact y se vuelven a revisar en el siguiente run. Otros errores de
+  descarga y los conflictos de escritura siguen marcando el job como fallido.
+  Auditoría de solo lectura en vivo: torreznos `444301` y aceite micelar
+  `601058802` recuperados con alfa exterior verificado. El aceite requiere
+  además `hei=1440&fit=constrain`. Pendiente llevar la corrección a `main`.
 - Creada `aldi_products.illustration_url` con la migración aplicada
   `20261104083814_aldi_transparent_illustrations.sql`. `thumbnail` conserva
   el original; catálogo, precios y `synced_at` mantienen sus digests.
@@ -1274,12 +1418,11 @@
   `sync-aldi-illustrations.mjs`: auditoría por defecto, `--publish`,
   `DRY_RUN=1`, informe/reanudación, protección frente a cambios concurrentes
   e ilustraciones personalizadas. Ver `scripts/README-aldi-images.md`.
-- Sync de catálogo conserva la columna; workflow semanal preparado para la
-  pasada de imágenes y su artifact. **Cambios locales sin commit/push**:
-  el automatismo nuevo aún no está activo en GitHub Actions.
+- Sync de catálogo conserva la columna. El workflow semanal ejecuta la
+  auditoría de imágenes y guarda su artifact en GitHub Actions.
 - TypeScript correcto; validación de alfa, imágenes opacas/vacías, producto
   blanco, allowlist, URLs con espacios y fallback de tamaño correcta.
-  El proceso señala exit 1 por las dos fuentes inaccesibles, después de
+  La auditoría del 04-11 señaló exit 1 por las dos fuentes inaccesibles, después de
   publicar y verificar las 3.783 correctas.
 - Esta tarea prepara las imágenes en Supabase. Aldi todavía no está habilitado
   en el selector de Despensa/Nevera; no se ha publicado una versión de la app.
@@ -3315,6 +3458,12 @@ el mismo cupo que la pantalla. Los inventarios nuevos siguen partiendo de dos.
 - Se conserva el número de build y el autoincremento remoto de EAS. Las claves
   y textos históricos de avisos de versiones anteriores permanecen intactos.
 - Cambio local de configuración; pendiente generar y publicar una nueva build.
+
+## Versión del proyecto 1.4.2 (local, 2026-11-16)
+
+- Versión comercial 1.4.2 en Expo, metadatos raíz de npm e iOS local.
+  Android hereda la versión de Expo al generar el proyecto. EAS sigue
+  gestionando los números de build en remoto.
 
 ## Lidl: cierre de 408 candidatos — 399 publicados y 9 excepciones (2026-10-16)
 
@@ -9527,3 +9676,23 @@ con el límite de cestas activado se verifica el acceso antes de mostrar datos.
   acompaña a «Repetir compra». Traducciones en español y catalán.
 - Pendiente aplicar `supabase/pending_delete_purchases.sql` en Supabase antes de
   que funcione el borrado. No se ha aplicado en remoto; validar RLS y cascada.
+
+## Despensa/Nevera: pruebas y transiciones (local, 2026-11-10)
+
+- El selector se monta al abrirse y conserva el montaje durante la salida. Las
+  baldas reservan su altura inicial antes de que se aplique el estilo animado.
+- Actualizadas las simulaciones y expectativas de pruebas para la vista compartida,
+  el panel de detalle y las etiquetas actuales. Pendiente QA visual en dispositivo.
+
+## Despensa/Nevera: baldas para todos los supermercados (local, 2026-11-16)
+
+- «Sin colocar» admite los 21 supermercados del catálogo móvil cuando el
+  producto tiene una `illustration_url` HTTPS válida. Las fotos originales
+  siguen sirviendo para la vista de lista.
+- Al entrar en Despensa/Nevera o volver a la app, el refresco consulta las
+  existencias por supermercado e ID. Cuando un producto de solo lista gana
+  una ilustración, la misma entrada pasa a «Sin colocar» en su sección.
+  Conserva cantidad, nota, ubicación y caducidad.
+- BM consulta la disponibilidad en la vista por ubicación y busca la
+  ilustración en `bm_products`. En producción se comprobó la columna y los
+  permisos de lectura en los 21 catálogos. Sin migración ni publicación.

@@ -64,6 +64,23 @@ test('Carrefour refresh keeps retailer identity across every category', async ()
   assert.equal(client.calls[0].table, 'carrefour_products');
 });
 
+test('a saved list product becomes pending when its catalogue gains an illustration', async () => {
+  const saved = item('saved', 'froiz');
+  saved.product.shelfEligible = false;
+  const client = api({ froiz_products: [{ id: saved.product.id, illustration_url: newUrl, thumbnail: oldUrl }] });
+  const originals = new Map();
+  const eligibility = new Map();
+  const urls = await client.fetch([saved.product], undefined, undefined, originals, eligibility);
+  assert.equal(client.calls[0].columns, 'id, illustration_url, thumbnail');
+  const next = merge([saved], [saved], urls, undefined, originals, eligibility);
+  assert.deepEqual(next, [{ ...saved, manualPosition: undefined, pendingPlacement: true, awaitingPlacement: true, product: {
+    ...saved.product, illustrationUrl: newUrl, originalImageUrl: oldUrl, shelfEligible: true,
+  } }]);
+  const { arrangePantryItems } = load('../../src/lib/pantryLayout.ts');
+  assert.deepEqual(arrangePantryItems(next), { placed: [], unplaced: next });
+  assert.equal(merge(next, next, urls, undefined, originals, eligibility), next);
+});
+
 function api(rows, error = null) {
   const calls = [];
   const { fetchPantryImageUrls } = load('../../src/api/pantry.ts', {

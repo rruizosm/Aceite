@@ -46,12 +46,6 @@ import { arrangePantryItems, clampPantryPlacement, defaultPantryPlacement, findP
 const PANTRY_ACTION_TOUCH_SIZE = 44;
 const PANTRY_ACTION_VISUAL_SIZE = 34.32;
 const PANTRY_ACTION_NAV_GAP = 10;
-const PENDING_STORE_LOGOS: Record<string, number> = {
-  Mercadona: require('../../assets/stores/mercadona.png'),
-  Lidl: require('../../assets/stores/lidl.png'),
-  BonArea: require('../../assets/stores/bonarea.png'),
-};
-
 export default function PantryScreen() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
@@ -306,7 +300,8 @@ export function PantryScreenContent({ userId, groupId }: { userId: string | null
     let moved = false;
     selectedInventory.update((previous) => {
       const item = previous.find(entry => entry.instanceId === selected.instanceId);
-      if (!item || pantryShelfGroupIndex(groupIndex, selectedShelfCount, selectedShelfLabels) !== groupIndex) return previous;
+      if (!item || item.product.shelfEligible === false
+        || pantryShelfGroupIndex(groupIndex, selectedShelfCount, selectedShelfLabels) !== groupIndex) return previous;
       if (!item.pendingPlacement && pantryShelfGroupIndex(pantryShelfIndex(item, selectedShelfCount), selectedShelfCount, selectedShelfLabels) === groupIndex) {
         moved = true;
         return previous;
@@ -344,7 +339,7 @@ export function PantryScreenContent({ userId, groupId }: { userId: string | null
     setSelection({ section: otherSection, id: selected.instanceId });
   };
   const changeSelectedOtherShelf = (groupIndex: number): boolean => {
-    if (!selected || !selectedInventory.ready || !otherInventory.ready || editingLabelsRef.current) return false;
+    if (!selected || selected.product.shelfEligible === false || !selectedInventory.ready || !otherInventory.ready || editingLabelsRef.current) return false;
     if (pantryShelfGroupIndex(groupIndex, otherInventory.shelfCount, otherInventory.shelfLabels) !== groupIndex) return false;
     let moved = false;
     // Reserve the destination first. A full or unavailable shelf leaves the source intact.
@@ -522,7 +517,7 @@ export function PantryScreenContent({ userId, groupId }: { userId: string | null
       (inventorySection === 'pantry' ? deletePantryShelf : deleteFridgeShelf)(index);
       setNoSpace(null);
     };
-    const hasProducts = inventory.items.some(item => !item.awaitingPlacement && (item.product.shelfEligible !== false || item.manualPosition) && pantryShelfIndex(item, inventory.shelfCount) === index);
+    const hasProducts = inventory.items.some(item => !item.awaitingPlacement && item.product.shelfEligible !== false && pantryShelfIndex(item, inventory.shelfCount) === index);
     if (!hasProducts) {
       remove();
       return;
@@ -589,17 +584,7 @@ export function PantryScreenContent({ userId, groupId }: { userId: string | null
     </ScrollView></GestureDetector>
     <View style={styles.pendingAvailability}>
       <Ionicons name="information-circle-outline" size={16} color={colors.inkSoft} accessible={false} />
-      <View style={styles.pendingAvailabilityContent} accessible accessibilityLabel={t('pantry.pendingShelfAvailability')}>
-        {t('pantry.pendingShelfAvailability').split(/(Mercadona,|Lidl|BonArea\.)/g).map((part, index) => {
-          const name = part.replace(/[,.]$/, '');
-          const logo = PENDING_STORE_LOGOS[name];
-          return logo ? <View key={index} style={styles.pendingStore}>
-            <Text style={styles.pendingAvailabilityText} accessible={false}>{name}</Text>
-            <Image source={logo} style={styles.pendingStoreLogo} resizeMode="contain" accessible={false} />
-            {part !== name && <Text style={styles.pendingAvailabilityText} accessible={false}>{part.slice(-1)}</Text>}
-          </View> : <Text key={index} style={styles.pendingAvailabilityText} accessible={false}>{part.trim()}</Text>;
-        })}
-      </View>
+      <Text style={styles.pendingAvailabilityText}>{t('pantry.pendingShelfAvailability')}</Text>
     </View>
   </PantryPendingPopover>;
   const cupboardVisible = section === 'pantry' && view === 'cupboard';
@@ -861,11 +846,12 @@ function usePlaceProduct({ update, shelfCount }: ReturnType<typeof usePantryInve
   return useCallback((instanceId: string, placement: PantryPlacement, beforeId?: string | null) => {
     if (locked?.current) return;
     update((previous) => {
-      if (!previous.some(item => item.instanceId === instanceId)) return previous;
+      const current = previous.find(item => item.instanceId === instanceId);
+      if (!current || current.product.shelfEligible === false) return previous;
       const { placed: shelf, unplaced: pending } = arrangePantryItems(previous, shelfCount);
-      const current = [...shelf, ...pending].find(item => item.instanceId === instanceId)!;
+      const arranged = [...shelf, ...pending].find(item => item.instanceId === instanceId)!;
       const positions = Object.fromEntries(shelf.map(item => [item.instanceId, clampPantryPlacement(item, shelfCount)]));
-      positions[instanceId] ??= clampPantryPlacement(current, shelfCount);
+      positions[instanceId] ??= clampPantryPlacement(arranged, shelfCount);
       const next = insertPantryPlacement(positions, instanceId, placement, shelfCount, beforeId);
       setNoSpace(next ? null : section);
       if (!next) return previous;
@@ -880,8 +866,7 @@ function usePlaceProduct({ update, shelfCount }: ReturnType<typeof usePantryInve
 
 // illustrationUrl can contain a thumbnail fallback: only explicit catalogue eligibility confirms artwork.
 function isPendingTrayProduct(product: PantryProduct): boolean {
-  return ['mercadona', 'lidl', 'bonarea'].includes(product.store ?? 'mercadona')
-    && product.shelfEligible === true && isPantryImageUrl(product.illustrationUrl);
+  return product.shelfEligible === true && isPantryImageUrl(product.illustrationUrl);
 }
 
 function pantrySectionsByStore(items: PantryItem[]) {
@@ -1036,10 +1021,7 @@ const themedStyles = () => StyleSheet.create({
   pendingScroll: { height: 104, flexGrow: 0, flexShrink: 0 },
   pendingRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 2, paddingBottom: 14 },
   pendingAvailability: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 8 },
-  pendingAvailabilityContent: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, rowGap: 4 },
-  pendingAvailabilityText: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.inkSoft },
-  pendingStore: { flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 0 },
-  pendingStoreLogo: { width: 18, height: 18, flexShrink: 0 },
+  pendingAvailabilityText: { flex: 1, fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.inkSoft },
   pendingDragPreview: { position: 'absolute', left: -50, top: -50, width: 100, height: 100, zIndex: 100,
     shadowColor: '#000000', shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 8 },
   pendingProduct: { width: 76, height: 88, flexShrink: 0, borderRadius: 17, padding: 8,
