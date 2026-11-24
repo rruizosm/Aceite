@@ -140,6 +140,40 @@ test('two members see additions/edits/deletions; CAS conflict retries preserve a
   a.unmount(); b.unmount();
 });
 
+test('Mercadona variants and prefixed Lidl stock survive shared saves, synchronization and reopening in both sections', async () => {
+  const env = environment();
+  const products = [
+    { ...product, store: 'mercadona', id: '82380.1', name: 'Pan campeón del mundo', shelfEligible: true },
+    { ...product, store: 'mercadona', id: '82380.2', name: 'Pan campeón del mundo rebanado', shelfEligible: true },
+    { ...product, store: 'lidl', id: 'INT_1005804_ES', name: 'Champú repara & protege', shelfEligible: true },
+    { ...product, store: 'lidl', id: 'NAT_5700609_ES', name: 'Barra campera', shelfEligible: true },
+  ];
+  for (const section of ['pantry', 'fridge']) {
+    const a = env.mount('alice', 'home', section), b = env.mount('bob', 'home', section);
+    a.render(); b.render(); await settle();
+    const added = products.map((product, index) => ({
+      ...item(`${section}-${index}`, 'Reservado'), ...layout.defaultPantryPlacement(0, 3), product, quantity: index + 1,
+      kitchenLocation: 'Armario', expiryDate: '2027-02-01',
+      pendingPlacement: true, awaitingPlacement: true,
+    }));
+    a.render().update(items => [...items, ...added]);
+    assert.deepEqual(a.render().items, added); // Optimistic stock before the async save.
+    await settle();
+    env.notify(); await settle();
+    assert.deepEqual(a.render().items, added);
+    assert.deepEqual(b.render().items, added);
+    a.unmount();
+    const reopened = env.mount('alice', 'home', section);
+    reopened.render(); await settle();
+    assert.deepEqual(reopened.render().items, added);
+    b.render().update(items => items.map(entry => entry.product.id === '82380.2' ? { ...entry, quantity: 5 } : entry));
+    await settle();
+    assert.deepEqual(reopened.render().items.map(entry => [entry.product.id, entry.quantity]),
+      [['82380.1', 1], ['82380.2', 5], ['INT_1005804_ES', 3], ['NAT_5700609_ES', 4]]);
+    reopened.unmount(); b.unmount();
+  }
+});
+
 test('group, account and fridge isolation; old requests never update an unmounted owner', async () => {
   const env = environment();
   const a = env.mount('alice', 'home'); a.render(); await settle();

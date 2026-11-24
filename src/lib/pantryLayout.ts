@@ -660,14 +660,16 @@ export function decodePantryLayout(raw: string | null): PantryLayout {
   const items = normalizePantryItems(saved.items.flatMap((item: unknown): PantryItem[] => {
     if (!item || typeof item !== 'object') return [];
     const value = item as Partial<PantryItem>;
+    // Keep catalogue identities, including Mercadona variants and Lidl INT_/NAT_ references.
     if (typeof value.instanceId !== 'string' || !value.instanceId || seen.has(value.instanceId)
       || typeof value.product?.id !== 'string'
       || (value.product.store === 'esclat' ? !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(value.product.id)
-        : value.product.store === 'lidl' ? !/^\d+(?:_ES)?$/.test(value.product.id)
+        : value.product.store === 'lidl' ? !/^(?:\d+(?:_ES)?|(?:INT|NAT)_\d+_ES)$/.test(value.product.id)
         : value.product.store === 'bonarea' ? !/^\d+\*[A-Za-z0-9]+$/.test(value.product.id)
         : value.product.store === 'carrefour' ? !/^(?:\d+|f?prod\d+|VC\d+A(?:ECOMM)?-\d+)$/.test(value.product.id)
-        : value.product.store === undefined || value.product.store === 'mercadona' || value.product.store === 'ametller'
-          ? !/^\d+$/.test(value.product.id) : !/^[A-Za-z0-9_-]+$/.test(value.product.id))
+        : value.product.store === 'ametller' ? !/^\d+$/.test(value.product.id)
+        : value.product.store === undefined || value.product.store === 'mercadona'
+          ? !/^\d+(?:\.\d+)?$/.test(value.product.id) : !/^[A-Za-z0-9_-]+$/.test(value.product.id))
       || (value.product.store !== undefined && !['mercadona', 'esclat', 'lidl', 'bonarea', 'carrefour', 'ametller', 'consum', 'dia', 'sorli', 'eroski', 'caprabo', 'condis', 'aldi', 'bm', 'eljamon', 'hiperdino', 'alcampo', 'plusfresc', 'gadis', 'froiz', 'ahorramas'].includes(value.product.store))
       || typeof value.product.name !== 'string' || !value.product.name.trim()
       || !isPantryImageUrl(value.product.illustrationUrl)

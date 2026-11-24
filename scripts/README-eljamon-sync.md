@@ -13,8 +13,21 @@ confundirlo con «sin gas» en bebidas. Ver
 La web renderiza las tarjetas de producto en HTML, pero la paginación de
 Liferay/Comerzzia se ejecuta mediante JavaScript. Abrir directamente la URL que
 aparece en `onclick` no reproduce la petición de la página y puede devolver la
-portada. El sync pulsa `Siguiente` y comprueba que cambien el número de página y
-el primer SKU antes de aceptar el resultado.
+portada. El sync invoca el handler JavaScript de `Siguiente` y comprueba que la
+página seleccionada sea exactamente la siguiente y que cambie el primer SKU.
+
+Cada avance permite tres intentos por defecto, con esperas crecientes entre
+ellos. Todos solicitan el mismo destino capturado antes del primer intento:
+una respuesta tardía nunca convierte el reintento en un salto de página. Si ya
+se alcanzó el destino, continúa sin repetir la petición. Cuando una respuesta
+de error deja el documento sin catálogo, vuelve a cargar la raíz de la categoría
+con las mismas cookies y usa su handler para recuperar el destino pendiente.
+No vuelve a extraer las páginas anteriores.
+
+Cada fallo deja en el log el intento, destino, URL, página/SKU observados y los
+últimos errores HTTP, de red y JavaScript. Si se agotan los intentos, se salta
+una página o no se puede leer la paginación, aborta antes de publicar. El recorrido
+completo exige todas las páginas consecutivas anunciadas al entrar en cada raíz.
 
 El catálogo se recorre una vez por cada una de las 11 categorías raíz. Así se
 evitan los duplicados que produciría recorrer también todas las subcategorías.
@@ -107,6 +120,9 @@ DRY_RUN=1 ELJAMON_DETAILS_LIMIT=100 node scripts/sync-eljamon.mjs
 | `ELJAMON_CATEGORY_DETAIL_CONCURRENCY` | `6` | Fichas simultáneas para resolver categorías ambiguas. |
 | `ELJAMON_CATEGORY_DETAIL_RETRIES` | `3` | Intentos por ficha al resolver su breadcrumb. |
 | `ELJAMON_PAGE_DELAY_MS` | `250` | Pausa entre páginas y fichas. |
+| `ELJAMON_PAGE_RETRIES` | `3` | Máximo de intentos totales por avance. |
+| `ELJAMON_PAGE_RETRY_DELAY_MS` | `1000` | Espera base entre intentos; se multiplica por el intento fallido. |
+| `ELJAMON_WAIT_MS` | `45000` | Timeout de navegación, JavaScript y confirmación del destino. |
 | `ELJAMON_OUTPUT` | `logs/eljamon-catalog.json` | Snapshot JSON. |
 | `MIN_PRODUCTS` | `5000` | Guardia mínima antes de publicar. |
 

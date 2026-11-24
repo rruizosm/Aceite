@@ -1,0 +1,3519 @@
+{
+  "project": "gkffvigcnsesbaihycay",
+  "date": "2026-11-24",
+  "scope": "Read-only diagnosis. The actual RPC and INSERT were never executed manually. EXPLAIN ANALYZE only ran SELECTs. The INSERT was explained without ANALYZE.",
+  "baseline_select_plan": [
+    {
+      "QUERY PLAN": [
+        {
+          "Plan": {
+            "Node Type": "Nested Loop",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Join Type": "Anti",
+            "Startup Cost": 13038.79,
+            "Total Cost": 5500615.28,
+            "Plan Rows": 16,
+            "Plan Width": 80,
+            "Actual Startup Time": 33707.874,
+            "Actual Total Time": 33707.883,
+            "Actual Rows": 0,
+            "Actual Loops": 1,
+            "Inner Unique": false,
+            "Join Filter": "((existing.rule_id = r.id) AND (existing.event_id = \"*SELECT* 1\".id))",
+            "Rows Removed by Join Filter": 176720734,
+            "Shared Hit Blocks": 323781,
+            "Shared Read Blocks": 13982,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 104,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Aggregate",
+                "Strategy": "Sorted",
+                "Partial Mode": "Simple",
+                "Parent Relationship": "InitPlan",
+                "Subplan Name": "CTE suppressed_arrival_batches",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 0.42,
+                "Total Cost": 13038.07,
+                "Plan Rows": 116,
+                "Plan Width": 31,
+                "Actual Startup Time": 123.355,
+                "Actual Total Time": 1441.602,
+                "Actual Rows": 6,
+                "Actual Loops": 1,
+                "Group Key": [
+                  "e_6.batch_key"
+                ],
+                "Filter": "(count(*) > 400)",
+                "Rows Removed by Filter": 302,
+                "Shared Hit Blocks": 818,
+                "Shared Read Blocks": 5312,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "price_alert_events_type_batch_idx",
+                    "Relation Name": "catalog_events",
+                    "Alias": "e_6",
+                    "Startup Cost": 0.42,
+                    "Total Cost": 12929.04,
+                    "Plan Rows": 20933,
+                    "Plan Width": 31,
+                    "Actual Startup Time": 7.381,
+                    "Actual Total Time": 1433.341,
+                    "Actual Rows": 20592,
+                    "Actual Loops": 1,
+                    "Index Cond": "(event_type = 'new_arrival'::text)",
+                    "Rows Removed by Index Recheck": 0,
+                    "Filter": "(detected_at >= (now() - '90 days'::interval))",
+                    "Rows Removed by Filter": 2612,
+                    "Shared Hit Blocks": 818,
+                    "Shared Read Blocks": 5312,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              },
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Anti",
+                "Startup Cost": 0.72,
+                "Total Cost": 5473997.95,
+                "Plan Rows": 39,
+                "Plan Width": 56,
+                "Actual Startup Time": 1465.595,
+                "Actual Total Time": 6493.955,
+                "Actual Rows": 17785,
+                "Actual Loops": 1,
+                "Inner Unique": false,
+                "Join Filter": "((\"*SELECT* 1\".event_type = 'new_arrival'::text) AND (suppressed.batch_key = \"*SELECT* 1\".batch_key))",
+                "Rows Removed by Join Filter": 112447,
+                "Shared Hit Blocks": 323779,
+                "Shared Read Blocks": 13552,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 104,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Inner",
+                    "Startup Cost": 0.72,
+                    "Total Cost": 5473854.69,
+                    "Plan Rows": 49,
+                    "Plan Width": 97,
+                    "Actual Startup Time": 23.952,
+                    "Actual Total Time": 4995.38,
+                    "Actual Rows": 19420,
+                    "Actual Loops": 1,
+                    "Inner Unique": true,
+                    "Join Filter": "((price_alerts_internal.region_name(p.region) IS NULL) OR (\"*SELECT* 1\".regions IS NULL) OR (cardinality(\"*SELECT* 1\".regions) = 0) OR (price_alerts_internal.region_name(p.region) = ANY (\"*SELECT* 1\".regions)))",
+                    "Rows Removed by Join Filter": 7417,
+                    "Shared Hit Blocks": 322961,
+                    "Shared Read Blocks": 8240,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 104,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Join Type": "Inner",
+                        "Startup Cost": 0.43,
+                        "Total Cost": 5473323.5,
+                        "Plan Rows": 198,
+                        "Plan Width": 260,
+                        "Actual Startup Time": 22.419,
+                        "Actual Total Time": 3742.788,
+                        "Actual Rows": 26837,
+                        "Actual Loops": 1,
+                        "Inner Unique": true,
+                        "Join Filter": "((sync.synced_at >= \"*SELECT* 1\".detected_at) AND (sync.store = \"*SELECT* 1\".store))",
+                        "Rows Removed by Join Filter": 337017,
+                        "Shared Hit Blocks": 242638,
+                        "Shared Read Blocks": 8051,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 104,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Join Type": "Inner",
+                            "Startup Cost": 0.43,
+                            "Total Cost": 5473097.09,
+                            "Plan Rows": 593,
+                            "Plan Width": 276,
+                            "Actual Startup Time": 22.344,
+                            "Actual Total Time": 3630.934,
+                            "Actual Rows": 26837,
+                            "Actual Loops": 1,
+                            "Inner Unique": false,
+                            "Shared Hit Blocks": 242637,
+                            "Shared Read Blocks": 8051,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 104,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Relation Name": "price_alert_rules",
+                                "Alias": "r",
+                                "Startup Cost": 0,
+                                "Total Cost": 7.79,
+                                "Plan Rows": 178,
+                                "Plan Width": 143,
+                                "Actual Startup Time": 0.024,
+                                "Actual Total Time": 2.305,
+                                "Actual Rows": 202,
+                                "Actual Loops": 1,
+                                "Filter": "active",
+                                "Rows Removed by Filter": 2,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 4,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Temp Written Blocks": 0
+                              },
+                              {
+                                "Node Type": "Append",
+                                "Parent Relationship": "Inner",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Startup Cost": 0.43,
+                                "Total Cost": 30747.64,
+                                "Plan Rows": 5,
+                                "Plan Width": 322,
+                                "Actual Startup Time": 9.701,
+                                "Actual Total Time": 17.894,
+                                "Actual Rows": 133,
+                                "Actual Loops": 202,
+                                "Shared Hit Blocks": 242635,
+                                "Shared Read Blocks": 8047,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 104,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Temp Written Blocks": 0,
+                                "Subplans Removed": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 1",
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 1032.63,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 6.997,
+                                    "Actual Total Time": 8.147,
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 1\".event_type = 'price_drop'::text) AND (((\"*SELECT* 1\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 1\".store))) OR (\"*SELECT* 1\".location_id = (r.location_ids ->> \"*SELECT* 1\".store)))) OR ((\"*SELECT* 1\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 1\".locations IS NULL) OR (cardinality(\"*SELECT* 1\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 1\".store)) OR ((r.location_ids ->> \"*SELECT* 1\".store) = ANY (\"*SELECT* 1\".locations)))))",
+                                    "Rows Removed by Filter": 0,
+                                    "Shared Hit Blocks": 82887,
+                                    "Shared Read Blocks": 5104,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 102,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 1032.59,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 6.995,
+                                        "Actual Total Time": 8.145,
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "((r.kind = 'exact'::text) AND r.notify_price_drop)",
+                                        "Shared Hit Blocks": 82887,
+                                        "Shared Read Blocks": 5104,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 102,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Index Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Scan Direction": "Forward",
+                                            "Index Name": "price_alert_events_store_type_idx",
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_1",
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 1032.59,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 11.664,
+                                            "Actual Total Time": 13.584,
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 121,
+                                            "Index Cond": "((store = ANY (r.stores)) AND (store = r.exact_store) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "((product_id = r.exact_product_id) AND (abs(COALESCE(price_delta_pct, '0'::numeric)) >= r.min_drop_pct))",
+                                            "Rows Removed by Filter": 5500,
+                                            "Shared Hit Blocks": 82887,
+                                            "Shared Read Blocks": 5104,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 102,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 2",
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 1132.92,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 2.188,
+                                    "Actual Total Time": 2.856,
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 2\".event_type = 'price_drop'::text) AND (((\"*SELECT* 2\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 2\".store))) OR (\"*SELECT* 2\".location_id = (r.location_ids ->> \"*SELECT* 2\".store)))) OR ((\"*SELECT* 2\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 2\".locations IS NULL) OR (cardinality(\"*SELECT* 2\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 2\".store)) OR ((r.location_ids ->> \"*SELECT* 2\".store) = ANY (\"*SELECT* 2\".locations)))))",
+                                    "Rows Removed by Filter": 0,
+                                    "Shared Hit Blocks": 70445,
+                                    "Shared Read Blocks": 790,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 2,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 1132.88,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 2.187,
+                                        "Actual Total Time": 2.854,
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "((r.kind = 'exact'::text) AND r.notify_new_offer)",
+                                        "Shared Hit Blocks": 70445,
+                                        "Shared Read Blocks": 790,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 2,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Index Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Scan Direction": "Forward",
+                                            "Index Name": "price_alert_events_store_type_idx",
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_2",
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 1132.88,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 3.51,
+                                            "Actual Total Time": 4.588,
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 125,
+                                            "Index Cond": "((store = ANY (r.stores)) AND (store = r.exact_store) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "(product_id = r.exact_product_id)",
+                                            "Rows Removed by Filter": 5323,
+                                            "Shared Hit Blocks": 70445,
+                                            "Shared Read Blocks": 790,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 2,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 3",
+                                    "Startup Cost": 327.87,
+                                    "Total Cost": 12255.56,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 0.722,
+                                    "Actual Total Time": 3.088,
+                                    "Actual Rows": 15,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 3\".event_type = 'price_drop'::text) AND (((\"*SELECT* 3\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 3\".store))) OR (\"*SELECT* 3\".location_id = (r.location_ids ->> \"*SELECT* 3\".store)))) OR ((\"*SELECT* 3\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 3\".locations IS NULL) OR (cardinality(\"*SELECT* 3\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 3\".store)) OR ((r.location_ids ->> \"*SELECT* 3\".store) = ANY (\"*SELECT* 3\".locations)))))",
+                                    "Rows Removed by Filter": 3,
+                                    "Shared Hit Blocks": 46536,
+                                    "Shared Read Blocks": 1938,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 0,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 327.87,
+                                        "Total Cost": 12255.52,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 0.721,
+                                        "Actual Total Time": 3.066,
+                                        "Actual Rows": 18,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "((r.kind = 'keyword'::text) AND r.notify_price_drop)",
+                                        "Shared Hit Blocks": 46536,
+                                        "Shared Read Blocks": 1938,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Heap Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_3",
+                                            "Startup Cost": 327.87,
+                                            "Total Cost": 12255.52,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 2.536,
+                                            "Actual Total Time": 10.803,
+                                            "Actual Rows": 63,
+                                            "Actual Loops": 57,
+                                            "Recheck Cond": "((store = ANY (r.stores)) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "((abs(COALESCE(price_delta_pct, '0'::numeric)) >= r.min_drop_pct) AND (COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text))))",
+                                            "Rows Removed by Filter": 6690,
+                                            "Exact Heap Blocks": 47291,
+                                            "Lossy Heap Blocks": 0,
+                                            "Shared Hit Blocks": 46536,
+                                            "Shared Read Blocks": 1938,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 0,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Index Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Index Name": "price_alert_events_store_type_idx",
+                                                "Startup Cost": 0,
+                                                "Total Cost": 327.86,
+                                                "Plan Rows": 16672,
+                                                "Plan Width": 0,
+                                                "Actual Startup Time": 0.778,
+                                                "Actual Total Time": 0.778,
+                                                "Actual Rows": 6752,
+                                                "Actual Loops": 57,
+                                                "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                                "Shared Hit Blocks": 1142,
+                                                "Shared Read Blocks": 41,
+                                                "Shared Dirtied Blocks": 0,
+                                                "Shared Written Blocks": 0,
+                                                "Local Hit Blocks": 0,
+                                                "Local Read Blocks": 0,
+                                                "Local Dirtied Blocks": 0,
+                                                "Local Written Blocks": 0,
+                                                "Temp Read Blocks": 0,
+                                                "Temp Written Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 4",
+                                    "Startup Cost": 358.84,
+                                    "Total Cost": 12985.63,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 0.744,
+                                    "Actual Total Time": 2.822,
+                                    "Actual Rows": 27,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 4\".event_type = 'price_drop'::text) AND (((\"*SELECT* 4\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 4\".store))) OR (\"*SELECT* 4\".location_id = (r.location_ids ->> \"*SELECT* 4\".store)))) OR ((\"*SELECT* 4\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 4\".locations IS NULL) OR (cardinality(\"*SELECT* 4\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 4\".store)) OR ((r.location_ids ->> \"*SELECT* 4\".store) = ANY (\"*SELECT* 4\".locations)))))",
+                                    "Rows Removed by Filter": 0,
+                                    "Shared Hit Blocks": 37491,
+                                    "Shared Read Blocks": 166,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 0,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 358.84,
+                                        "Total Cost": 12985.59,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 0.742,
+                                        "Actual Total Time": 2.788,
+                                        "Actual Rows": 27,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "((r.kind = 'keyword'::text) AND r.notify_new_offer)",
+                                        "Shared Hit Blocks": 37491,
+                                        "Shared Read Blocks": 166,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Heap Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_4",
+                                            "Startup Cost": 358.84,
+                                            "Total Cost": 12985.59,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 2.867,
+                                            "Actual Total Time": 10.714,
+                                            "Actual Rows": 107,
+                                            "Actual Loops": 52,
+                                            "Recheck Cond": "((store = ANY (r.stores)) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "(COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text)))",
+                                            "Rows Removed by Filter": 6245,
+                                            "Exact Heap Blocks": 36550,
+                                            "Lossy Heap Blocks": 0,
+                                            "Shared Hit Blocks": 37491,
+                                            "Shared Read Blocks": 166,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 0,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Index Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Index Name": "price_alert_events_store_type_idx",
+                                                "Startup Cost": 0,
+                                                "Total Cost": 358.84,
+                                                "Plan Rows": 18445,
+                                                "Plan Width": 0,
+                                                "Actual Startup Time": 0.917,
+                                                "Actual Total Time": 0.917,
+                                                "Actual Rows": 6351,
+                                                "Actual Loops": 52,
+                                                "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                                "Shared Hit Blocks": 1050,
+                                                "Shared Read Blocks": 57,
+                                                "Shared Dirtied Blocks": 0,
+                                                "Shared Written Blocks": 0,
+                                                "Local Hit Blocks": 0,
+                                                "Local Read Blocks": 0,
+                                                "Local Dirtied Blocks": 0,
+                                                "Local Written Blocks": 0,
+                                                "Temp Read Blocks": 0,
+                                                "Temp Written Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 5",
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 3340.87,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 0.032,
+                                    "Actual Total Time": 0.918,
+                                    "Actual Rows": 90,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 5\".event_type = 'price_drop'::text) AND (((\"*SELECT* 5\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 5\".store))) OR (\"*SELECT* 5\".location_id = (r.location_ids ->> \"*SELECT* 5\".store)))) OR ((\"*SELECT* 5\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 5\".locations IS NULL) OR (cardinality(\"*SELECT* 5\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 5\".store)) OR ((r.location_ids ->> \"*SELECT* 5\".store) = ANY (\"*SELECT* 5\".locations)))))",
+                                    "Rows Removed by Filter": 0,
+                                    "Shared Hit Blocks": 5276,
+                                    "Shared Read Blocks": 49,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 0,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 3340.83,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 0.031,
+                                        "Actual Total Time": 0.821,
+                                        "Actual Rows": 90,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "(r.kind = 'new_arrival'::text)",
+                                        "Shared Hit Blocks": 5276,
+                                        "Shared Read Blocks": 49,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Index Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Scan Direction": "Forward",
+                                            "Index Name": "price_alert_events_store_type_idx",
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_5",
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 3340.83,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 0.318,
+                                            "Actual Total Time": 7.881,
+                                            "Actual Rows": 960,
+                                            "Actual Loops": 19,
+                                            "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'new_arrival'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "(COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text)))",
+                                            "Rows Removed by Filter": 31,
+                                            "Shared Hit Blocks": 5276,
+                                            "Shared Read Blocks": 49,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 0,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Materialize",
+                            "Parent Relationship": "Inner",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Startup Cost": 0,
+                            "Total Cost": 1.33,
+                            "Plan Rows": 22,
+                            "Plan Width": 15,
+                            "Actual Startup Time": 0,
+                            "Actual Total Time": 0.001,
+                            "Actual Rows": 14,
+                            "Actual Loops": 26837,
+                            "Shared Hit Blocks": 1,
+                            "Shared Read Blocks": 0,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 0,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Relation Name": "catalog_sync_status",
+                                "Alias": "sync",
+                                "Startup Cost": 0,
+                                "Total Cost": 1.22,
+                                "Plan Rows": 22,
+                                "Plan Width": 15,
+                                "Actual Startup Time": 0.038,
+                                "Actual Total Time": 0.046,
+                                "Actual Rows": 22,
+                                "Actual Loops": 1,
+                                "Shared Hit Blocks": 1,
+                                "Shared Read Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Temp Written Blocks": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Scan Direction": "Forward",
+                        "Index Name": "profiles_pkey",
+                        "Relation Name": "profiles",
+                        "Alias": "p",
+                        "Startup Cost": 0.29,
+                        "Total Cost": 2.16,
+                        "Plan Rows": 1,
+                        "Plan Width": 29,
+                        "Actual Startup Time": 0.011,
+                        "Actual Total Time": 0.011,
+                        "Actual Rows": 1,
+                        "Actual Loops": 26837,
+                        "Index Cond": "(id = r.user_id)",
+                        "Rows Removed by Index Recheck": 0,
+                        "Shared Hit Blocks": 80322,
+                        "Shared Read Blocks": 189,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "CTE Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "CTE Name": "suppressed_arrival_batches",
+                    "Alias": "suppressed",
+                    "Startup Cost": 0,
+                    "Total Cost": 2.32,
+                    "Plan Rows": 116,
+                    "Plan Width": 32,
+                    "Actual Startup Time": 0.007,
+                    "Actual Total Time": 0.075,
+                    "Actual Rows": 6,
+                    "Actual Loops": 19420,
+                    "Shared Hit Blocks": 818,
+                    "Shared Read Blocks": 5312,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              },
+              {
+                "Node Type": "Materialize",
+                "Parent Relationship": "Inner",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 0,
+                "Total Cost": 715.66,
+                "Plan Rows": 18911,
+                "Plan Width": 32,
+                "Actual Startup Time": 0,
+                "Actual Total Time": 0.612,
+                "Actual Rows": 9938,
+                "Actual Loops": 17785,
+                "Shared Hit Blocks": 2,
+                "Shared Read Blocks": 430,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Seq Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Relation Name": "price_alert_deliveries",
+                    "Alias": "existing",
+                    "Startup Cost": 0,
+                    "Total Cost": 621.11,
+                    "Plan Rows": 18911,
+                    "Plan Width": 32,
+                    "Actual Startup Time": 0.496,
+                    "Actual Total Time": 18.237,
+                    "Actual Rows": 18911,
+                    "Actual Loops": 1,
+                    "Shared Hit Blocks": 2,
+                    "Shared Read Blocks": 430,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "Planning": {
+            "Shared Hit Blocks": 727,
+            "Shared Read Blocks": 84,
+            "Shared Dirtied Blocks": 1,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 46.775,
+          "Triggers": [],
+          "Execution Time": 33710.851
+        }
+      ]
+    }
+  ],
+  "insert_estimated_plan": [
+    {
+      "QUERY PLAN": [
+        {
+          "Plan": {
+            "Node Type": "ModifyTable",
+            "Operation": "Insert",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Relation Name": "price_alert_deliveries",
+            "Alias": "price_alert_deliveries",
+            "Startup Cost": 13038.79,
+            "Total Cost": 5500615.36,
+            "Plan Rows": 0,
+            "Plan Width": 0,
+            "Conflict Resolution": "NOTHING",
+            "Conflict Arbiter Indexes": [
+              "price_alert_deliveries_rule_id_event_id_key"
+            ],
+            "Plans": [
+              {
+                "Node Type": "Aggregate",
+                "Strategy": "Sorted",
+                "Partial Mode": "Simple",
+                "Parent Relationship": "InitPlan",
+                "Subplan Name": "CTE suppressed_arrival_batches",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 0.42,
+                "Total Cost": 13038.07,
+                "Plan Rows": 116,
+                "Plan Width": 31,
+                "Group Key": [
+                  "e_6.batch_key"
+                ],
+                "Filter": "(count(*) > 400)",
+                "Plans": [
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "price_alert_events_type_batch_idx",
+                    "Relation Name": "catalog_events",
+                    "Alias": "e_6",
+                    "Startup Cost": 0.42,
+                    "Total Cost": 12929.04,
+                    "Plan Rows": 20933,
+                    "Plan Width": 31,
+                    "Index Cond": "(event_type = 'new_arrival'::text)",
+                    "Filter": "(detected_at >= (now() - '90 days'::interval))"
+                  }
+                ]
+              },
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Anti",
+                "Startup Cost": 0.72,
+                "Total Cost": 5487577.29,
+                "Plan Rows": 16,
+                "Plan Width": 180,
+                "Inner Unique": false,
+                "Join Filter": "((existing.rule_id = r.id) AND (existing.event_id = \"*SELECT* 1\".id))",
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Anti",
+                    "Startup Cost": 0.72,
+                    "Total Cost": 5473997.95,
+                    "Plan Rows": 39,
+                    "Plan Width": 56,
+                    "Inner Unique": false,
+                    "Join Filter": "((\"*SELECT* 1\".event_type = 'new_arrival'::text) AND (suppressed.batch_key = \"*SELECT* 1\".batch_key))",
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Join Type": "Inner",
+                        "Startup Cost": 0.72,
+                        "Total Cost": 5473854.69,
+                        "Plan Rows": 49,
+                        "Plan Width": 97,
+                        "Inner Unique": true,
+                        "Join Filter": "((price_alerts_internal.region_name(p.region) IS NULL) OR (\"*SELECT* 1\".regions IS NULL) OR (cardinality(\"*SELECT* 1\".regions) = 0) OR (price_alerts_internal.region_name(p.region) = ANY (\"*SELECT* 1\".regions)))",
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Join Type": "Inner",
+                            "Startup Cost": 0.43,
+                            "Total Cost": 5473323.5,
+                            "Plan Rows": 198,
+                            "Plan Width": 260,
+                            "Inner Unique": true,
+                            "Join Filter": "((sync.synced_at >= \"*SELECT* 1\".detected_at) AND (sync.store = \"*SELECT* 1\".store))",
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Join Type": "Inner",
+                                "Startup Cost": 0.43,
+                                "Total Cost": 5473097.09,
+                                "Plan Rows": 593,
+                                "Plan Width": 276,
+                                "Inner Unique": false,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Parent Relationship": "Outer",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Relation Name": "price_alert_rules",
+                                    "Alias": "r",
+                                    "Startup Cost": 0,
+                                    "Total Cost": 7.79,
+                                    "Plan Rows": 178,
+                                    "Plan Width": 143,
+                                    "Filter": "active"
+                                  },
+                                  {
+                                    "Node Type": "Append",
+                                    "Parent Relationship": "Inner",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 30747.64,
+                                    "Plan Rows": 5,
+                                    "Plan Width": 322,
+                                    "Subplans Removed": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Subquery Scan",
+                                        "Parent Relationship": "Member",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Alias": "*SELECT* 1",
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 1032.63,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 322,
+                                        "Filter": "(((\"*SELECT* 1\".event_type = 'price_drop'::text) AND (((\"*SELECT* 1\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 1\".store))) OR (\"*SELECT* 1\".location_id = (r.location_ids ->> \"*SELECT* 1\".store)))) OR ((\"*SELECT* 1\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 1\".locations IS NULL) OR (cardinality(\"*SELECT* 1\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 1\".store)) OR ((r.location_ids ->> \"*SELECT* 1\".store) = ANY (\"*SELECT* 1\".locations)))))",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Result",
+                                            "Parent Relationship": "Subquery",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 1032.59,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 656,
+                                            "One-Time Filter": "((r.kind = 'exact'::text) AND r.notify_price_drop)",
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Index Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Scan Direction": "Forward",
+                                                "Index Name": "price_alert_events_store_type_idx",
+                                                "Relation Name": "catalog_events",
+                                                "Alias": "e_1",
+                                                "Startup Cost": 0.43,
+                                                "Total Cost": 1032.59,
+                                                "Plan Rows": 1,
+                                                "Plan Width": 322,
+                                                "Index Cond": "((store = ANY (r.stores)) AND (store = r.exact_store) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                                "Filter": "((product_id = r.exact_product_id) AND (abs(COALESCE(price_delta_pct, '0'::numeric)) >= r.min_drop_pct))"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "Node Type": "Subquery Scan",
+                                        "Parent Relationship": "Member",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Alias": "*SELECT* 2",
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 1132.92,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 322,
+                                        "Filter": "(((\"*SELECT* 2\".event_type = 'price_drop'::text) AND (((\"*SELECT* 2\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 2\".store))) OR (\"*SELECT* 2\".location_id = (r.location_ids ->> \"*SELECT* 2\".store)))) OR ((\"*SELECT* 2\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 2\".locations IS NULL) OR (cardinality(\"*SELECT* 2\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 2\".store)) OR ((r.location_ids ->> \"*SELECT* 2\".store) = ANY (\"*SELECT* 2\".locations)))))",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Result",
+                                            "Parent Relationship": "Subquery",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 1132.88,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 656,
+                                            "One-Time Filter": "((r.kind = 'exact'::text) AND r.notify_new_offer)",
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Index Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Scan Direction": "Forward",
+                                                "Index Name": "price_alert_events_store_type_idx",
+                                                "Relation Name": "catalog_events",
+                                                "Alias": "e_2",
+                                                "Startup Cost": 0.43,
+                                                "Total Cost": 1132.88,
+                                                "Plan Rows": 1,
+                                                "Plan Width": 322,
+                                                "Index Cond": "((store = ANY (r.stores)) AND (store = r.exact_store) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                                "Filter": "(product_id = r.exact_product_id)"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "Node Type": "Subquery Scan",
+                                        "Parent Relationship": "Member",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Alias": "*SELECT* 3",
+                                        "Startup Cost": 327.87,
+                                        "Total Cost": 12255.56,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 322,
+                                        "Filter": "(((\"*SELECT* 3\".event_type = 'price_drop'::text) AND (((\"*SELECT* 3\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 3\".store))) OR (\"*SELECT* 3\".location_id = (r.location_ids ->> \"*SELECT* 3\".store)))) OR ((\"*SELECT* 3\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 3\".locations IS NULL) OR (cardinality(\"*SELECT* 3\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 3\".store)) OR ((r.location_ids ->> \"*SELECT* 3\".store) = ANY (\"*SELECT* 3\".locations)))))",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Result",
+                                            "Parent Relationship": "Subquery",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Startup Cost": 327.87,
+                                            "Total Cost": 12255.52,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 656,
+                                            "One-Time Filter": "((r.kind = 'keyword'::text) AND r.notify_price_drop)",
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Heap Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Relation Name": "catalog_events",
+                                                "Alias": "e_3",
+                                                "Startup Cost": 327.87,
+                                                "Total Cost": 12255.52,
+                                                "Plan Rows": 1,
+                                                "Plan Width": 322,
+                                                "Recheck Cond": "((store = ANY (r.stores)) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                                "Filter": "((abs(COALESCE(price_delta_pct, '0'::numeric)) >= r.min_drop_pct) AND (COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text))))",
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Bitmap Index Scan",
+                                                    "Parent Relationship": "Outer",
+                                                    "Parallel Aware": false,
+                                                    "Async Capable": false,
+                                                    "Index Name": "price_alert_events_store_type_idx",
+                                                    "Startup Cost": 0,
+                                                    "Total Cost": 327.86,
+                                                    "Plan Rows": 16672,
+                                                    "Plan Width": 0,
+                                                    "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))"
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "Node Type": "Subquery Scan",
+                                        "Parent Relationship": "Member",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Alias": "*SELECT* 4",
+                                        "Startup Cost": 358.84,
+                                        "Total Cost": 12985.63,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 322,
+                                        "Filter": "(((\"*SELECT* 4\".event_type = 'price_drop'::text) AND (((\"*SELECT* 4\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 4\".store))) OR (\"*SELECT* 4\".location_id = (r.location_ids ->> \"*SELECT* 4\".store)))) OR ((\"*SELECT* 4\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 4\".locations IS NULL) OR (cardinality(\"*SELECT* 4\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 4\".store)) OR ((r.location_ids ->> \"*SELECT* 4\".store) = ANY (\"*SELECT* 4\".locations)))))",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Result",
+                                            "Parent Relationship": "Subquery",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Startup Cost": 358.84,
+                                            "Total Cost": 12985.59,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 656,
+                                            "One-Time Filter": "((r.kind = 'keyword'::text) AND r.notify_new_offer)",
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Heap Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Relation Name": "catalog_events",
+                                                "Alias": "e_4",
+                                                "Startup Cost": 358.84,
+                                                "Total Cost": 12985.59,
+                                                "Plan Rows": 1,
+                                                "Plan Width": 322,
+                                                "Recheck Cond": "((store = ANY (r.stores)) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                                "Filter": "(COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text)))",
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Bitmap Index Scan",
+                                                    "Parent Relationship": "Outer",
+                                                    "Parallel Aware": false,
+                                                    "Async Capable": false,
+                                                    "Index Name": "price_alert_events_store_type_idx",
+                                                    "Startup Cost": 0,
+                                                    "Total Cost": 358.84,
+                                                    "Plan Rows": 18445,
+                                                    "Plan Width": 0,
+                                                    "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))"
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "Node Type": "Subquery Scan",
+                                        "Parent Relationship": "Member",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Alias": "*SELECT* 5",
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 3340.87,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 322,
+                                        "Filter": "(((\"*SELECT* 5\".event_type = 'price_drop'::text) AND (((\"*SELECT* 5\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 5\".store))) OR (\"*SELECT* 5\".location_id = (r.location_ids ->> \"*SELECT* 5\".store)))) OR ((\"*SELECT* 5\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 5\".locations IS NULL) OR (cardinality(\"*SELECT* 5\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 5\".store)) OR ((r.location_ids ->> \"*SELECT* 5\".store) = ANY (\"*SELECT* 5\".locations)))))",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Result",
+                                            "Parent Relationship": "Subquery",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 3340.83,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 656,
+                                            "One-Time Filter": "(r.kind = 'new_arrival'::text)",
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Index Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Scan Direction": "Forward",
+                                                "Index Name": "price_alert_events_store_type_idx",
+                                                "Relation Name": "catalog_events",
+                                                "Alias": "e_5",
+                                                "Startup Cost": 0.43,
+                                                "Total Cost": 3340.83,
+                                                "Plan Rows": 1,
+                                                "Plan Width": 322,
+                                                "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'new_arrival'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                                "Filter": "(COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text)))"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Materialize",
+                                "Parent Relationship": "Inner",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Startup Cost": 0,
+                                "Total Cost": 1.33,
+                                "Plan Rows": 22,
+                                "Plan Width": 15,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Parent Relationship": "Outer",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Relation Name": "catalog_sync_status",
+                                    "Alias": "sync",
+                                    "Startup Cost": 0,
+                                    "Total Cost": 1.22,
+                                    "Plan Rows": 22,
+                                    "Plan Width": 15
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Parent Relationship": "Inner",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Scan Direction": "Forward",
+                            "Index Name": "profiles_pkey",
+                            "Relation Name": "profiles",
+                            "Alias": "p",
+                            "Startup Cost": 0.29,
+                            "Total Cost": 2.16,
+                            "Plan Rows": 1,
+                            "Plan Width": 29,
+                            "Index Cond": "(id = r.user_id)"
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "CTE Scan",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "CTE Name": "suppressed_arrival_batches",
+                        "Alias": "suppressed",
+                        "Startup Cost": 0,
+                        "Total Cost": 2.32,
+                        "Plan Rows": 116,
+                        "Plan Width": 32
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Materialize",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 0,
+                    "Total Cost": 715.66,
+                    "Plan Rows": 18911,
+                    "Plan Width": 32,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Relation Name": "price_alert_deliveries",
+                        "Alias": "existing",
+                        "Startup Cost": 0,
+                        "Total Cost": 621.11,
+                        "Plan Rows": 18911,
+                        "Plan Width": 32
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "materialized_select_plan": [
+    {
+      "QUERY PLAN": [
+        {
+          "Plan": {
+            "Node Type": "Nested Loop",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Join Type": "Anti",
+            "Startup Cost": 5487046.34,
+            "Total Cost": 5487119.72,
+            "Plan Rows": 1,
+            "Plan Width": 80,
+            "Actual Startup Time": 5699.618,
+            "Actual Total Time": 5699.628,
+            "Actual Rows": 0,
+            "Actual Loops": 1,
+            "Inner Unique": false,
+            "Shared Hit Blocks": 398966,
+            "Shared Read Blocks": 13236,
+            "Shared Dirtied Blocks": 61,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Aggregate",
+                "Strategy": "Sorted",
+                "Partial Mode": "Simple",
+                "Parent Relationship": "InitPlan",
+                "Subplan Name": "CTE suppressed_arrival_batches",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 0.42,
+                "Total Cost": 13038.07,
+                "Plan Rows": 116,
+                "Plan Width": 31,
+                "Actual Startup Time": 138.269,
+                "Actual Total Time": 1634.008,
+                "Actual Rows": 6,
+                "Actual Loops": 1,
+                "Group Key": [
+                  "e.batch_key"
+                ],
+                "Filter": "(count(*) > 400)",
+                "Rows Removed by Filter": 302,
+                "Shared Hit Blocks": 818,
+                "Shared Read Blocks": 5312,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "price_alert_events_type_batch_idx",
+                    "Relation Name": "catalog_events",
+                    "Alias": "e",
+                    "Startup Cost": 0.42,
+                    "Total Cost": 12929.04,
+                    "Plan Rows": 20933,
+                    "Plan Width": 31,
+                    "Actual Startup Time": 7.607,
+                    "Actual Total Time": 1624.639,
+                    "Actual Rows": 20592,
+                    "Actual Loops": 1,
+                    "Index Cond": "(event_type = 'new_arrival'::text)",
+                    "Rows Removed by Index Recheck": 0,
+                    "Filter": "(detected_at >= (now() - '90 days'::interval))",
+                    "Rows Removed by Filter": 2612,
+                    "Shared Hit Blocks": 818,
+                    "Shared Read Blocks": 5312,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              },
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "InitPlan",
+                "Subplan Name": "CTE matched_candidates",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Anti",
+                "Startup Cost": 0.72,
+                "Total Cost": 5474007.99,
+                "Plan Rows": 39,
+                "Plan Width": 80,
+                "Actual Startup Time": 1659.747,
+                "Actual Total Time": 5427.165,
+                "Actual Rows": 17785,
+                "Actual Loops": 1,
+                "Inner Unique": false,
+                "Join Filter": "((\"*SELECT* 1\".event_type = 'new_arrival'::text) AND (suppressed.batch_key = \"*SELECT* 1\".batch_key))",
+                "Rows Removed by Join Filter": 112447,
+                "Shared Hit Blocks": 354154,
+                "Shared Read Blocks": 12859,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Inner",
+                    "Startup Cost": 0.72,
+                    "Total Cost": 5473854.69,
+                    "Plan Rows": 49,
+                    "Plan Width": 97,
+                    "Actual Startup Time": 25.067,
+                    "Actual Total Time": 3554.51,
+                    "Actual Rows": 19420,
+                    "Actual Loops": 1,
+                    "Inner Unique": true,
+                    "Join Filter": "((price_alerts_internal.region_name(p.region) IS NULL) OR (\"*SELECT* 1\".regions IS NULL) OR (cardinality(\"*SELECT* 1\".regions) = 0) OR (price_alerts_internal.region_name(p.region) = ANY (\"*SELECT* 1\".regions)))",
+                    "Rows Removed by Join Filter": 7417,
+                    "Shared Hit Blocks": 323654,
+                    "Shared Read Blocks": 7547,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Join Type": "Inner",
+                        "Startup Cost": 0.43,
+                        "Total Cost": 5473323.5,
+                        "Plan Rows": 198,
+                        "Plan Width": 260,
+                        "Actual Startup Time": 23.636,
+                        "Actual Total Time": 2846.259,
+                        "Actual Rows": 26837,
+                        "Actual Loops": 1,
+                        "Inner Unique": true,
+                        "Join Filter": "((sync.synced_at >= \"*SELECT* 1\".detected_at) AND (sync.store = \"*SELECT* 1\".store))",
+                        "Rows Removed by Join Filter": 337017,
+                        "Shared Hit Blocks": 243313,
+                        "Shared Read Blocks": 7376,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Join Type": "Inner",
+                            "Startup Cost": 0.43,
+                            "Total Cost": 5473097.09,
+                            "Plan Rows": 593,
+                            "Plan Width": 276,
+                            "Actual Startup Time": 23.556,
+                            "Actual Total Time": 2768.367,
+                            "Actual Rows": 26837,
+                            "Actual Loops": 1,
+                            "Inner Unique": false,
+                            "Shared Hit Blocks": 243312,
+                            "Shared Read Blocks": 7376,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 0,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Relation Name": "price_alert_rules",
+                                "Alias": "r",
+                                "Startup Cost": 0,
+                                "Total Cost": 7.79,
+                                "Plan Rows": 178,
+                                "Plan Width": 143,
+                                "Actual Startup Time": 0.023,
+                                "Actual Total Time": 1.761,
+                                "Actual Rows": 202,
+                                "Actual Loops": 1,
+                                "Filter": "active",
+                                "Rows Removed by Filter": 2,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 4,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Temp Written Blocks": 0
+                              },
+                              {
+                                "Node Type": "Append",
+                                "Parent Relationship": "Inner",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Startup Cost": 0.43,
+                                "Total Cost": 30747.64,
+                                "Plan Rows": 5,
+                                "Plan Width": 322,
+                                "Actual Startup Time": 7.493,
+                                "Actual Total Time": 13.662,
+                                "Actual Rows": 133,
+                                "Actual Loops": 202,
+                                "Shared Hit Blocks": 243310,
+                                "Shared Read Blocks": 7372,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Temp Written Blocks": 0,
+                                "Subplans Removed": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 1",
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 1032.63,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 5.433,
+                                    "Actual Total Time": 6.043,
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 1\".event_type = 'price_drop'::text) AND (((\"*SELECT* 1\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 1\".store))) OR (\"*SELECT* 1\".location_id = (r.location_ids ->> \"*SELECT* 1\".store)))) OR ((\"*SELECT* 1\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 1\".locations IS NULL) OR (cardinality(\"*SELECT* 1\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 1\".store)) OR ((r.location_ids ->> \"*SELECT* 1\".store) = ANY (\"*SELECT* 1\".locations)))))",
+                                    "Rows Removed by Filter": 0,
+                                    "Shared Hit Blocks": 83303,
+                                    "Shared Read Blocks": 4688,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 0,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 1032.59,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 5.43,
+                                        "Actual Total Time": 6.041,
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "((r.kind = 'exact'::text) AND r.notify_price_drop)",
+                                        "Shared Hit Blocks": 83303,
+                                        "Shared Read Blocks": 4688,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Index Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Scan Direction": "Forward",
+                                            "Index Name": "price_alert_events_store_type_idx",
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_2",
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 1032.59,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 9.06,
+                                            "Actual Total Time": 10.079,
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 121,
+                                            "Index Cond": "((store = ANY (r.stores)) AND (store = r.exact_store) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "((product_id = r.exact_product_id) AND (abs(COALESCE(price_delta_pct, '0'::numeric)) >= r.min_drop_pct))",
+                                            "Rows Removed by Filter": 5500,
+                                            "Shared Hit Blocks": 83303,
+                                            "Shared Read Blocks": 4688,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 0,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 2",
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 1132.92,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 1.583,
+                                    "Actual Total Time": 2.023,
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 2\".event_type = 'price_drop'::text) AND (((\"*SELECT* 2\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 2\".store))) OR (\"*SELECT* 2\".location_id = (r.location_ids ->> \"*SELECT* 2\".store)))) OR ((\"*SELECT* 2\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 2\".locations IS NULL) OR (cardinality(\"*SELECT* 2\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 2\".store)) OR ((r.location_ids ->> \"*SELECT* 2\".store) = ANY (\"*SELECT* 2\".locations)))))",
+                                    "Rows Removed by Filter": 0,
+                                    "Shared Hit Blocks": 70566,
+                                    "Shared Read Blocks": 669,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 0,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 1132.88,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 1.582,
+                                        "Actual Total Time": 2.021,
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "((r.kind = 'exact'::text) AND r.notify_new_offer)",
+                                        "Shared Hit Blocks": 70566,
+                                        "Shared Read Blocks": 669,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Index Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Scan Direction": "Forward",
+                                            "Index Name": "price_alert_events_store_type_idx",
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_3",
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 1132.88,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 2.549,
+                                            "Actual Total Time": 3.259,
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 125,
+                                            "Index Cond": "((store = ANY (r.stores)) AND (store = r.exact_store) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "(product_id = r.exact_product_id)",
+                                            "Rows Removed by Filter": 5323,
+                                            "Shared Hit Blocks": 70566,
+                                            "Shared Read Blocks": 669,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 0,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 3",
+                                    "Startup Cost": 327.87,
+                                    "Total Cost": 12255.56,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 0.655,
+                                    "Actual Total Time": 2.817,
+                                    "Actual Rows": 15,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 3\".event_type = 'price_drop'::text) AND (((\"*SELECT* 3\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 3\".store))) OR (\"*SELECT* 3\".location_id = (r.location_ids ->> \"*SELECT* 3\".store)))) OR ((\"*SELECT* 3\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 3\".locations IS NULL) OR (cardinality(\"*SELECT* 3\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 3\".store)) OR ((r.location_ids ->> \"*SELECT* 3\".store) = ANY (\"*SELECT* 3\".locations)))))",
+                                    "Rows Removed by Filter": 3,
+                                    "Shared Hit Blocks": 46630,
+                                    "Shared Read Blocks": 1844,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 0,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 327.87,
+                                        "Total Cost": 12255.52,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 0.654,
+                                        "Actual Total Time": 2.804,
+                                        "Actual Rows": 18,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "((r.kind = 'keyword'::text) AND r.notify_price_drop)",
+                                        "Shared Hit Blocks": 46630,
+                                        "Shared Read Blocks": 1844,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Heap Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_4",
+                                            "Startup Cost": 327.87,
+                                            "Total Cost": 12255.52,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 2.302,
+                                            "Actual Total Time": 9.895,
+                                            "Actual Rows": 63,
+                                            "Actual Loops": 57,
+                                            "Recheck Cond": "((store = ANY (r.stores)) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "((abs(COALESCE(price_delta_pct, '0'::numeric)) >= r.min_drop_pct) AND (COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text))))",
+                                            "Rows Removed by Filter": 6690,
+                                            "Exact Heap Blocks": 47291,
+                                            "Lossy Heap Blocks": 0,
+                                            "Shared Hit Blocks": 46630,
+                                            "Shared Read Blocks": 1844,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 0,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Index Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Index Name": "price_alert_events_store_type_idx",
+                                                "Startup Cost": 0,
+                                                "Total Cost": 327.86,
+                                                "Plan Rows": 16672,
+                                                "Plan Width": 0,
+                                                "Actual Startup Time": 0.651,
+                                                "Actual Total Time": 0.651,
+                                                "Actual Rows": 6752,
+                                                "Actual Loops": 57,
+                                                "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                                "Shared Hit Blocks": 1148,
+                                                "Shared Read Blocks": 35,
+                                                "Shared Dirtied Blocks": 0,
+                                                "Shared Written Blocks": 0,
+                                                "Local Hit Blocks": 0,
+                                                "Local Read Blocks": 0,
+                                                "Local Dirtied Blocks": 0,
+                                                "Local Written Blocks": 0,
+                                                "Temp Read Blocks": 0,
+                                                "Temp Written Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 4",
+                                    "Startup Cost": 358.84,
+                                    "Total Cost": 12985.63,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 0.687,
+                                    "Actual Total Time": 2.435,
+                                    "Actual Rows": 27,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 4\".event_type = 'price_drop'::text) AND (((\"*SELECT* 4\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 4\".store))) OR (\"*SELECT* 4\".location_id = (r.location_ids ->> \"*SELECT* 4\".store)))) OR ((\"*SELECT* 4\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 4\".locations IS NULL) OR (cardinality(\"*SELECT* 4\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 4\".store)) OR ((r.location_ids ->> \"*SELECT* 4\".store) = ANY (\"*SELECT* 4\".locations)))))",
+                                    "Rows Removed by Filter": 0,
+                                    "Shared Hit Blocks": 37501,
+                                    "Shared Read Blocks": 156,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 0,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 358.84,
+                                        "Total Cost": 12985.59,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 0.686,
+                                        "Actual Total Time": 2.422,
+                                        "Actual Rows": 27,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "((r.kind = 'keyword'::text) AND r.notify_new_offer)",
+                                        "Shared Hit Blocks": 37501,
+                                        "Shared Read Blocks": 156,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Heap Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_5",
+                                            "Startup Cost": 358.84,
+                                            "Total Cost": 12985.59,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 2.651,
+                                            "Actual Total Time": 9.343,
+                                            "Actual Rows": 107,
+                                            "Actual Loops": 52,
+                                            "Recheck Cond": "((store = ANY (r.stores)) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "(COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text)))",
+                                            "Rows Removed by Filter": 6245,
+                                            "Exact Heap Blocks": 36550,
+                                            "Lossy Heap Blocks": 0,
+                                            "Shared Hit Blocks": 37501,
+                                            "Shared Read Blocks": 156,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 0,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Index Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Index Name": "price_alert_events_store_type_idx",
+                                                "Startup Cost": 0,
+                                                "Total Cost": 358.84,
+                                                "Plan Rows": 18445,
+                                                "Plan Width": 0,
+                                                "Actual Startup Time": 0.726,
+                                                "Actual Total Time": 0.726,
+                                                "Actual Rows": 6351,
+                                                "Actual Loops": 52,
+                                                "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                                "Shared Hit Blocks": 1058,
+                                                "Shared Read Blocks": 49,
+                                                "Shared Dirtied Blocks": 0,
+                                                "Shared Written Blocks": 0,
+                                                "Local Hit Blocks": 0,
+                                                "Local Read Blocks": 0,
+                                                "Local Dirtied Blocks": 0,
+                                                "Local Written Blocks": 0,
+                                                "Temp Read Blocks": 0,
+                                                "Temp Written Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 5",
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 3340.87,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Actual Startup Time": 0.018,
+                                    "Actual Total Time": 0.319,
+                                    "Actual Rows": 90,
+                                    "Actual Loops": 202,
+                                    "Filter": "(((\"*SELECT* 5\".event_type = 'price_drop'::text) AND (((\"*SELECT* 5\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 5\".store))) OR (\"*SELECT* 5\".location_id = (r.location_ids ->> \"*SELECT* 5\".store)))) OR ((\"*SELECT* 5\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 5\".locations IS NULL) OR (cardinality(\"*SELECT* 5\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 5\".store)) OR ((r.location_ids ->> \"*SELECT* 5\".store) = ANY (\"*SELECT* 5\".locations)))))",
+                                    "Rows Removed by Filter": 0,
+                                    "Shared Hit Blocks": 5310,
+                                    "Shared Read Blocks": 15,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 0,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 0,
+                                    "Temp Written Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 3340.83,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "Actual Startup Time": 0.017,
+                                        "Actual Total Time": 0.282,
+                                        "Actual Rows": 90,
+                                        "Actual Loops": 202,
+                                        "One-Time Filter": "(r.kind = 'new_arrival'::text)",
+                                        "Shared Hit Blocks": 5310,
+                                        "Shared Read Blocks": 15,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 0,
+                                        "Temp Written Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Index Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Scan Direction": "Forward",
+                                            "Index Name": "price_alert_events_store_type_idx",
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_6",
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 3340.83,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Actual Startup Time": 0.171,
+                                            "Actual Total Time": 2.535,
+                                            "Actual Rows": 960,
+                                            "Actual Loops": 19,
+                                            "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'new_arrival'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Rows Removed by Index Recheck": 0,
+                                            "Filter": "(COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text)))",
+                                            "Rows Removed by Filter": 31,
+                                            "Shared Hit Blocks": 5310,
+                                            "Shared Read Blocks": 15,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 0,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 0,
+                                            "Temp Written Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Materialize",
+                            "Parent Relationship": "Inner",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Startup Cost": 0,
+                            "Total Cost": 1.33,
+                            "Plan Rows": 22,
+                            "Plan Width": 15,
+                            "Actual Startup Time": 0,
+                            "Actual Total Time": 0.001,
+                            "Actual Rows": 14,
+                            "Actual Loops": 26837,
+                            "Shared Hit Blocks": 1,
+                            "Shared Read Blocks": 0,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 0,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Relation Name": "catalog_sync_status",
+                                "Alias": "sync",
+                                "Startup Cost": 0,
+                                "Total Cost": 1.22,
+                                "Plan Rows": 22,
+                                "Plan Width": 15,
+                                "Actual Startup Time": 0.041,
+                                "Actual Total Time": 0.048,
+                                "Actual Rows": 22,
+                                "Actual Loops": 1,
+                                "Shared Hit Blocks": 1,
+                                "Shared Read Blocks": 0,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 0,
+                                "Temp Written Blocks": 0
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Scan Direction": "Forward",
+                        "Index Name": "profiles_pkey",
+                        "Relation Name": "profiles",
+                        "Alias": "p",
+                        "Startup Cost": 0.29,
+                        "Total Cost": 2.16,
+                        "Plan Rows": 1,
+                        "Plan Width": 29,
+                        "Actual Startup Time": 0.006,
+                        "Actual Total Time": 0.006,
+                        "Actual Rows": 1,
+                        "Actual Loops": 26837,
+                        "Index Cond": "(id = r.user_id)",
+                        "Rows Removed by Index Recheck": 0,
+                        "Shared Hit Blocks": 80340,
+                        "Shared Read Blocks": 171,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "CTE Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "CTE Name": "suppressed_arrival_batches",
+                    "Alias": "suppressed",
+                    "Startup Cost": 0,
+                    "Total Cost": 2.32,
+                    "Plan Rows": 116,
+                    "Plan Width": 32,
+                    "Actual Startup Time": 0.007,
+                    "Actual Total Time": 0.085,
+                    "Actual Rows": 6,
+                    "Actual Loops": 19420,
+                    "Shared Hit Blocks": 818,
+                    "Shared Read Blocks": 5312,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              },
+              {
+                "Node Type": "CTE Scan",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "CTE Name": "matched_candidates",
+                "Alias": "c",
+                "Startup Cost": 0,
+                "Total Cost": 0.78,
+                "Plan Rows": 39,
+                "Plan Width": 80,
+                "Actual Startup Time": 1659.75,
+                "Actual Total Time": 5440.009,
+                "Actual Rows": 17785,
+                "Actual Loops": 1,
+                "Shared Hit Blocks": 354154,
+                "Shared Read Blocks": 12859,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0
+              },
+              {
+                "Node Type": "Index Only Scan",
+                "Parent Relationship": "Inner",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Scan Direction": "Forward",
+                "Index Name": "price_alert_deliveries_rule_id_event_id_key",
+                "Relation Name": "price_alert_deliveries",
+                "Alias": "existing",
+                "Startup Cost": 0.29,
+                "Total Cost": 1.86,
+                "Plan Rows": 1,
+                "Plan Width": 32,
+                "Actual Startup Time": 0.014,
+                "Actual Total Time": 0.014,
+                "Actual Rows": 1,
+                "Actual Loops": 17785,
+                "Index Cond": "((rule_id = c.rule_id) AND (event_id = c.event_id))",
+                "Rows Removed by Index Recheck": 0,
+                "Heap Fetches": 9892,
+                "Shared Hit Blocks": 44812,
+                "Shared Read Blocks": 377,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0
+              }
+            ]
+          },
+          "Planning": {
+            "Shared Hit Blocks": 806,
+            "Shared Read Blocks": 2,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 6.863,
+          "Triggers": [],
+          "Execution Time": 5702.534
+        }
+      ]
+    }
+  ],
+  "materialized_estimated_plan": [
+    {
+      "QUERY PLAN": [
+        {
+          "Plan": {
+            "Node Type": "Nested Loop",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Join Type": "Anti",
+            "Startup Cost": 5487046.34,
+            "Total Cost": 5487119.72,
+            "Plan Rows": 1,
+            "Plan Width": 80,
+            "Inner Unique": false,
+            "Plans": [
+              {
+                "Node Type": "Aggregate",
+                "Strategy": "Sorted",
+                "Partial Mode": "Simple",
+                "Parent Relationship": "InitPlan",
+                "Subplan Name": "CTE suppressed_arrival_batches",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 0.42,
+                "Total Cost": 13038.07,
+                "Plan Rows": 116,
+                "Plan Width": 31,
+                "Group Key": [
+                  "e.batch_key"
+                ],
+                "Filter": "(count(*) > 400)",
+                "Plans": [
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "price_alert_events_type_batch_idx",
+                    "Relation Name": "catalog_events",
+                    "Alias": "e",
+                    "Startup Cost": 0.42,
+                    "Total Cost": 12929.04,
+                    "Plan Rows": 20933,
+                    "Plan Width": 31,
+                    "Index Cond": "(event_type = 'new_arrival'::text)",
+                    "Filter": "(detected_at >= (now() - '90 days'::interval))"
+                  }
+                ]
+              },
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "InitPlan",
+                "Subplan Name": "CTE matched_candidates",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Anti",
+                "Startup Cost": 0.72,
+                "Total Cost": 5474007.99,
+                "Plan Rows": 39,
+                "Plan Width": 80,
+                "Inner Unique": false,
+                "Join Filter": "((\"*SELECT* 1\".event_type = 'new_arrival'::text) AND (suppressed.batch_key = \"*SELECT* 1\".batch_key))",
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Inner",
+                    "Startup Cost": 0.72,
+                    "Total Cost": 5473854.69,
+                    "Plan Rows": 49,
+                    "Plan Width": 97,
+                    "Inner Unique": true,
+                    "Join Filter": "((price_alerts_internal.region_name(p.region) IS NULL) OR (\"*SELECT* 1\".regions IS NULL) OR (cardinality(\"*SELECT* 1\".regions) = 0) OR (price_alerts_internal.region_name(p.region) = ANY (\"*SELECT* 1\".regions)))",
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Join Type": "Inner",
+                        "Startup Cost": 0.43,
+                        "Total Cost": 5473323.5,
+                        "Plan Rows": 198,
+                        "Plan Width": 260,
+                        "Inner Unique": true,
+                        "Join Filter": "((sync.synced_at >= \"*SELECT* 1\".detected_at) AND (sync.store = \"*SELECT* 1\".store))",
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Join Type": "Inner",
+                            "Startup Cost": 0.43,
+                            "Total Cost": 5473097.09,
+                            "Plan Rows": 593,
+                            "Plan Width": 276,
+                            "Inner Unique": false,
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Relation Name": "price_alert_rules",
+                                "Alias": "r",
+                                "Startup Cost": 0,
+                                "Total Cost": 7.79,
+                                "Plan Rows": 178,
+                                "Plan Width": 143,
+                                "Filter": "active"
+                              },
+                              {
+                                "Node Type": "Append",
+                                "Parent Relationship": "Inner",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Startup Cost": 0.43,
+                                "Total Cost": 30747.64,
+                                "Plan Rows": 5,
+                                "Plan Width": 322,
+                                "Subplans Removed": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 1",
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 1032.63,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Filter": "(((\"*SELECT* 1\".event_type = 'price_drop'::text) AND (((\"*SELECT* 1\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 1\".store))) OR (\"*SELECT* 1\".location_id = (r.location_ids ->> \"*SELECT* 1\".store)))) OR ((\"*SELECT* 1\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 1\".locations IS NULL) OR (cardinality(\"*SELECT* 1\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 1\".store)) OR ((r.location_ids ->> \"*SELECT* 1\".store) = ANY (\"*SELECT* 1\".locations)))))",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 1032.59,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "One-Time Filter": "((r.kind = 'exact'::text) AND r.notify_price_drop)",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Index Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Scan Direction": "Forward",
+                                            "Index Name": "price_alert_events_store_type_idx",
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_2",
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 1032.59,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Index Cond": "((store = ANY (r.stores)) AND (store = r.exact_store) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Filter": "((product_id = r.exact_product_id) AND (abs(COALESCE(price_delta_pct, '0'::numeric)) >= r.min_drop_pct))"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 2",
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 1132.92,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Filter": "(((\"*SELECT* 2\".event_type = 'price_drop'::text) AND (((\"*SELECT* 2\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 2\".store))) OR (\"*SELECT* 2\".location_id = (r.location_ids ->> \"*SELECT* 2\".store)))) OR ((\"*SELECT* 2\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 2\".locations IS NULL) OR (cardinality(\"*SELECT* 2\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 2\".store)) OR ((r.location_ids ->> \"*SELECT* 2\".store) = ANY (\"*SELECT* 2\".locations)))))",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 1132.88,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "One-Time Filter": "((r.kind = 'exact'::text) AND r.notify_new_offer)",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Index Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Scan Direction": "Forward",
+                                            "Index Name": "price_alert_events_store_type_idx",
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_3",
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 1132.88,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Index Cond": "((store = ANY (r.stores)) AND (store = r.exact_store) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Filter": "(product_id = r.exact_product_id)"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 3",
+                                    "Startup Cost": 327.87,
+                                    "Total Cost": 12255.56,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Filter": "(((\"*SELECT* 3\".event_type = 'price_drop'::text) AND (((\"*SELECT* 3\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 3\".store))) OR (\"*SELECT* 3\".location_id = (r.location_ids ->> \"*SELECT* 3\".store)))) OR ((\"*SELECT* 3\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 3\".locations IS NULL) OR (cardinality(\"*SELECT* 3\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 3\".store)) OR ((r.location_ids ->> \"*SELECT* 3\".store) = ANY (\"*SELECT* 3\".locations)))))",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 327.87,
+                                        "Total Cost": 12255.52,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "One-Time Filter": "((r.kind = 'keyword'::text) AND r.notify_price_drop)",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Heap Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_4",
+                                            "Startup Cost": 327.87,
+                                            "Total Cost": 12255.52,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Recheck Cond": "((store = ANY (r.stores)) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Filter": "((abs(COALESCE(price_delta_pct, '0'::numeric)) >= r.min_drop_pct) AND (COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text))))",
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Index Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Index Name": "price_alert_events_store_type_idx",
+                                                "Startup Cost": 0,
+                                                "Total Cost": 327.86,
+                                                "Plan Rows": 16672,
+                                                "Plan Width": 0,
+                                                "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'price_drop'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 4",
+                                    "Startup Cost": 358.84,
+                                    "Total Cost": 12985.63,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Filter": "(((\"*SELECT* 4\".event_type = 'price_drop'::text) AND (((\"*SELECT* 4\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 4\".store))) OR (\"*SELECT* 4\".location_id = (r.location_ids ->> \"*SELECT* 4\".store)))) OR ((\"*SELECT* 4\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 4\".locations IS NULL) OR (cardinality(\"*SELECT* 4\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 4\".store)) OR ((r.location_ids ->> \"*SELECT* 4\".store) = ANY (\"*SELECT* 4\".locations)))))",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 358.84,
+                                        "Total Cost": 12985.59,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "One-Time Filter": "((r.kind = 'keyword'::text) AND r.notify_new_offer)",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Heap Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_5",
+                                            "Startup Cost": 358.84,
+                                            "Total Cost": 12985.59,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Recheck Cond": "((store = ANY (r.stores)) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Filter": "(COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text)))",
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Index Scan",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Index Name": "price_alert_events_store_type_idx",
+                                                "Startup Cost": 0,
+                                                "Total Cost": 358.84,
+                                                "Plan Rows": 18445,
+                                                "Plan Width": 0,
+                                                "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'new_offer'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Member",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "*SELECT* 5",
+                                    "Startup Cost": 0.43,
+                                    "Total Cost": 3340.87,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 322,
+                                    "Filter": "(((\"*SELECT* 5\".event_type = 'price_drop'::text) AND (((\"*SELECT* 5\".location_id IS NULL) AND (NOT (r.location_ids ? \"*SELECT* 5\".store))) OR (\"*SELECT* 5\".location_id = (r.location_ids ->> \"*SELECT* 5\".store)))) OR ((\"*SELECT* 5\".event_type = ANY ('{new_offer,new_arrival}'::text[])) AND ((\"*SELECT* 5\".locations IS NULL) OR (cardinality(\"*SELECT* 5\".locations) = 0) OR (NOT (r.location_ids ? \"*SELECT* 5\".store)) OR ((r.location_ids ->> \"*SELECT* 5\".store) = ANY (\"*SELECT* 5\".locations)))))",
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Result",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 0.43,
+                                        "Total Cost": 3340.83,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 656,
+                                        "One-Time Filter": "(r.kind = 'new_arrival'::text)",
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Index Scan",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Scan Direction": "Forward",
+                                            "Index Name": "price_alert_events_store_type_idx",
+                                            "Relation Name": "catalog_events",
+                                            "Alias": "e_6",
+                                            "Startup Cost": 0.43,
+                                            "Total Cost": 3340.83,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 322,
+                                            "Index Cond": "((store = ANY (r.stores)) AND (event_type = 'new_arrival'::text) AND (detected_at >= (now() - '90 days'::interval)) AND (detected_at >= GREATEST(r.created_at, r.active_since)) AND (detected_at >= (now() - '90 days'::interval)))",
+                                            "Filter": "(COALESCE(display_name_norm, ''::text) ~~ ALL (string_to_array((('%'::text || replace(COALESCE(r.query_norm, ''::text), ' '::text, '% %'::text)) || '%'::text), ' '::text)))"
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Materialize",
+                            "Parent Relationship": "Inner",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Startup Cost": 0,
+                            "Total Cost": 1.33,
+                            "Plan Rows": 22,
+                            "Plan Width": 15,
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Relation Name": "catalog_sync_status",
+                                "Alias": "sync",
+                                "Startup Cost": 0,
+                                "Total Cost": 1.22,
+                                "Plan Rows": 22,
+                                "Plan Width": 15
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Scan Direction": "Forward",
+                        "Index Name": "profiles_pkey",
+                        "Relation Name": "profiles",
+                        "Alias": "p",
+                        "Startup Cost": 0.29,
+                        "Total Cost": 2.16,
+                        "Plan Rows": 1,
+                        "Plan Width": 29,
+                        "Index Cond": "(id = r.user_id)"
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "CTE Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "CTE Name": "suppressed_arrival_batches",
+                    "Alias": "suppressed",
+                    "Startup Cost": 0,
+                    "Total Cost": 2.32,
+                    "Plan Rows": 116,
+                    "Plan Width": 32
+                  }
+                ]
+              },
+              {
+                "Node Type": "CTE Scan",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "CTE Name": "matched_candidates",
+                "Alias": "c",
+                "Startup Cost": 0,
+                "Total Cost": 0.78,
+                "Plan Rows": 39,
+                "Plan Width": 80
+              },
+              {
+                "Node Type": "Index Only Scan",
+                "Parent Relationship": "Inner",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Scan Direction": "Forward",
+                "Index Name": "price_alert_deliveries_rule_id_event_id_key",
+                "Relation Name": "price_alert_deliveries",
+                "Alias": "existing",
+                "Startup Cost": 0.29,
+                "Total Cost": 1.86,
+                "Plan Rows": 1,
+                "Plan Width": 32,
+                "Index Cond": "((rule_id = c.rule_id) AND (event_id = c.event_id))"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "daily_logs": [
+    {
+      "start_utc": "2026-11-18T14:00:00Z",
+      "end_utc": "2026-11-19T14:00:00Z",
+      "rows": {
+        "result": [
+          {
+            "category": "200",
+            "first_at": "2026-11-18T14:00:42.310000",
+            "last_at": "2026-11-19T13:45:06.776000",
+            "mean_ms": 7863.9,
+            "metric": "processor_http",
+            "n": 96,
+            "p95_ms": 13391
+          },
+          {
+            "category": "200",
+            "first_at": "2026-11-18T14:00:03.588000",
+            "last_at": "2026-11-19T13:45:02.988000",
+            "mean_ms": 2877.3,
+            "metric": "rpc_gateway",
+            "n": 96,
+            "p95_ms": 3820.2
+          }
+        ]
+      }
+    },
+    {
+      "start_utc": "2026-11-19T14:00:00Z",
+      "end_utc": "2026-11-20T14:00:00Z",
+      "rows": {
+        "result": [
+          {
+            "category": "other",
+            "first_at": "2026-11-19T15:31:01.977000",
+            "last_at": "2026-11-20T12:27:35.460000",
+            "mean_ms": null,
+            "metric": "timeout_phase",
+            "n": 17,
+            "p95_ms": null
+          },
+          {
+            "category": "200",
+            "first_at": "2026-11-19T14:00:09.630000",
+            "last_at": "2026-11-20T13:45:04.512000",
+            "mean_ms": 7623.4,
+            "metric": "processor_http",
+            "n": 95,
+            "p95_ms": 11318.4
+          },
+          {
+            "category": "200",
+            "first_at": "2026-11-19T14:00:07.108000",
+            "last_at": "2026-11-20T13:45:02.514000",
+            "mean_ms": 2881.8,
+            "metric": "rpc_gateway",
+            "n": 95,
+            "p95_ms": 3803.1
+          }
+        ]
+      }
+    },
+    {
+      "start_utc": "2026-11-20T14:00:00Z",
+      "end_utc": "2026-11-21T14:00:00Z",
+      "rows": {
+        "result": [
+          {
+            "category": "500",
+            "first_at": "2026-11-20T14:30:14.269000",
+            "last_at": "2026-11-20T14:30:14.269000",
+            "mean_ms": 14092,
+            "metric": "processor_http",
+            "n": 1,
+            "p95_ms": 14092
+          },
+          {
+            "category": "200",
+            "first_at": "2026-11-20T14:00:06.671000",
+            "last_at": "2026-11-21T13:45:08.777000",
+            "mean_ms": 8283.6,
+            "metric": "processor_http",
+            "n": 93,
+            "p95_ms": 11182.4
+          },
+          {
+            "category": "200",
+            "first_at": "2026-11-20T14:00:03.101000",
+            "last_at": "2026-11-21T13:45:04.895000",
+            "mean_ms": 3479,
+            "metric": "rpc_gateway",
+            "n": 93,
+            "p95_ms": 3720.2
+          },
+          {
+            "category": "555",
+            "first_at": "2026-11-20T14:30:04.256000",
+            "last_at": "2026-11-20T14:30:04.256000",
+            "mean_ms": 10002,
+            "metric": "rpc_gateway",
+            "n": 1,
+            "p95_ms": 10002
+          }
+        ]
+      }
+    },
+    {
+      "start_utc": "2026-11-21T14:00:00Z",
+      "end_utc": "2026-11-22T14:00:00Z",
+      "rows": {
+        "result": [
+          {
+            "category": "200",
+            "first_at": "2026-11-21T14:00:09.843000",
+            "last_at": "2026-11-22T13:45:04.920000",
+            "mean_ms": 8203.9,
+            "metric": "processor_http",
+            "n": 93,
+            "p95_ms": 12365.8
+          },
+          {
+            "category": "other",
+            "first_at": "2026-11-21T14:59:17.851000",
+            "last_at": "2026-11-21T14:59:17.851000",
+            "mean_ms": null,
+            "metric": "timeout_phase",
+            "n": 1,
+            "p95_ms": null
+          },
+          {
+            "category": "200",
+            "first_at": "2026-11-21T14:00:06.238000",
+            "last_at": "2026-11-22T13:45:02.075000",
+            "mean_ms": 3205.2,
+            "metric": "rpc_gateway",
+            "n": 93,
+            "p95_ms": 3767
+          }
+        ]
+      }
+    },
+    {
+      "start_utc": "2026-11-22T14:00:00Z",
+      "end_utc": "2026-11-23T14:00:00Z",
+      "rows": {
+        "result": [
+          {
+            "category": "200",
+            "first_at": "2026-11-22T14:00:08.248000",
+            "last_at": "2026-11-23T13:45:06.483000",
+            "mean_ms": 8282.1,
+            "metric": "processor_http",
+            "n": 96,
+            "p95_ms": 12411.5
+          },
+          {
+            "category": "other",
+            "first_at": "2026-11-23T09:18:37.041000",
+            "last_at": "2026-11-23T12:38:17.937000",
+            "mean_ms": null,
+            "metric": "timeout_phase",
+            "n": 9,
+            "p95_ms": null
+          },
+          {
+            "category": "200",
+            "first_at": "2026-11-22T14:00:04.906000",
+            "last_at": "2026-11-23T13:45:02.850000",
+            "mean_ms": 3261.6,
+            "metric": "rpc_gateway",
+            "n": 96,
+            "p95_ms": 3826
+          }
+        ]
+      }
+    },
+    {
+      "start_utc": "2026-11-23T14:00:00Z",
+      "end_utc": "2026-11-24T14:00:00Z",
+      "rows": {
+        "result": [
+          {
+            "category": "500",
+            "first_at": "2026-11-23T19:45:13.984000",
+            "last_at": "2026-11-24T13:45:12.334000",
+            "mean_ms": 12976.5,
+            "metric": "processor_http",
+            "n": 70,
+            "p95_ms": 15930.4
+          },
+          {
+            "category": "200",
+            "first_at": "2026-11-23T14:00:10.814000",
+            "last_at": "2026-11-23T23:45:14.854000",
+            "mean_ms": 9741.1,
+            "metric": "processor_http",
+            "n": 24,
+            "p95_ms": 15103.5
+          },
+          {
+            "category": "other",
+            "first_at": "2026-11-23T19:16:00.114000",
+            "last_at": "2026-11-24T13:38:35.486000",
+            "mean_ms": null,
+            "metric": "timeout_phase",
+            "n": 13,
+            "p95_ms": null
+          },
+          {
+            "category": "claim_rpc",
+            "first_at": "2026-11-23T19:45:13.964000",
+            "last_at": "2026-11-24T13:45:12.308000",
+            "mean_ms": null,
+            "metric": "timeout_phase",
+            "n": 70,
+            "p95_ms": null
+          },
+          {
+            "category": "500",
+            "first_at": "2026-11-23T19:45:05.920000",
+            "last_at": "2026-11-24T13:45:04.267000",
+            "mean_ms": 8059.4,
+            "metric": "rpc_gateway",
+            "n": 70,
+            "p95_ms": 8085.6
+          },
+          {
+            "category": "200",
+            "first_at": "2026-11-23T14:00:06.439000",
+            "last_at": "2026-11-23T23:45:04.709000",
+            "mean_ms": 3796,
+            "metric": "rpc_gateway",
+            "n": 24,
+            "p95_ms": 4759.9
+          }
+        ]
+      }
+    }
+  ],
+  "late_inventory": [
+    {
+      "diagnostic": {
+        "active_waits": [
+          {
+            "n": 1,
+            "state": null,
+            "backend_type": "autovacuum launcher",
+            "wait_event_type": "Activity"
+          },
+          {
+            "n": 1,
+            "state": null,
+            "backend_type": "background writer",
+            "wait_event_type": "Activity"
+          },
+          {
+            "n": 1,
+            "state": null,
+            "backend_type": "checkpointer",
+            "wait_event_type": "Timeout"
+          },
+          {
+            "n": 1,
+            "state": null,
+            "backend_type": "archiver",
+            "wait_event_type": "Activity"
+          },
+          {
+            "n": 1,
+            "state": null,
+            "backend_type": "walwriter",
+            "wait_event_type": "Activity"
+          },
+          {
+            "n": 1,
+            "state": null,
+            "backend_type": "pg_cron launcher",
+            "wait_event_type": "Extension"
+          },
+          {
+            "n": 1,
+            "state": "active",
+            "backend_type": "walsender",
+            "wait_event_type": "Client"
+          },
+          {
+            "n": 1,
+            "state": "idle",
+            "backend_type": "pg_net 0.20.3 worker",
+            "wait_event_type": "Extension"
+          },
+          {
+            "n": 1,
+            "state": null,
+            "backend_type": "logical replication launcher",
+            "wait_event_type": "Activity"
+          },
+          {
+            "n": 1,
+            "state": "active",
+            "backend_type": "client backend",
+            "wait_event_type": "IO"
+          },
+          {
+            "n": 37,
+            "state": "idle",
+            "backend_type": "client backend",
+            "wait_event_type": "Client"
+          }
+        ],
+        "cron_windows": [
+          {
+            "runs": 96,
+            "status": "succeeded",
+            "starts_at": "2026-11-18T14:00:00+00:00"
+          },
+          {
+            "runs": 96,
+            "status": "succeeded",
+            "starts_at": "2026-11-19T14:00:00+00:00"
+          },
+          {
+            "runs": 96,
+            "status": "succeeded",
+            "starts_at": "2026-11-20T14:00:00+00:00"
+          },
+          {
+            "runs": 96,
+            "status": "succeeded",
+            "starts_at": "2026-11-21T14:00:00+00:00"
+          },
+          {
+            "runs": 96,
+            "status": "succeeded",
+            "starts_at": "2026-11-22T14:00:00+00:00"
+          },
+          {
+            "runs": 96,
+            "status": "succeeded",
+            "starts_at": "2026-11-23T14:00:00+00:00"
+          }
+        ],
+        "deliveries_around_recurrence": [
+          {
+            "events": 8,
+            "status": "sent",
+            "utc_hour": "2026-11-23T16:00:00+00:00",
+            "rule_batches": 3
+          },
+          {
+            "events": 730,
+            "status": "sent",
+            "utc_hour": "2026-11-23T18:00:00+00:00",
+            "rule_batches": 29
+          },
+          {
+            "events": 668,
+            "status": "sent",
+            "utc_hour": "2026-11-23T19:00:00+00:00",
+            "rule_batches": 13
+          },
+          {
+            "events": 825,
+            "status": "sent",
+            "utc_hour": "2026-11-23T23:00:00+00:00",
+            "rule_batches": 32
+          }
+        ],
+        "catalogue_events_around_recurrence": [
+          {
+            "n": 104,
+            "store": "gadis",
+            "utc_hour": "2026-11-23T16:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 697,
+            "store": "gadis",
+            "utc_hour": "2026-11-23T16:00:00+00:00",
+            "event_type": "new_offer"
+          },
+          {
+            "n": 498,
+            "store": "gadis",
+            "utc_hour": "2026-11-23T16:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 32,
+            "store": "ahorramas",
+            "utc_hour": "2026-11-23T17:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 50,
+            "store": "ahorramas",
+            "utc_hour": "2026-11-23T17:00:00+00:00",
+            "event_type": "new_offer"
+          },
+          {
+            "n": 57,
+            "store": "ahorramas",
+            "utc_hour": "2026-11-23T17:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 59,
+            "store": "mercadona",
+            "utc_hour": "2026-11-23T17:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 125,
+            "store": "mercadona",
+            "utc_hour": "2026-11-23T17:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 24,
+            "store": "bonarea",
+            "utc_hour": "2026-11-23T19:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 162,
+            "store": "bonarea",
+            "utc_hour": "2026-11-23T19:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 129,
+            "store": "consum",
+            "utc_hour": "2026-11-23T19:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 1151,
+            "store": "consum",
+            "utc_hour": "2026-11-23T19:00:00+00:00",
+            "event_type": "new_offer"
+          },
+          {
+            "n": 6496,
+            "store": "consum",
+            "utc_hour": "2026-11-23T19:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 47,
+            "store": "sorli",
+            "utc_hour": "2026-11-23T20:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 1650,
+            "store": "sorli",
+            "utc_hour": "2026-11-23T20:00:00+00:00",
+            "event_type": "new_offer"
+          },
+          {
+            "n": 890,
+            "store": "sorli",
+            "utc_hour": "2026-11-23T20:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 73,
+            "store": "condis",
+            "utc_hour": "2026-11-23T21:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 750,
+            "store": "condis",
+            "utc_hour": "2026-11-23T21:00:00+00:00",
+            "event_type": "new_offer"
+          },
+          {
+            "n": 417,
+            "store": "condis",
+            "utc_hour": "2026-11-23T21:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 74,
+            "store": "aldi",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 61,
+            "store": "aldi",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "new_offer"
+          },
+          {
+            "n": 70,
+            "store": "aldi",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 7,
+            "store": "ametller",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 146,
+            "store": "ametller",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "new_offer"
+          },
+          {
+            "n": 45,
+            "store": "ametller",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 88,
+            "store": "hiperdino",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 437,
+            "store": "hiperdino",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "price_drop"
+          },
+          {
+            "n": 5,
+            "store": "plusfresc",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "new_arrival"
+          },
+          {
+            "n": 1045,
+            "store": "plusfresc",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "new_offer"
+          },
+          {
+            "n": 175,
+            "store": "plusfresc",
+            "utc_hour": "2026-11-23T22:00:00+00:00",
+            "event_type": "price_drop"
+          }
+        ]
+      }
+    }
+  ],
+  "recurrence_rpc_requests": {
+    "result": [
+      {
+        "origin_ms": "3814",
+        "status": "200",
+        "timestamp": "2026-11-23T18:00:08.688000"
+      },
+      {
+        "origin_ms": "3618",
+        "status": "200",
+        "timestamp": "2026-11-23T18:15:02.330000"
+      },
+      {
+        "origin_ms": "4306",
+        "status": "200",
+        "timestamp": "2026-11-23T18:30:05.153000"
+      },
+      {
+        "origin_ms": "3913",
+        "status": "200",
+        "timestamp": "2026-11-23T18:45:04.035000"
+      },
+      {
+        "origin_ms": "3585",
+        "status": "200",
+        "timestamp": "2026-11-23T19:00:06.033000"
+      },
+      {
+        "origin_ms": "3874",
+        "status": "200",
+        "timestamp": "2026-11-23T19:15:03.055000"
+      },
+      {
+        "origin_ms": "4946",
+        "status": "200",
+        "timestamp": "2026-11-23T19:30:06.768000"
+      },
+      {
+        "origin_ms": "8053",
+        "status": "500",
+        "timestamp": "2026-11-23T19:45:05.920000"
+      },
+      {
+        "origin_ms": "8076",
+        "status": "500",
+        "timestamp": "2026-11-23T20:00:06.570000"
+      },
+      {
+        "origin_ms": "8053",
+        "status": "500",
+        "timestamp": "2026-11-23T20:15:03.978000"
+      },
+      {
+        "origin_ms": "8044",
+        "status": "500",
+        "timestamp": "2026-11-23T20:30:08.269000"
+      },
+      {
+        "origin_ms": "8047",
+        "status": "500",
+        "timestamp": "2026-11-23T20:45:04.911000"
+      },
+      {
+        "origin_ms": "8047",
+        "status": "500",
+        "timestamp": "2026-11-23T21:00:05.060000"
+      },
+      {
+        "origin_ms": "8042",
+        "status": "500",
+        "timestamp": "2026-11-23T21:15:05.865000"
+      },
+      {
+        "origin_ms": "8054",
+        "status": "500",
+        "timestamp": "2026-11-23T21:30:05.389000"
+      },
+      {
+        "origin_ms": "8049",
+        "status": "500",
+        "timestamp": "2026-11-23T21:45:02.923000"
+      },
+      {
+        "origin_ms": "8071",
+        "status": "500",
+        "timestamp": "2026-11-23T22:00:08.842000"
+      },
+      {
+        "origin_ms": "8051",
+        "status": "500",
+        "timestamp": "2026-11-23T22:15:06.603000"
+      },
+      {
+        "origin_ms": "8050",
+        "status": "500",
+        "timestamp": "2026-11-23T22:30:04.238000"
+      },
+      {
+        "origin_ms": "8049",
+        "status": "500",
+        "timestamp": "2026-11-23T22:45:04.404000"
+      },
+      {
+        "origin_ms": "8062",
+        "status": "500",
+        "timestamp": "2026-11-23T23:00:04.788000"
+      },
+      {
+        "origin_ms": "8041",
+        "status": "500",
+        "timestamp": "2026-11-23T23:15:02.497000"
+      },
+      {
+        "origin_ms": "8061",
+        "status": "500",
+        "timestamp": "2026-11-23T23:30:06.765000"
+      },
+      {
+        "origin_ms": "4840",
+        "status": "200",
+        "timestamp": "2026-11-23T23:45:04.709000"
+      },
+      {
+        "origin_ms": "8064",
+        "status": "500",
+        "timestamp": "2026-11-24T00:00:10.993000"
+      }
+    ]
+  }
+}

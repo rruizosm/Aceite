@@ -35,6 +35,8 @@ jobs:
           ELJAMON_DETAILS_LIMIT: '0'
           ELJAMON_CATEGORY_DETAIL_CONCURRENCY: '6'
           ELJAMON_CATEGORY_DETAIL_RETRIES: '3'
+          ELJAMON_PAGE_RETRIES: '3'
+          ELJAMON_PAGE_RETRY_DELAY_MS: '1000'
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
       - name: Actualizar capa del comparador
