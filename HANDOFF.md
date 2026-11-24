@@ -1,3 +1,219 @@
+## Alertas: causa de la recaída acotada, corrección pendiente (2026-11-24)
+
+- Plan actual: 17.785 coincidencias frente a 39 estimadas, anti-join de entregas
+  con **176,7 M de combinaciones descartadas**; SELECT **33,71 s**, cero nuevas.
+  El índice único está válido. Ventana 23-11 15:00 → 24-11 15:00 Madrid: 70
+  timeouts RPC/HTTP 500 y 24 HTTP 200 visibles. Recaída el 23 a las 20:45.
+- **Solo variante SELECT experimental**, sin despliegue: materializar candidatos
+  antes del NOT EXISTS permite usar el índice, **5,70 s**. Falta probar casos no
+  vacíos, permisos/límites, triggers y concurrencia, reducir costes restantes y
+  medir RPC completa/p95 con margen frente a 8 s. No subir timeout global.
+- No ejecutada la RPC manualmente ni el INSERT; EXPLAIN ANALYZE solo de SELECT.
+  Sin pending/processing en la muestra; 825 entregas/32 grupos del ciclo que sí
+  terminó, con 52–109 min desde detección al estado sent (incluye catálogo).
+- [Diagnóstico, SELECT y planes](docs/incidencia-alertas-timeouts-2026-11-24.md).
+
+## Supabase: 1,75 USD del ciclo comprobados (solo lectura, 2026-11-24)
+
+- **85 horas Small × 0,0206 = 1,75 USD bruto**, con **−1,75 USD de créditos**:
+  Compute neto actual **0 USD**. Ciclo 21-11 → 21-12; estimación de 30 días
+  **4,83 USD netos de Compute**, ~40,68 USD base total sin impuestos/excesos.
+- Billing actual 26,28 USD y proyección 49,14 USD; fórmula de proyección no
+  recuperada. Solo disco supera cuota (0,12 USD); demás cuotas sin exceso.
+- **Alertas investigadas; pendiente corregir**: 70 timeouts Postgres en 23-11 14:00 →
+  24-11 14:00 Madrid, 66 identificados con `claim_price_alert_deliveries`.
+  El primer éxito del 18-11 no acreditaba estabilidad posterior. No relanzado
+  el procesador ni cambiado el cron. Mantener Small con la evidencia actual.
+- Sin cambios remotos; evidencia en
+  [revisión del ciclo](docs/facturacion-supabase-2026-11-24.md).
+
+## El Jamón: fallo semanal corregido y validado (2026-11-24)
+
+- Run `45308048383` abortó en `advancePage:234`: 45 s sin confirmar el avance
+  49 → 50 de Desayuno y dulce, tras 115 páginas / 2.288 SKU. Sin reintentos de
+  paginación; no alcanzó snapshot, publicación ni paso del comparador.
+- SELECT productivo confirma 7.104 publicados del ciclo anterior, finalizado el
+  17-11 a las 00:47 Madrid. Ningún `synced_at` posterior en los productos.
+- Tramo actual 49 → 50 → 51 correcto con navegador local (1,3 y 1,7 s), sin
+  reproducir las 115 páginas previas ni el entorno de Actions. El log original
+  no revela la causa de red/DOM; incidencia transitoria probable, no demostrada.
+- Implementado `scripts/lib/eljamon-pagination.mjs`: tres intentos al mismo
+  destino, comprobación de respuesta tardía, recuperación de la raíz con cookies
+  y diagnóstico HTTP/red/DOM. Aborta ante saltos o cobertura incompleta.
+- Navegador con 503 simulado: recupera 50 y continúa a 51. Script real DRY_RUN:
+  40 productos de dos páginas, cero excluidos. TypeScript, lint y 1.409 pruebas
+  correctos, incluidas 18 de El Jamón. Pruebas SQL locales de los cambios previos
+  también correctas. Pendiente integrar en main; sin relanzamiento productivo.
+  [Evidencias](docs/incidencia-eljamon-sync-2026-11-24.md).
+
+## Palabra de hoy: medida aplicada a dos cuentas (producción, 2026-11-22)
+
+- A petición expresa del usuario, eliminadas las partidas del 22-11 de
+  `periquete` (280 puntos) y `mariapq` (214 puntos), con tres intentos en cascada.
+  Los resultados desaparecen de los rankings calculados de todos los periodos.
+- Ambos bloqueados desde la medida hasta el **24-11-2026 a las 00:00 Madrid**
+  (23-11 a las 23:00 UTC), incluido todo el 23. El desbloqueo es automático.
+- Commit SQL verificado con lectura independiente: cero partidas/intentos
+  afectados restantes; inicio y ambos RPC de envío rechazan con `WORD_BLOCKED`.
+  Revisión solo del día 22, sin consulta de historiales anteriores. Sin cambios
+  de código/esquema, migración, build ni OTA.
+
+## Supabase Disk IO Balance revisado (solo lectura, 2026-11-21)
+
+- 99 % = **saldo restante**; media de 24 h y mínimo semanal muestreado al
+  99 %. Discos ~3,4 % ocupados y esperas medias <2 ms en dos muestras
+  separadas ~115 s. No ampliar disco/compute por esa cifra.
+- Small 2 GB, disco 55 %, pico conexiones 38/90; cero statement timeouts y
+  avisos de salud en la revisión. Memoria merece seguimiento separado:
+  commitment SEVERE (~3,04 GiB / límite ~1,90 GiB), swap 513→531 MiB,
+  intercambio activo puntual y 28,7–30,3 % de RAM disponible. No proponer
+  Micro sin medir picos. No se ha cambiado infraestructura ni producción.
+- [Evidencias y límites](docs/disk-io-balance-supabase-2026-11-21.md).
+  TypeScript correcto; documentación local, sin commit.
+
+## Ahorramás: 314 imágenes nuevas publicadas; cuota agotada (2026-11-23/24)
+
+- **314 imágenes nuevas publicadas y verificadas**: 312 de ImageGen integrado
+  y dos originales transparentes, Puleva `53805` y café Marcilla `73995`.
+  Total: **1.344/1.454 ilustradas, 110 pendientes**, todas con fuente guardada.
+- Reutilizadas 319 fuentes y auditadas 100 nuevas al comenzar; durante la
+  ejecución aparecieron cinco más. Originales actuales: **38 transparentes
+  y 1.416 opacos**. La foto gigante `82939` tiene variante oficial de 1.200 px
+  en `generation_source_file` para la próxima generación.
+- Los 314 PNG pasan alfa, márgenes y revisión visual. Diez grupos verificados
+  con PNG público, SHA-256 y SELECT; **1.454 miniaturas originales y 1.030
+  ilustraciones anteriores conservadas**. Cero PNG válidos locales sin publicar.
+- Tostarica `91215` resuelta con un único reintento idéntico tras rechazo de
+  salida. `96529` falló por red: no hay PNG recuperable. Pendientes: 101 sin
+  iniciar, ocho errores de cuota y ese fallo de red. No hay solicitudes en curso.
+- Reinicio indicado por ImageGen: **24-11-2026 a las 21:14:38 Europe/Madrid**,
+  época `1795551278`. Comprobar BD y recibos antes de reanudar; no repetir
+  productos ilustrados ni PNG válidos.
+- Lote: `assets/product-cutouts/ahorramas-lista-20261123/README.md`.
+  `pending-20261123.json` conserva las 110 pendientes;
+  `published-manifest.json` y `ahorramas-storage-verified-20261123.json`, las
+  314 publicaciones. Control final en `database-verification-20261123.json`.
+  TypeScript correcto. Sin cambios de app, SQL DDL, OTA ni commit.
+
+## Ahorramás: 335 imágenes publicadas, pendiente cuota (2026-11-22)
+
+- **335 imágenes nuevas publicadas y verificadas**: 334 ImageGen integrados y
+  el original transparente Radiatori Gallo `90342`. Total: **1.030/1.349
+  ilustradas, 319 pendientes**, con todas sus fuentes guardadas.
+- Reutilizadas 645 fuentes; nueve nuevas auditadas: ocho JPEG opacos y un PNG
+  transparente. Auditoría global inicial: 36 transparentes y 1.313 opacos.
+  Phoskitos `80639` resuelto con un único reintento idéntico tras rechazo de salida.
+- Los 335 PNG pasan alfa, márgenes y revisión visual; 13 grupos con lectura
+  pública, SHA-256 y SELECT. Las 1.349 miniaturas originales y 695 ilustraciones
+  previas siguen intactas. **No queda ningún PNG válido local sin publicar**.
+- ImageGen detenido por `usage_limit_reached`; reinicio **23-11-2026 a las
+  20:41:24 Europe/Madrid**, época `1795462884`. Pendientes: 317 sin iniciar y
+  dos rechazadas por cuota (`84066`, `84557`). No repetir archivos válidos ni
+  fichas ilustradas: comprobar BD, manifiestos, `images/` y `receipts/`.
+- Lote: `assets/product-cutouts/ahorramas-lista-20261122/README.md`.
+  `database-verification-20261122.json` conserva el control final;
+  `pending-20261122.json`, las 319 pendientes; `published-manifest.json` y
+  `ahorramas-storage-verified-20261122.json`, los 335 trabajos publicados.
+  `npx tsc --noEmit` correcto. Sin cambios de app, SQL DDL, OTA ni commit.
+
+## Ahorramás: continuación publicada, pendiente cuota (2026-11-21)
+
+- **321 recortes nuevos publicados y verificados**: 695 de 1.340 fichas del
+  historial ilustradas; quedan **645 pendientes**, todas con fuente guardada.
+  Recuperados dos PNG y generados 319; los 321 pasan alfa, márgenes y revisión
+  visual. Smint `47251` y bechamel `31227` ya están resueltos.
+- Comprobadas las 321 URL públicas y sus SHA-256. Las 1.340 miniaturas originales
+  y las 374 ilustraciones anteriores coinciden; no quedan PNG válidos sin publicar.
+- Cuota ImageGen agotada: reinicio **22-11-2026 a las 10:20:36 (Madrid)**.
+  Tres errores de cuota y 642 productos sin iniciar; no hay generaciones en curso.
+- Leer `assets/product-cutouts/ahorramas-lista-20261121/README.md` y
+  `pending-20261121.json` antes de reanudar. `selection.json` conserva la selección
+  inicial de 966: excluir siempre las fichas ya ilustradas en BD y los PNG válidos.
+  Evidencia final en `database-verification-20261121.json`; recibos completos.
+  TypeScript correcto; sin cambios de app, SQL DDL, OTA ni commit.
+
+## Despensa/Nevera: productos Mercadona y Lidl que desaparecían (local, 2026-11-19)
+
+- `decodePantryLayout` ya conserva los IDs con variante de Mercadona (`82380.1`,
+  incluido legado sin `store`) y los prefijos Lidl `INT_`/`NAT_` con número y
+  sufijo `_ES`. El antiguo filtro solo numérico los eliminaba al recargar.
+- Verificado en almacenamiento local y sincronización compartida para Despensa
+  y Nevera: variantes separadas, cantidades, notas, ubicación y caducidad
+  conservadas tras guardar y reabrir; IDs malformados siguen descartándose.
+- Catálogos productivos consultados sin escribir: los nuevos formatos cubren
+  todas las referencias publicadas. En `group_pantry` no quedan entradas con
+  los IDs antes rechazados; los productos perdidos deben volver a añadirse.
+- 278 pruebas de despensa, TypeScript y ESLint dirigido correctos. Pendiente
+  comprobación visual en dispositivo y publicación. Sin SQL ni commit.
+
+## Facturación Supabase: extra atribuido (2026-11-19)
+
+- Billing confirmado: ciclo 21-10 a 21-11, Small 704 h/14,50 USD menos
+  10 USD de créditos = **4,50 USD netos**. `Current Costs` 40,10 USD incluye
+  Pro 25 USD, dominio 9,64 USD y disco 0,96 USD. Importes provisionales.
+- Small 2 GB se activó el 17-09 por la incidencia de memoria/E/S. Su tarifa
+  horaria sigue igual tras optimizar SQL; extra de ~5,33 USD por 31 días completos.
+- Disco GP3 16 GB; un proyecto sin ramas adicionales. Los demás usos medidos
+  están dentro de cuota. No se ha tocado plan, infraestructura ni facturación.
+- Antes de proponer Micro, medir recursos y picos: ya hubo una incidencia con
+  1 GB. Detalle en [facturación](docs/facturacion-supabase-2026-11-19.md).
+
+## Versión del proyecto 1.4.3 (local, 2026-11-18)
+
+- Actualizados Expo, npm, metadatos raíz del lockfile e iOS local a 1.4.3.
+  Android hereda la versión de Expo; EAS gestiona los números de build.
+- Notas de Android e iOS en castellano y catalán renombradas a
+  `docs/notas-version-1.4.3.md`. Pendiente generar y publicar las builds.
+
+## Ahorramás: auditoría y recortes publicados (2026-11-18/19)
+
+- Comprobadas las 1.309 fotos de `dashboard_shopping_products`: 35 transparentes
+  aprovechables, ya publicadas y verificadas sin ImageGen, y 1.274 opacas.
+  No generalizar esta auditoría a las 8.348 fichas del catálogo completo.
+- Publicadas y verificadas 374 fichas (35 originales y 339 recortes ImageGen).
+  No quedan PNG válidos sin publicar. Quedan 935 pendientes; reinicio de cuota
+  indicado el 19 de noviembre a las 20:36:39 (Madrid).
+- Smint `47251` se generó pero no pasó la transparencia. Artefacto conservado
+  en `rejected/ahorramas-47251.png`, sin publicar entonces. Rehecho y publicado
+  el 21 de noviembre. Excluir los PNG válidos de `images/` y las fichas ya ilustradas al
+  reanudar. La existencia de un recibo no basta para dar un recorte por válido.
+- Lote y guía: `assets/product-cutouts/ahorramas-lista-20261118/README.md`.
+  `transparency-audit.json` incluye formatos reales, alfa, URL y SHA-256 de las
+  1.309 fuentes. Manifiesto `ahorramas-storage-verified-20261118.json`,
+  comprobación `database-audit-20261118.json`, pendientes `pending-20261118.json`.
+  TypeScript correcto; sin cambios de app, migración, OTA ni commit.
+
+## HiperDino: tanda del 18 de noviembre publicada (2026-11-18)
+
+- Recuperados 181 recortes sin publicar y generados otros 69 con ImageGen
+  integrado. Los 250 ya están en Storage y en `hiperdino_products.illustration_url`;
+  verificados alfa, hash público y las 250 referencias. TypeScript correcto.
+- `dashboard_shopping_products`: 710 de 711 fichas de HiperDino ilustradas.
+  Solo queda Garofalo `000000000008446473`, cuyas dos fotos oficiales devuelven
+  403. No quedan imágenes generadas sin publicar de esta selección.
+- No repetir las generaciones del chat anterior. Manifiesto final:
+  `assets/product-cutouts/hiperdino-lista/hiperdino-storage-verified-20261118.json`.
+  Selección, prompts, comprobación SQL y pendiente en la misma carpeta;
+  ver `README-20261118.md` y `pending-20261118.json`.
+
+## Cómputo Supabase corregido: grupos y alertas (producción, 2026-11-18)
+
+- Ya aplicadas y versionadas: `20261118134356_cache_group_membership_in_read_policies`
+  y `20261118135601_split_price_alert_candidate_queries`. No hay SQL pendiente
+  de esta corrección ni requiere OTA. Cambios locales sin commit.
+- Membresías RLS calculadas una vez por lectura; prueba autenticada sintética:
+  grupos 393,6 → 4,4 ms, compras 111,0 → 1,8 ms. Conservados permisos de
+  escritura y perfiles; siete identidades verificadas con PostgreSQL local.
+- Alertas: cinco ramas por regla/evento, LIKE ALL y exclusión previa de entregas.
+  SELECT productivo 7,8 → 3,3 s (preflight 1,8 s), 4.543 candidatos nuevos
+  idénticos. RPC completa probada con 1.901 eventos ficticios; sin disparo manual
+  del procesador real. Primer ciclo automático posterior (15:00 Madrid):
+  HTTP 200 en 42,1 s completos; seguir midiendo ciclos por HTTP, no solo cron.
+- Embeddings siguen pausados por el guardarraíl del 17-11, con cron 17 activo;
+  no reactivar a ciegas. Coste de factura aún sin atribuir: Compute es por horas.
+- Detalle, pruebas y scripts de reversión:
+  [revisión de cómputo](docs/computo-supabase-2026-11-18.md).
+
 ## Froiz, productos de listas con fondo transparente (2026-11-12)
 
 - Publicados y verificados los 259 productos disponibles del historial de listas.

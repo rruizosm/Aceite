@@ -3,8 +3,8 @@
 //
 // La tienda usa Liferay/Comerzzia. Los productos se renderizan en HTML, pero la
 // paginación se ejecuta con JavaScript y no se puede recorrer de forma fiable
-// construyendo URLs. Por eso este sync usa Playwright y pulsa "Siguiente",
-// comprobando que cambian tanto la página seleccionada como el primer SKU.
+// construyendo URLs. Por eso este sync usa Playwright y el handler de "Siguiente",
+// comprobando la página exacta de destino y el cambio del primer SKU.
 //
 // El catálogo se considera común para todas las ubicaciones. Se fija un único
 // centro de recogida de referencia para que el contexto sea reproducible.
@@ -22,6 +22,7 @@ import { canonicalPricePerUnit } from './lib/price.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
 import { hasGlutenFreeName } from './lib/gluten-free-names.mjs';
 import { prepareEljamonPublication } from './lib/eljamon-publication.mjs';
+import { readEljamonPagination, advanceEljamonPage } from './lib/eljamon-pagination.mjs';
 
 const BASE = 'https://www.supermercadoseljamon.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
@@ -63,6 +64,8 @@ const DETAIL_CONCURRENCY = positiveInt(process.env.ELJAMON_DETAIL_CONCURRENCY, 2
 const CATEGORY_DETAIL_CONCURRENCY = positiveInt(process.env.ELJAMON_CATEGORY_DETAIL_CONCURRENCY, 6);
 const CATEGORY_DETAIL_RETRIES = positiveInt(process.env.ELJAMON_CATEGORY_DETAIL_RETRIES, 3);
 const PAGE_DELAY_MS = nonNegativeInt(process.env.ELJAMON_PAGE_DELAY_MS, 250);
+const PAGE_RETRIES = positiveInt(process.env.ELJAMON_PAGE_RETRIES, 3);
+const PAGE_RETRY_DELAY_MS = nonNegativeInt(process.env.ELJAMON_PAGE_RETRY_DELAY_MS, 1000);
 const WAIT_MS = positiveInt(process.env.ELJAMON_WAIT_MS, 45000);
 const MIN_PRODUCTS = positiveInt(process.env.MIN_PRODUCTS, 5000);
 const REFERENCE_STORE = process.env.ELJAMON_REFERENCE_STORE || '268';
@@ -215,31 +218,6 @@ async function extractCurrentPage(page, root) {
   });
 }
 
-async function currentPagination(page) {
-  return page.locator('.paginacion.top').first().evaluate((pagination) => {
-    const selected = Number(pagination.querySelector('.selected')?.textContent?.trim()) || 1;
-    const pages = [...pagination.querySelectorAll('[onclick*="_pagina="]')].map((node) => Number(node.getAttribute('onclick')?.match(/_pagina=(\d+)/)?.[1])).filter(Number.isFinite);
-    return { selected, total: Math.max(selected, ...pages), hasNext: Boolean(pagination.querySelector('img[title="Siguiente"].activo')) };
-  }).catch(() => ({ selected: 1, total: 1, hasNext: false }));
-}
-
-async function advancePage(page, previousPage, previousFirstSku) {
-  const next = page.locator('.paginacion.top img[title="Siguiente"].activo').first();
-  if (!await next.count()) return false;
-  await page.waitForFunction(() => typeof window._ProductosFoodPortlet_WAR_comerzziaportletsfood_verPagina === 'function', null, { timeout: WAIT_MS });
-  // El handler de Liferay puede registrar una navegación aunque sustituya solo
-  // el portlet. No dejamos que Playwright espere esa navegación fantasma: la
-  // condición fiable es el cambio conjunto de página seleccionada y primer SKU.
-  await next.click({ force: true, noWaitAfter: true });
-  await page.waitForFunction(({ oldPage, oldSku }) => {
-    const selected = Number(document.querySelector('.paginacion.top .selected')?.textContent?.trim()) || 1;
-    const firstId = document.querySelector('.articulo[id*="_articulo_"]')?.id || '';
-    return selected > oldPage && firstId && firstId !== oldSku;
-  }, { oldPage: previousPage, oldSku: previousFirstSku }, { timeout: WAIT_MS });
-  if (PAGE_DELAY_MS) await sleep(PAGE_DELAY_MS);
-  return true;
-}
-
 async function crawlRoot(page, root, products, categories) {
   await page.goto(`${BASE}${root.path}`, { waitUntil: 'domcontentloaded', timeout: WAIT_MS });
   await page.locator('.articulo[id*="_articulo_"]').first().waitFor({ state: 'attached', timeout: WAIT_MS });
@@ -249,8 +227,9 @@ async function crawlRoot(page, root, products, categories) {
   let expectedTotal = null;
   const seenFingerprints = new Set();
   while (pagesRead < MAX_PAGES) {
-    const pagination = await currentPagination(page);
+    const pagination = await readEljamonPagination(page);
     expectedTotal = expectedTotal ?? pagination.total;
+    if (pagination.selected !== pagesRead + 1) throw new Error(`${root.name}: se esperaba la página ${pagesRead + 1}, recibida ${pagination.selected}`);
     const rows = await extractCurrentPage(page, root);
     if (!rows.length) throw new Error(`${root.name}: página ${pagination.selected} sin productos`);
     const fingerprint = rows.map((row) => row.id).join(',');
@@ -267,9 +246,11 @@ async function crawlRoot(page, root, products, categories) {
     pagesRead++;
     console.log(`[eljamon] ${root.name}: página ${pagination.selected}/${pagination.total} · ${rows.length} filas · ${products.size} SKU únicos`);
     if (!pagination.hasNext || pagination.selected >= pagination.total || pagesRead >= MAX_PAGES) break;
-    const firstSku = await page.locator('.articulo[id*="_articulo_"]').first().getAttribute('id');
-    await advancePage(page, pagination.selected, firstSku);
+    await advanceEljamonPage(page, pagination, {
+      waitMs: WAIT_MS, attempts: PAGE_RETRIES, retryDelayMs: PAGE_RETRY_DELAY_MS, pageDelayMs: PAGE_DELAY_MS,
+    });
   }
+  if (MAX_PAGES === Infinity && pagesRead !== expectedTotal) throw new Error(`${root.name}: recorrido incompleto (${pagesRead}/${expectedTotal} páginas)`);
   return { pagesRead, expectedTotal };
 }
 

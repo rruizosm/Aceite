@@ -1,6 +1,6 @@
 # Notificaciones — Estado y hoja de ruta
 
-> Última actualización: 2026-10-19
+> Última actualización: 2026-11-18
 > SDK actual: **Expo SDK 57** · Push real requiere **dev/prod build** (no Expo Go)
 
 Documento de seguimiento para las notificaciones de la app. Resume qué está
@@ -33,6 +33,13 @@ Hay **dos tipos** de notificaciones, no confundir:
 
 ### Alertas personalizadas de precio/oferta
 
+- Optimización productiva del 18-11-2026:
+  `20261118135601_split_price_alert_candidate_queries.sql` separa las ramas por
+  regla/evento y evita comparar tokens mediante una función por producto.
+  Excluye entregas existentes antes del INSERT, conservando ON CONFLICT,
+  filtros, planes, reservas y reintentos. El SELECT baja de 7,8 s a 1,8–3,3 s
+  en las muestras; 4.543 candidatos nuevos equivalentes. Ver
+  [medición y verificación](docs/computo-supabase-2026-11-18.md).
 - `price_alert_rules` guarda reglas exactas o por palabras y aplica RLS por
   propietario. Las reglas `new_arrival` admiten también palabras opcionales:
   sin filtro cubren todas las altas y con filtro exigen todos los términos

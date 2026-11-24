@@ -503,6 +503,50 @@ test('Lidl products and legacy Mercadona copies survive persistence without conf
   }
 });
 
+test('Mercadona variants and prefixed Lidl IDs survive device storage with their stock metadata', async () => {
+  const disk = new Map();
+  const storage = load('lib/pantryStorage', {
+    './pantryLayout': layout,
+    '@react-native-async-storage/async-storage': {
+      getItem: async key => disk.get(key) ?? null,
+      setItem: async (key, value) => { disk.set(key, value); },
+    },
+  });
+  const products = [
+    { ...product, id: '82380.1', store: 'mercadona', name: 'Pan campeón del mundo', shelfEligible: true },
+    { ...product, id: '82380.2', store: 'mercadona', name: 'Pan campeón del mundo rebanado', shelfEligible: true },
+    { ...product, id: '11632.1', name: 'Pan integral de trigo 100%', shelfEligible: true }, // Legacy Mercadona without store.
+    { ...product, id: 'INT_1005804_ES', store: 'lidl', name: 'Champú repara & protege', shelfEligible: true },
+    { ...product, id: 'NAT_5700609_ES', store: 'lidl', name: 'Barra campera', shelfEligible: true },
+  ];
+  for (const section of ['pantry', 'fridge']) {
+    const saved = { shelfCount: 3, items: products.map((product, index) => item({
+      instanceId: `${section}-${index}`, product, quantity: index + 1, notes: 'Reservado',
+      kitchenLocation: 'Armario', expiryDate: '2027-02-01',
+      pendingPlacement: true, awaitingPlacement: true,
+    })) };
+    await storage.writePantryLayout('alice', saved, section);
+    const restored = await storage.readPantryLayout('alice', section);
+    assert.deepEqual(restored, saved);
+    assert.deepEqual(restored.items.map(entry => entry.product.id), products.map(product => product.id));
+  }
+});
+
+test('malformed Mercadona and Lidl IDs are discarded without broadening other store formats', () => {
+  const invalid = [
+    ...['82380.', '.1', '82380..1', '82380.1.2', '82380.1/../2', ' 82380.1', '82380.1 ', 'INT_1005804_ES']
+      .map(id => ({ ...product, store: 'mercadona', id })),
+    ...['INT_', 'INT_1005804', 'INT_1005804_ES/../2', 'INT_1005804_FR', 'int_1005804_ES',
+      'NAT_5700609', 'NAT_5700609_ES/../2', 'OTHER_5700609_ES', '82380.1']
+      .map(id => ({ ...product, store: 'lidl', id })),
+    { ...product, store: 'ametller', id: '82380.1' },
+    { ...product, id: '82380..1' },
+  ];
+  for (const product of invalid) {
+    assert.deepEqual(decodeItems(encodeItems([item({ product })])), [], `${product.store}:${product.id}`);
+  }
+});
+
 test('all five Carrefour catalogue ID formats survive persistence and malformed ids are rejected', () => {
   for (const id of ['520664611', 'fprod12345', 'prod1000001', 'VC4A-10018407', 'VC4AECOMM-10018407']) {
     const saved = item({ product: { ...product, store: 'carrefour', id }, ...measuredDefault(0) });
