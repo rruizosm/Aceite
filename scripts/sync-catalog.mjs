@@ -35,6 +35,7 @@ import { validGlobalGtin } from './lib/gtin.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
 import { hasGlutenFreeName } from './lib/gluten-free-names.mjs';
 import { createSharedCooldown } from './lib/mercadona-rate-limit.mjs';
+import { priceSnapshot, provinceWarehouses, regionalPrices } from './lib/mercadona-regional-prices.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE;
@@ -242,6 +243,17 @@ async function upsert(table, rows) {
 // moría por statement_timeout (57014) cuando la BD iba cargada.
 const markStale = (table) => markStaleBatched({ url: SUPABASE_URL, key: SERVICE_ROLE, table, runStart });
 
+// La columna llega con su migración: sin ella, el sync sigue sin precios por zona.
+async function hasRegionalPricesColumn() {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/mercadona_products?select=regional_prices&limit=1`, {
+    headers: { apikey: SERVICE_ROLE, Authorization: `Bearer ${SERVICE_ROLE}` },
+  });
+  if (res.ok) return true;
+  const body = await res.text();
+  if (res.status === 400 && body.includes('regional_prices')) return false;
+  throw new Error(`read regional_prices ${res.status}: ${body}`);
+}
+
 async function fetchIdsWhere(filter, label) {
   const ids = new Set();
   const PAGE = 1000;
@@ -291,6 +303,8 @@ async function main() {
   // aunque los DATOS del producto ya los aportara un almacén anterior.
   const whsOfProduct = new Map();
   const whPriority = new Map(whs.map((wh, index) => [wh, index]));
+  // id → almacén → precio en ese almacén (para el precio por provincia).
+  const pricesOfProduct = new Map();
 
   const collectCategory = async (wh, sub) => {
     const detail = await merca(`/categories/${sub.id}/`, 'es', wh);
@@ -301,6 +315,9 @@ async function main() {
         let whSet = whsOfProduct.get(id);
         if (!whSet) { whSet = new Set(); whsOfProduct.set(id, whSet); }
         whSet.add(wh);
+        let snapshots = pricesOfProduct.get(id);
+        if (!snapshots) { snapshots = new Map(); pricesOfProduct.set(id, snapshots); }
+        snapshots.set(wh, priceSnapshot(p.price_instructions ?? {}));
         const existing = products.get(id);
         // En la pasada de recuperación puede llegar tarde una categoría de un
         // almacén anterior. Debe recuperar también su prioridad como source_wh.
@@ -417,6 +434,25 @@ async function main() {
 
   const rows = [...products.values()];
   console.log(`[sync] ${rows.length} productos únicos`);
+
+  // 2d) Precio por provincia donde difiere del base. Solo con el barrido completo:
+  //     con MERCADONA_WHS/MAX_WHS no se toca la columna (se borrarían zonas).
+  const fullSweep = !WHS_ENV && MAX_WHS === Infinity;
+  if (fullSweep && (DRY || await hasRegionalPricesColumn())) {
+    const byProvince = provinceWarehouses(whProvinces, REFERENCE_WH);
+    for (const row of rows) {
+      row.regional_prices = regionalPrices(pricesOfProduct.get(row.id), row.source_wh, byProvince);
+    }
+    const priced = rows.filter((r) => r.regional_prices);
+    const perProvince = {};
+    for (const r of priced) {
+      for (const prov of Object.keys(r.regional_prices)) perProvince[prov] = (perProvince[prov] ?? 0) + 1;
+    }
+    console.log(`[sync] ${priced.length} productos con precio distinto en alguna provincia (${byProvince.size} provincias)`);
+    console.log(`[sync] diferencias por provincia: ${Object.entries(perProvince).sort(([a], [b]) => a.localeCompare(b)).map(([p, n]) => `${p}=${n}`).join(' ')}`);
+  } else {
+    console.warn(`[sync] precios por provincia omitidos (${fullSweep ? 'falta la migración regional_prices' : 'barrido parcial'})`);
+  }
 
   if (rows.length === 0) throw new Error('0 productos: la API no devolvió nada (¿IP bloqueada / wh inválido?)');
 

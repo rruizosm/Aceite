@@ -16,7 +16,7 @@
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchRetry(url, init, what, tries = 4) {
+export async function fetchRetry(url, init, what, tries = 4) {
   let last;
   for (let t = 0; t < tries; t++) {
     if (t) await sleep(1500 * 2 ** (t - 1));
@@ -25,7 +25,7 @@ async function fetchRetry(url, init, what, tries = 4) {
       if (res.ok) return res;
       last = new Error(`${what} ${res.status}: ${await res.text()}`);
     } catch (e) { last = e; }
-    console.warn(`[markStale] ${String(last.message).split('\n')[0]} (intento ${t + 1}/${tries})`);
+    console.warn(`[supabase] ${String(last.message).split('\n')[0]} (intento ${t + 1}/${tries})`);
   }
   throw last;
 }
