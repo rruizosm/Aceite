@@ -56,7 +56,7 @@ Crea una cesta compartida con tu pareja, familia, amigos o compañeros de piso. 
 
 COMPARA Y DESCUBRE
 
-Consulta productos y precios de 15 supermercados, busca por categorías y cambia entre vista de lista o cuadrícula.
+Consulta productos y precios de 20 supermercados, busca por categorías y cambia entre vista de lista o cuadrícula.
 
 AHORRA EN CADA COMPRA
 
@@ -71,9 +71,11 @@ TODO ORGANIZADO
 
 Ordena la compra por supermercado y zonas, reutiliza listas anteriores y mantén tus grupos al día con notificaciones.
 
-Inicia sesión con Apple, Google o un enlace enviado a tu correo. Puedes gestionar tus datos y eliminar tu cuenta desde la aplicación.
+Inicia sesión con Apple o Google. Puedes gestionar tus datos y eliminar tu cuenta desde la aplicación.
 
 QuéFalta es una aplicación independiente y no está afiliada a los supermercados mostrados. Los precios y datos de producto son informativos y pueden variar según la tienda, la región o el momento de consulta. La información de Open Food Facts depende de los datos disponibles para cada producto.
+
+Términos de uso (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 ```
 **ca:**
 ```
@@ -85,7 +87,7 @@ Crea una cistella compartida amb la teva parella, família, amics o companys de 
 
 COMPARA I DESCOBREIX
 
-Consulta productes i preus de 15 supermercats, cerca per categories i canvia entre la vista de llista o quadrícula.
+Consulta productes i preus de 20 supermercats, cerca per categories i canvia entre la vista de llista o quadrícula.
 
 ESTALVIA EN CADA COMPRA
 
@@ -100,9 +102,11 @@ TOT ORGANITZAT
 
 Ordena la compra per supermercat i zones, reutilitza llistes anteriors i mantén els teus grups al dia amb notificacions.
 
-Inicia la sessió amb Apple, Google o un enllaç enviat al teu correu. Pots gestionar les teves dades i eliminar el teu compte des de l'aplicació.
+Inicia la sessió amb Apple o Google. Pots gestionar les teves dades i eliminar el teu compte des de l'aplicació.
 
 QuèFalta és una aplicació independent i no està afiliada als supermercats mostrats. Els preus i les dades de producte són informatius i poden variar segons la botiga, la regió o el moment de consulta. La informació d’Open Food Facts depèn de les dades disponibles per a cada producte.
+
+Termes d’ús (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 ```
 
 ### What's New in This Version

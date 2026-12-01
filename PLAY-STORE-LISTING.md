@@ -29,7 +29,7 @@ Compara preus i ofertes, consulta l’Índex alimentari i comparteix la cistella
 
 **es-ES:**
 ```
-Organiza la compra en grupo y consulta catálogos con productos, precios y promociones de 15 supermercados desde una sola aplicación.
+QuéFalta reúne tu lista compartida y los catálogos de tus supermercados en un solo lugar para ayudarte a organizar la compra y encontrar mejores precios.
 
 COMPRA EN EQUIPO
 
@@ -37,7 +37,7 @@ Crea una cesta compartida con tu pareja, familia, amigos o compañeros de piso. 
 
 COMPARA Y DESCUBRE
 
-Consulta productos y precios de 15 supermercados, busca por categorías y elige entre vista de lista o cuadrícula.
+Consulta productos y precios de 20 supermercados, busca por categorías y cambia entre vista de lista o cuadrícula.
 
 AHORRA EN CADA COMPRA
 
@@ -52,16 +52,14 @@ TODO ORGANIZADO
 
 Ordena la compra por supermercado y zonas, reutiliza listas anteriores y mantén tus grupos al día con notificaciones.
 
-Inicia sesión con Google o un enlace enviado a tu correo. Puedes gestionar tus datos y eliminar tu cuenta desde la aplicación.
-
-Disponible en español y catalán.
+Inicia sesión con Google. Puedes gestionar tus datos y eliminar tu cuenta desde la aplicación.
 
 QuéFalta es una aplicación independiente y no está afiliada a los supermercados mostrados. Los precios y datos de producto son informativos y pueden variar según la tienda, la región o el momento de consulta. La información de Open Food Facts depende de los datos disponibles para cada producto.
 ```
 
 **ca-ES:**
 ```
-Organitza la compra en grup i consulta catàlegs amb productes, preus i promocions de 15 supermercats des d’una sola aplicació.
+QuèFalta reuneix la teva llista compartida i els catàlegs dels teus supermercats en un sol lloc per ajudar-te a organitzar la compra i trobar millors preus.
 
 COMPRA EN EQUIP
 
@@ -69,7 +67,7 @@ Crea una cistella compartida amb la teva parella, família, amics o companys de 
 
 COMPARA I DESCOBREIX
 
-Consulta productes i preus de 15 supermercats, cerca per categories i tria entre la vista de llista o quadrícula.
+Consulta productes i preus de 20 supermercats, cerca per categories i canvia entre la vista de llista o quadrícula.
 
 ESTALVIA EN CADA COMPRA
 
@@ -84,9 +82,7 @@ TOT ORGANITZAT
 
 Ordena la compra per supermercat i zones, reutilitza llistes anteriors i mantén els teus grups al dia amb notificacions.
 
-Inicia la sessió amb Google o un enllaç enviat al teu correu. Pots gestionar les teves dades i eliminar el teu compte des de l’aplicació.
-
-Disponible en català i castellà.
+Inicia la sessió amb Google. Pots gestionar les teves dades i eliminar el teu compte des de l’aplicació.
 
 QuèFalta és una aplicació independent i no està afiliada als supermercats mostrats. Els preus i les dades de producte són informatius i poden variar segons la botiga, la regió o el moment de consulta. La informació d’Open Food Facts depèn de les dades disponibles per a cada producte.
 ```

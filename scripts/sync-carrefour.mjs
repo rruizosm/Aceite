@@ -50,7 +50,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { canonicalPricePerUnit } from './lib/price.mjs';
-import { markStale as markStaleBatched } from './lib/stale.mjs';
+import { markStale as markStaleBatched, fetchRetry } from './lib/stale.mjs';
 import { validGlobalGtin } from './lib/gtin.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
 import { carrefourOffers, extractCarrefourProducts, money } from './lib/carrefour-offers.mjs';
@@ -513,17 +513,22 @@ async function downloadDetail(stale) {
 }
 
 // ── Supabase REST ────────────────────────────────────────────────────────────
+// Lotes de 200 con reintentos (backoff): con 500 filas (regional_prices + ficha jsonb)
+// el upsert moría por statement_timeout (57014) a mitad de tabla (run del 2026-11-09:
+// 13.000 de 33.135 escritos). El upsert es idempotente (merge-duplicates), así que
+// reintentar un lote es seguro.
+const UPSERT_BATCH = Number(process.env.UPSERT_BATCH) || 200;
 async function upsert(table, rows) {
-  for (const c of chunk(rows, 500)) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+  const parts = chunk(rows, UPSERT_BATCH);
+  for (let i = 0; i < parts.length; i++) {
+    await fetchRetry(`${SUPABASE_URL}/rest/v1/${table}`, {
       method: 'POST',
       headers: {
         apikey: SERVICE_ROLE, Authorization: `Bearer ${SERVICE_ROLE}`,
         'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal',
       },
-      body: JSON.stringify(c),
-    });
-    if (!res.ok) throw new Error(`upsert ${table} ${res.status}: ${await res.text()}`);
+      body: JSON.stringify(parts[i]),
+    }, `upsert ${table} lote ${i + 1}/${parts.length}`, 5);
   }
 }
 // Soft-delete por lotes con reintentos (lib/stale.mjs): el UPDATE único de toda

@@ -1,0 +1,27 @@
+name: Sync Bonpreu public store directory
+
+on:
+  schedule:
+    # Semanal: los lunes, conservando la hora UTC.
+    - cron: '50 5 * * 1'
+  workflow_dispatch: {}
+
+concurrency:
+  group: sync-bonpreu-directory
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sincronizar tiendas y horarios de Bonpreu
+        run: node scripts/sync-bonpreu-directory.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          MIN_STORES: '200'

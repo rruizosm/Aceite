@@ -1,0 +1,28 @@
+name: Sync Lidl public store directory
+
+on:
+  schedule:
+    # Semanal: los lunes, conservando la hora UTC.
+    - cron: '40 5 * * 1'
+  workflow_dispatch: {}
+
+concurrency:
+  group: sync-lidl-directory
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sincronizar tiendas y horarios de Lidl
+        run: node scripts/sync-lidl-directory.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          LIDL_STORES_API_KEY: ${{ secrets.LIDL_STORES_API_KEY }}
+          MIN_STORES: '700'

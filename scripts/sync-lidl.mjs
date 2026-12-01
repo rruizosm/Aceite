@@ -89,10 +89,70 @@ async function getOfferDetailJson(id, tries = 5) {
   return lidlRequest(`${OFFERS_URL}/${encodeURIComponent(id)}`, { headers }, { label: `oferta ${id}`, attempts: tries });
 }
 
+const MASTER_STORE_ID = 'ES3572';
+const isNoContent = (error) => /: HTTP 204 sin contenido/.test(String(error?.message));
+
+async function restRows(path) {
+  return lidlRequest(`${URL}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }, { label: `árbol guardado ${path.split('?')[0]}` });
+}
+
+async function storedTreeRows(storeId) {
+  const links = await restRows(`lidl_store_categories?select=category_id&store_id=eq.${encodeURIComponent(storeId)}&published=eq.true&limit=1000`);
+  const ids = links.map((row) => row.category_id);
+  if (!ids.length) return [];
+  const list = ids.map((id) => `"${String(id).replace(/"/g, '')}"`).join(',');
+  return restRows(`lidl_categories?select=id,api_id,name,parent_id,image_url&id=in.(${encodeURIComponent(list)})&limit=1000`);
+}
+
+// Desde el 23-11-2026 Lidl responde 204 al listar el árbol (`/categories` y
+// `/categories/{id}/categories`) en todas las tiendas, pero las hojas siguen
+// devolviendo productos por tienda. Se recorre el último árbol publicado de la
+// tienda (o el de la tienda maestra) para no perder el barrido semanal.
+async function storedCategoryTree() {
+  if (!URL || !KEY) throw new Error('Lidl no devolvió categorías raíz y no hay credenciales para leer el árbol guardado');
+  let rows = await storedTreeRows(STORE_ID);
+  let origin = STORE_ID;
+  if (!rows.length && STORE_ID !== MASTER_STORE_ID) {
+    rows = await storedTreeRows(MASTER_STORE_ID);
+    origin = MASTER_STORE_ID;
+  }
+  const rootRows = rows.filter((row) => row.parent_id == null);
+  if (!rootRows.length) throw new Error('Lidl no devolvió categorías raíz y no hay árbol guardado');
+
+  const categories = new Map();
+  const leaves = [];
+  const roots = [];
+  for (const root of rootRows.sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
+    const rootId = String(root.id);
+    const rootApiId = String(root.api_id ?? root.id);
+    roots.push({ id: rootId, name: root.name });
+    categories.set(rootId, { id: rootId, api_id: rootApiId, name: root.name, parent_id: null, image_url: root.image_url ?? null, product_count: 0, published: true, synced_at: runStart });
+    const children = rows.filter((row) => String(row.parent_id) === rootId);
+    if (!children.length) {
+      leaves.push({ id: rootId, apiId: rootApiId, rootId, name: root.name, path: `/categories/${rootApiId}/products` });
+      continue;
+    }
+    for (const child of children.sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
+      const childApiId = String(child.api_id);
+      const childId = lidlCategoryId(rootId, childApiId);
+      categories.set(childId, { id: childId, api_id: childApiId, name: child.name, parent_id: rootId, image_url: child.image_url ?? null, product_count: 0, published: true, synced_at: runStart });
+      leaves.push({ id: childId, apiId: childApiId, rootId, name: child.name, path: `/categories/${rootApiId}/categories/${childApiId}/products` });
+    }
+  }
+  console.warn(`[lidl] árbol de categorías no disponible en la fuente (HTTP 204); se usa el árbol guardado de ${origin}: ${roots.length} raíces · ${leaves.length} hojas`);
+  return { roots, categories, leaves };
+}
+
 async function discoverCategories() {
-  const payload = await getJson('/categories');
+  let payload;
+  try {
+    payload = await getJson('/categories');
+  } catch (error) {
+    if (isNoContent(error)) return storedCategoryTree();
+    throw error;
+  }
   const roots = Array.isArray(payload?.categories) ? payload.categories : [];
-  if (!roots.length) throw new Error('Lidl no devolvió categorías raíz');
+  if (!roots.length) return storedCategoryTree();
 
   const categories = new Map();
   const leaves = [];
@@ -113,7 +173,13 @@ async function discoverCategories() {
       continue;
     }
 
-    const childrenPayload = await getJson(`/categories/${rootId}/categories`);
+    let childrenPayload;
+    try {
+      childrenPayload = await getJson(`/categories/${rootId}/categories`);
+    } catch (error) {
+      if (isNoContent(error)) return storedCategoryTree();
+      throw error;
+    }
     const children = Array.isArray(childrenPayload?.categories) ? childrenPayload.categories : [];
     if (!children.length) throw new Error(`categoría ${rootId} marcada con subcategorías pero vacía`);
     for (const child of children) {
@@ -144,7 +210,15 @@ async function fetchLeafOnce(leaf) {
   const products = [];
   let total = null;
   for (let skip = 0; total == null || skip < total; skip += PAGE_SIZE) {
-    const payload = await getJson(`${leaf.path}?skip=${skip}&limit=${PAGE_SIZE}`);
+    let payload;
+    try {
+      payload = await getJson(`${leaf.path}?skip=${skip}&limit=${PAGE_SIZE}`);
+    } catch (error) {
+      // Hoja sin contenido en esta tienda: cuenta como vacía para que la sonda
+      // (pan/fruta/carne) y los mínimos de hojas decidan, no un 204 aislado.
+      if (skip === 0 && isNoContent(error)) return [];
+      throw error;
+    }
     const page = Array.isArray(payload?.products) ? payload.products : [];
     const reportedTotal = Number(payload?.totalProducts);
     if (!Number.isFinite(reportedTotal) || reportedTotal < 0) throw new Error(`${leaf.id}: totalProducts inválido`);

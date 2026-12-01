@@ -1,3 +1,145 @@
+## Mercadona: precio por provincia (local, 2026-12-01)
+
+- Migración `20261201132251_mercadona_regional_prices.sql` (columna
+  `regional_prices`), **aplicada** el 01-12 (columna vacía, lectura `anon`). `sync-catalog.mjs` + lib con 4 pruebas,
+  sin commit. Sin la columna, o con barrido parcial, el sync no la toca.
+- Clave = provincia (2 primeras cifras del CP). En peso variable se compara el
+  precio por kilo/litro.
+- DRY_RUN completo: 49 almacenes, 7.448/7.448 categorías; 1.306 de 6.460
+  productos difieren en alguna provincia (Canarias ~1.200, Ceuta/Melilla 148,
+  Cataluña 30, resto 0–19).
+- Pendiente: publicar y ejecutar el sync; leer la columna en web y app.
+
+## Directorio de tiendas: sincronización semanal (2026-11-28)
+
+- Por petición del usuario, las ocho tareas de Windows pasan de diarias a una vez por semana, los lunes, conservando sus horas locales: Mercadona 06:15, Lidl 06:20, Carrefour 06:30, Dia 06:45, Bonpreu 06:50, Consum 07:10, Sorli 07:15 y bonÀrea 07:30.
+- Triggers guardados y releídos: semanal, intervalo 1, solo lunes; próxima ejecución 30-11-2026. No se han lanzado los syncs.
+- Los workflows locales de Mercadona, Lidl (directorio público) y Bonpreu pasan también a los lunes, conservando su hora UTC. Sin commit ni publicación; el directorio legacy de Lidl ya era semanal.
+- Esta programación sustituye las referencias a tareas diarias de las entradas anteriores. README y comentarios de los lanzadores ajustados.
+
+## Directorio de tiendas: bonÀrea (backend cargado, web local, 2026-11-28)
+
+- Sin migración. `sync-bonarea-stores.mjs` + lib, 9 pruebas y
+  `scripts/README-bonarea-stores-sync.md`, sin commit.
+- Cargado `chain='bonarea'`: 624 tiendas de España (616 publicadas, 8 próximas
+  aperturas), 39.845 fechas hasta el 31-01-2027; 3 publicadas sin horario.
+  Lectura `anon` comprobada. Andorra excluida. Código postal y municipio vía
+  CartoCiudad.
+- Tarea «QueFalta - Sync Tiendas Bonarea» diaria a las 07:30
+  (`run-bonarea-stores-sync.ps1`), probada (resultado 0, unos 3 minutos).
+- Web: entrada `bonarea` en `tiendasCadenas.js` (formatos, servicios, tipos de
+  vía con `abbreviations`, 3 alias de municipios). Build completo de 71.307
+  páginas y `check-seo` correcto; 984 páginas bonÀrea. Sin commit.
+- Por revisar: Àrea de Guissona (42901) figura abierta el 25-12 y el 1-01, tal
+  como indica su calendario oficial.
+
+## Directorio de tiendas: Consum (backend cargado, código local, 2026-11-28)
+
+- Sin migración. `sync-consum-stores.mjs` + lib, 11 pruebas,
+  `run-consum-stores-sync.ps1` y `scripts/README-consum-stores-sync.md`, sin
+  commit.
+- Cargado `chain='consum'`: 1.051 tiendas (533 Consum, 518 Charter) y 35.266
+  fechas hasta el 31-12; 14 cerradas temporalmente. 1 ficha rechazada (sin
+  dirección) y 1 línea de horario ilegible. 77 códigos postales vía CartoCiudad.
+  Solo teléfonos fijos.
+- Tarea «QueFalta - Sync Tiendas Consum» diaria a las 07:10, probada
+  (resultado 0, unos 75 segundos).
+- Web hecha en local (sin commit): `/supermercados/consum/tiendas/`, 1.553
+  páginas; entrada, servicios, renombres y alias de municipios en
+  `quefalta-web/src/data/tiendasCadenas.js`. Compilación completa (70.183
+  páginas) y `check-seo` correctos, antes de añadirse Sorli a ese fichero.
+
+## Directorio de tiendas: Sorli (backend cargado, código local, 2026-11-28)
+
+- Sin migración. `sync-sorli-stores.mjs` + lib, 11 pruebas,
+  `run-sorli-stores-sync.ps1` y `scripts/README-sorli-stores-sync.md`, sin
+  commit.
+- Tarea «QueFalta - Sync Tiendas Sorli» diaria a las 07:15, probada (resultado
+  0, unos 11 segundos).
+- Cargado `chain='sorli'` y verificado con rol `anon`: 104 tiendas publicadas y
+  2.420 fechas, las 104 con horario del día.
+- Fuente: API de WordPress de sorli.com (autorizada solo la web; la tienda
+  online no se consulta).
+- 9 ubicaciones (8 vacías, 1 errónea) corregidas con CartoCiudad (IGN, exige
+  atribución) en `LOCATION_FIXES`.
+- Horarios generados desde el texto semanal hasta el 24-12; festivos sin fila.
+  Caducan si no se repite el sync.
+- Web hecha en local (sin commit): `/supermercados/sorli/tiendas/`, 140 páginas.
+  `chain.sinFestivos` quita las promesas de festivos y `chain.credit` muestra la
+  atribución a CartoCiudad. Compilación completa (70.323 páginas) y `check-seo`
+  correctos con Consum y Sorli, sin bonÀrea.
+
+## Directorio de tiendas: tareas diarias de Mercadona y Lidl (2026-11-28)
+
+- «QueFalta - Sync Tiendas Mercadona» (06:15, `run-mercadona-stores-sync.ps1`)
+  y «QueFalta - Sync Tiendas Lidl» (06:20, `run-lidl-directory-sync.ps1`),
+  registradas y probadas (resultado 0). Sustituyen el «caducan sin workflow en
+  `main`» de las entradas de abajo mientras el PC esté disponible.
+- Tras la prueba: Mercadona 1.602 tiendas (horarios hasta el 30-05-2027); Lidl
+  745 (hasta el 04-12). Las cinco cadenas tienen tarea diaria en el PC.
+
+## Directorio de tiendas: Dia (backend cargado, código local, 2026-11-27)
+
+- Sin migración. `sync-dia-stores.mjs` + lib, 10 pruebas,
+  `run-dia-stores-sync.ps1` y `scripts/README-dia-stores-sync.md`, sin commit.
+- Cargado `chain='dia'`: 2.456 tiendas y 85.777 fechas hasta el 31-12; 17
+  cerradas temporalmente y 7 con aviso. 18 tiendas con algún día sin horario.
+- Tarea «QueFalta - Sync Tiendas Dia» diaria a las 06:45, probada (resultado 0,
+  unos 12 minutos).
+- Web (28-11, local): entrada `dia` en `quefalta-web/src/data/tiendasCadenas.js`
+  (servicios y alias de municipios) y formato de direcciones en
+  `src/lib/tiendas.js`. Compilación completa (68.630 páginas, 3.644 de tiendas
+  Dia) y check-seo correctos. Sin commit ni publicación.
+
+## Directorio de tiendas: Bonpreu i Esclat (backend cargado, código local, 2026-11-27)
+
+- Sin migración. 210 supermercados (`chain='esclat'`: 116 Bonpreu, 68 Esclat,
+  26 Ràpid) y 2.559 fechas hasta el 26-12; Esclat Palafolls sin horario.
+- `sync-bonpreu-directory.mjs` + lib, 8 pruebas y workflow diario, solo en
+  local. Tarea de Windows «QueFalta - Sync Tiendas Bonpreu» diaria 06:50,
+  probada (resultado 0). Ver `scripts/README-bonpreu-directory-sync.md`.
+- Web verificada con compilación completa y `check-seo`; sin commit.
+- En la web la clave es `esclat` y la ruta `/supermercados/bonpreu/`.
+
+## Directorio de tiendas: Carrefour (backend cargado, código local, 2026-11-27)
+
+- Migración aplicada `20261127183926`: `stores.name/format/address_extra/
+  hours_text/store_url`. Opcionales; usa además `services`, `status` y
+  `opens_2/closes_2` de `20261127183814`.
+- Primera carga: 1.611 tiendas (1.606 publicadas; 5 mal situadas) y 52.577
+  filas del 27-11 al 31-12. Híper, Market, Express, Express CEPSA y BIO.
+- Las filas de `store_hours` son generadas (texto semanal + calendario de
+  festivos). Sin fila = sin dato; en diciembre unas 300 tiendas no tienen
+  calendario (todos los Market). `closes` puede ser `24:00` o menor que `opens`.
+- `sync-carrefour-stores.mjs` + `run-carrefour-stores-sync.ps1` (diario, desde
+  PC). Tarea «QueFalta - Sync Tiendas Carrefour» registrada a las 06:30 y
+  probada (resultado 0). Ver `scripts/README-carrefour-stores-sync.md`.
+- Web: `/supermercados/carrefour/tiendas/` hecha en local (sin commit),
+  compilación completa y `check-seo` correctos.
+
+## Directorio de tiendas: Lidl (backend cargado, código local, 2026-11-27)
+
+- Migración aplicada `20261127183814`: `stores.services/status/status_from/status_to`
+  y `store_hours.opens_2/closes_2`. Opcionales; Mercadona no cambia.
+- `sync-lidl-directory.mjs` + lib, 8 pruebas y workflow diario, solo en local.
+  Escribe `chain='lidl'`; no toca `lidl_stores`. Ver
+  `scripts/README-lidl-directory-sync.md`.
+- `DRY_RUN=1` contra la API correcto: 745 tiendas, 5.215 fechas (7 días), 6
+  fechas con horario partido, 0 rechazadas, 0 incidencias.
+- Primera carga verificada: 745 tiendas y 5.215 filas (27-11 a 03-12), todas
+  con horario del día; 742 cruzan con `lidl_stores`. Caduca si el workflow no
+  llega a `main`.
+
+## Directorio de tiendas: Mercadona (backend cargado, código local, 2026-11-27)
+
+- Tablas comunes `stores` y `store_hours` (columna `chain`), con lectura pública
+  y escritura solo `service_role`. Migración aplicada `20261127172331`.
+  `lidl_stores` no cambia.
+- Primera carga: 1.602 tiendas de España y 17.593 filas de horario.
+- `sync-mercadona-stores.mjs` + workflow diario; el workflow no actúa hasta
+  que esté en `main`. Formato y lectura: `scripts/README-mercadona-stores-sync.md`.
+- `opens`/`closes` NULL con `status='open'`: festivo anunciado sin horario.
+
 ## Alertas: recurrencia de timeouts diagnosticada (solo lectura, 2026-11-24)
 
 - Ventana 23-11 15:00 → 24-11 15:00 Madrid: **70 HTTP 500 / 24 HTTP 200**
