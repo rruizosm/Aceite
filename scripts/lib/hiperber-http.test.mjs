@@ -24,3 +24,11 @@ test('tras 401/403/429 no se vuelve a llamar a la fuente con el mismo cliente', 
     assert.equal(calls, 1);
   }
 });
+test('cierra el cuerpo de los 404 para liberar las conexiones del censo nutricional', async () => {
+  let cancelled = 0;
+  const request = createHiperberRequester({ ...options, fetchImpl: async () => new Response(new ReadableStream({
+    cancel() { cancelled++; },
+  }), { status: 404 }) });
+  await request('https://example.test', {}, { allowMissing: true });
+  assert.equal(cancelled, 1);
+});

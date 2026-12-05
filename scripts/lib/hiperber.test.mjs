@@ -27,6 +27,12 @@ test('productos asignados al departamento sin subcategoría se conservan',()=>{
  const row=hiperberProductRow({...raw,categories:[{id:1,type:0}]},{shippingZoneId:'16D'},navigation,time);
  assert.equal(row.root_category_id,'1'); assert.equal(row.category_id,'1:general');
 });
+test('precios nulos, vacíos o ausentes nunca se convierten en productos gratuitos',()=>{
+ for(const priceData of [null,{prices:[]},{prices:[{id:'PRICE',value:{centAmount:null}}]},
+   {prices:[{id:'PRICE',value:{centAmount:''}}]},
+   {prices:[...raw.priceData.prices,{id:'OFFER_PRICE',value:{centAmount:null}}]}])
+   assert.equal(hiperberProductRow({...raw,priceData},{shippingZoneId:'16D'},navigation,time),null);
+});
 
 test('una promoción por tercera unidad no rebaja el precio individual',()=>{
  const row=hiperberProductRow({...raw,offers:[{id:1,from:'2026-12-01',to:'2026-12-31',shortDescription:'Descuento de 14% en la 3 Unidad',discount:14}]},{shippingZoneId:'16D'},navigation,time);

@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-12-05T14:14:36.054Z",
+  "role": "anon",
+  "checks": [
+    {
+      "postalCode": "03293",
+      "locationId": "16D",
+      "nutritionReadable": true,
+      "productId": "48688",
+      "ean": "8480024838537",
+      "searchRows": 10
+    },
+    {
+      "postalCode": "03001",
+      "locationId": "46D",
+      "nutritionReadable": true,
+      "productId": "48688",
+      "ean": "8480024838537",
+      "searchRows": 10
+    },
+    {
+      "postalCode": "03501",
+      "locationId": "62D",
+      "nutritionReadable": true,
+      "productId": "48688",
+      "ean": "8480024838537",
+      "searchRows": 10
+    },
+    {
+      "postalCode": "03600",
+      "locationId": "81-D",
+      "nutritionReadable": true,
+      "productId": "48688",
+      "ean": "8480024838537",
+      "searchRows": 10
+    },
+    {
+      "postalCode": "03801",
+      "locationId": "95D",
+      "nutritionReadable": true,
+      "productId": "48688",
+      "ean": "8480024838537",
+      "searchRows": 10
+    },
+    {
+      "postalCode": "46001",
+      "locationId": "102",
+      "nutritionReadable": true,
+      "productId": "48688",
+      "ean": "8480024838537",
+      "searchRows": 10
+    }
+  ],
+  "unsupportedPostalCode": "28001",
+  "unsupportedHasNoFallback": true,
+  "unknownLocationSearchReturnsEmpty": true
+}

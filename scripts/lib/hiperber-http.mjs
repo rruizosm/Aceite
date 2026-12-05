@@ -24,6 +24,8 @@ export function createHiperberRequester({ delay = 180, fetchImpl = fetch, wait =
         await wait(1000 * 2 ** attempt); continue;
       }
       if (response.ok) return { status: response.status, payload: await response.json() };
+      // Thousands of missing EAN files must not leave their HTTP streams open.
+      await response.body?.cancel().catch(() => {});
       if (allowMissing && [404, 410].includes(response.status)) return { status: response.status, payload: null };
       const error = new Error(`Hiperber HTTP ${response.status}: ${url}`);
       if ([401, 403, 429].includes(response.status)) { blocked = error; throw error; }

@@ -35,6 +35,13 @@ export function hiperberHeaders(location) {
 export function hiperberProductRow(raw, location, navigation, syncedAt) {
   const named = raw?.productData;
   if (!String(raw?.code ?? '').trim() || !String(named?.name || named?.description || '').trim()) return null;
+  const prices = (Array.isArray(raw?.priceData?.prices) ? raw.priceData.prices : [])
+    .filter(price => ['PRICE', 'OFFER_PRICE'].includes(price?.id));
+  // Number(null) and Number('') are zero; missing prices must never become free products.
+  if (!prices.length || prices.some(price => {
+    const value = price?.value?.centAmount;
+    return !['number', 'string'].includes(typeof value) || String(value).trim() === '' || !Number.isFinite(Number(value));
+  })) return null;
   const now = new Date(syncedAt).getTime();
   const activeOffers = (raw.offers ?? []).filter(o =>
     (!o.from || Date.parse(o.from) <= now) && (!o.to || Date.parse(o.to) >= now));

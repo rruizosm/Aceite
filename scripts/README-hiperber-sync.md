@@ -117,6 +117,21 @@ rellenado de antemano. Catálogo y respuestas deben tener menos de 24 horas.
 Un snapshot v1 válido obtiene primero el censo nutricional. DRY_RUN descarga y
 valida también la nutrición, sin credenciales ni escritura de BD.
 
+## Primera ejecución semanal verificada (2026-12-05)
+
+[GitHub Actions 47527125202](https://github.com/rruizosm/QueFalta/actions/runs/47527125202)
+terminó correctamente en 21 minutos: seis centros, 42.029 variantes publicadas,
+7.460 EAN y 420 categorías. La nutrición aceptada cubre 1.109 EAN / 6.395
+variantes. Las 112 fichas ambiguas y 6 incoherentes siguen presentes como
+productos comerciales, con **todos los campos alimentarios vacíos**.
+
+Contraste independiente en Supabase: recuentos por centro, un único timestamp de
+sync completado y conservación de `first_seen_at` e ilustraciones. Comprobadas
+lecturas públicas de nutrición y búsqueda con seis CP; CP sin cobertura y
+ubicación desconocida no reciben catálogo. Evidencias:
+`docs/hiperber-weekly-sync-20261205.json` y
+`docs/hiperber-weekly-client-verification-20261205.json`.
+
 ## Primera carga (2026-12-04)
 
 42.197 registros descargados: 42.029 variantes publicadas, 7.460 códigos
