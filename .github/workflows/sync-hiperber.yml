@@ -1,0 +1,45 @@
+name: Sync Hiperber catalog
+
+on:
+  schedule:
+    - cron: '25 13 * * 1' # lunes 13:25 UTC; 14:25 Madrid en invierno, 15:25 en verano
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Descargar y validar sin escribir en Supabase
+        type: boolean
+        default: true
+
+concurrency:
+  group: sync-hiperber
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validar el importador y el filtro nutricional
+        run: node --test scripts/lib/hiperber*.test.mjs scripts/tests/hiperber-sync.test.mjs
+      - name: Sincronizar todos los centros Hiperber
+        run: node scripts/sync-hiperber.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+          OUTPUT_FILE: /tmp/hiperber-catalog.json
+          REPORT_FILE: /tmp/hiperber-sync-report.json
+      - name: Conservar resumen de la sincronización
+        uses: actions/upload-artifact@v4
+        with:
+          name: hiperber-sync-report
+          path: /tmp/hiperber-sync-report.json
+          if-no-files-found: error
+          retention-days: 30
