@@ -9,6 +9,10 @@ export function openCatalogCategory(
   category: { id: string | number; name: string; children: CatalogCategoryNode[] },
 ) {
   const { id, name, children } = category;
+  if (store === 'hiperber' && children.length === 1 && children[0].id === `${id}:general`) {
+    navigation.navigate('HiperberProducts', { categoryId: String(children[0].id), categoryName: name });
+    return;
+  }
   if (store === 'lidl' && children.length === 1 && children[0].id === id) {
     navigation.navigate('LidlProducts', { categoryId: String(id), categoryName: name });
     return;

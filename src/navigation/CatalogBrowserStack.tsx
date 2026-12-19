@@ -15,6 +15,7 @@ import CondisProductsScreen from '../screens/CondisProductsScreen';
 import AmetllerProductsScreen from '../screens/AmetllerProductsScreen';
 import AldiProductsScreen from '../screens/AldiProductsScreen';
 import LidlProductsScreen from '../screens/LidlProductsScreen';
+import HiperberProductsScreen from '../screens/HiperberProductsScreen';
 import BmProductsScreen from '../screens/BmProductsScreen';
 import GadisProductsScreen from '../screens/GadisProductsScreen';
 import FroizProductsScreen from '../screens/FroizProductsScreen';
@@ -48,6 +49,7 @@ export default function CatalogBrowserStack({ renderHome }: { renderHome: () => 
       <CatalogStack.Screen name="AmetllerProducts" component={AmetllerProductsScreen} />
       <CatalogStack.Screen name="AldiProducts" component={AldiProductsScreen} />
       <CatalogStack.Screen name="LidlProducts" component={LidlProductsScreen} />
+      <CatalogStack.Screen name="HiperberProducts" component={HiperberProductsScreen} />
       <CatalogStack.Screen name="BmProducts" component={BmProductsScreen} />
       <CatalogStack.Screen name="EljamonProducts" component={EljamonProductsScreen} />
       <CatalogStack.Screen name="GadisProducts" component={GadisProductsScreen} />

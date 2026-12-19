@@ -1,0 +1,788 @@
+{
+  "project": "gkffvigcnsesbaihycay",
+  "window": {
+    "project_id": "gkffvigcnsesbaihycay",
+    "iso_timestamp_start": "2026-11-24T11:39:32Z",
+    "iso_timestamp_end": "2026-11-25T11:39:32Z"
+  },
+  "gateway_by_status": [
+    {
+      "first_at": "2026-11-24T11:39:48.710000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T11:39:28.686000",
+      "proxy_status": "",
+      "requests": 2615,
+      "status": 101
+    },
+    {
+      "first_at": "2026-11-24T11:39:32.081000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T11:39:31.937000",
+      "proxy_status": "",
+      "requests": 606495,
+      "status": 200
+    },
+    {
+      "first_at": "2026-11-24T11:39:45.501000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T11:39:14.430000",
+      "proxy_status": "",
+      "requests": 10934,
+      "status": 201
+    },
+    {
+      "first_at": "2026-11-24T11:39:34.378000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T11:39:10.303000",
+      "proxy_status": "",
+      "requests": 8469,
+      "status": 204
+    },
+    {
+      "first_at": "2026-11-24T11:41:54.999000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T11:39:12.579000",
+      "proxy_status": "",
+      "requests": 2191,
+      "status": 206
+    },
+    {
+      "first_at": "2026-11-24T12:11:47.983000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T10:57:45.747000",
+      "proxy_status": "",
+      "requests": 135,
+      "status": 302
+    },
+    {
+      "first_at": "2026-11-24T12:56:55.593000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T09:29:06.626000",
+      "proxy_status": "",
+      "requests": 37,
+      "status": 303
+    },
+    {
+      "first_at": "2026-11-24T11:48:30.870000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T11:39:15.625000",
+      "proxy_status": "",
+      "requests": 167,
+      "status": 304
+    },
+    {
+      "first_at": "2026-11-24T14:07:31.890000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T04:00:03.181000",
+      "proxy_status": "",
+      "requests": 3,
+      "status": 400
+    },
+    {
+      "first_at": "2026-11-24T21:04:38.240000",
+      "gateway_error": "",
+      "last_at": "2026-11-24T21:04:38.240000",
+      "proxy_status": "PostgREST; error=42703",
+      "requests": 1,
+      "status": 400
+    },
+    {
+      "first_at": "2026-11-24T13:50:36.337000",
+      "gateway_error": "UNAUTHORIZED_MISSING_API_KEY",
+      "last_at": "2026-11-25T11:39:29.666000",
+      "proxy_status": "",
+      "requests": 1590,
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T14:34:24.820000",
+      "gateway_error": "",
+      "last_at": "2026-11-24T17:49:58.683000",
+      "proxy_status": "PostgREST; error=PGRST303",
+      "requests": 7,
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T12:06:15.428000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T07:44:52.368000",
+      "proxy_status": "",
+      "requests": 3,
+      "status": 403
+    },
+    {
+      "first_at": "2026-11-24T12:34:26.319000",
+      "gateway_error": "",
+      "last_at": "2026-11-24T12:34:26.319000",
+      "proxy_status": "PostgREST; error=PGRST205",
+      "requests": 1,
+      "status": 404
+    },
+    {
+      "first_at": "2026-11-24T16:22:02.870000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T09:28:26.346000",
+      "proxy_status": "",
+      "requests": 4,
+      "status": 405
+    },
+    {
+      "first_at": "2026-11-24T16:03:24.377000",
+      "gateway_error": "",
+      "last_at": "2026-11-25T08:15:31.762000",
+      "proxy_status": "PostgREST; error=PGRST116",
+      "requests": 12,
+      "status": 406
+    },
+    {
+      "first_at": "2026-11-24T11:45:05.406000",
+      "gateway_error": "",
+      "last_at": "2026-11-24T22:01:38.333000",
+      "proxy_status": "PostgREST; error=57014",
+      "requests": 75,
+      "status": 500
+    }
+  ],
+  "gateway_routes": [
+    {
+      "first_at": "2026-11-24T13:50:48.323000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:39:26.651000",
+      "method": "GET",
+      "path": "/rest/v1/bonpreu_products",
+      "requests": 108,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:51:21.699000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:39:20.647000",
+      "method": "GET",
+      "path": "/rest/v1/eljamon_products",
+      "requests": 105,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:50:57.318000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:39:23.704000",
+      "method": "GET",
+      "path": "/rest/v1/dia_products",
+      "requests": 104,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:51:00.324000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:39:14.684000",
+      "method": "GET",
+      "path": "/rest/v1/bm_products",
+      "requests": 103,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:51:15.289000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:39:17.718000",
+      "method": "GET",
+      "path": "/rest/v1/hiperdino_products",
+      "requests": 97,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:51:27.454000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:38:47.675000",
+      "method": "GET",
+      "path": "/rest/v1/bonarea_products",
+      "requests": 96,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:50:36.337000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:37:47.650000",
+      "method": "GET",
+      "path": "/rest/v1/caprabo_products",
+      "requests": 95,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:50:51.363000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:38:26.693000",
+      "method": "GET",
+      "path": "/rest/v1/lidl_products",
+      "requests": 95,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:50:42.402000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:38:05.654000",
+      "method": "GET",
+      "path": "/rest/v1/alcampo_products",
+      "requests": 93,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:50:54.344000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:38:38.691000",
+      "method": "GET",
+      "path": "/rest/v1/ametller_products",
+      "requests": 92,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:51:18.306000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:38:50.689000",
+      "method": "GET",
+      "path": "/rest/v1/aldi_products",
+      "requests": 91,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:50:45.437000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:37:53.858000",
+      "method": "GET",
+      "path": "/rest/v1/carrefour_products",
+      "requests": 90,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:51:12.332000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:39:11.655000",
+      "method": "GET",
+      "path": "/rest/v1/condis_products",
+      "requests": 89,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:51:33.322000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:39:05.701000",
+      "method": "GET",
+      "path": "/rest/v1/consum_products",
+      "requests": 88,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:50:39.349000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:38:35.658000",
+      "method": "GET",
+      "path": "/rest/v1/eroski_products",
+      "requests": 83,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:51:45.309000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:39:08.654000",
+      "method": "GET",
+      "path": "/rest/v1/sorli_products",
+      "requests": 81,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T13:52:51.334000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T11:38:02.676000",
+      "method": "GET",
+      "path": "/rest/v1/mercadona_products",
+      "requests": 79,
+      "role": "",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T11:45:05.406000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T21:30:05.497000",
+      "method": "POST",
+      "path": "/rest/v1/rpc/claim_price_alert_deliveries",
+      "requests": 40,
+      "role": "",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T12:45:17.803000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T15:37:06.223000",
+      "method": "GET",
+      "path": "/rest/v1/carrefour_products",
+      "requests": 13,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T16:03:24.377000",
+      "identified_users": 5,
+      "last_at": "2026-11-25T08:15:31.762000",
+      "method": "GET",
+      "path": "/rest/v1/groups",
+      "requests": 12,
+      "role": "authenticated",
+      "status": 406
+    },
+    {
+      "first_at": "2026-11-24T13:17:06.535000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:27:54.687000",
+      "method": "GET",
+      "path": "/rest/v1/bonarea_products",
+      "requests": 6,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T13:16:59.101000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:26:26.594000",
+      "method": "GET",
+      "path": "/rest/v1/gadis_products",
+      "requests": 4,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T16:22:02.870000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T09:28:26.346000",
+      "method": "HEAD",
+      "path": "/auth/v1/verify",
+      "requests": 4,
+      "role": "",
+      "status": 405
+    },
+    {
+      "first_at": "2026-11-24T14:34:24.820000",
+      "identified_users": 2,
+      "last_at": "2026-11-24T17:49:58.681000",
+      "method": "GET",
+      "path": "/rest/v1/groups",
+      "requests": 4,
+      "role": "authenticated",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T12:06:15.428000",
+      "identified_users": 3,
+      "last_at": "2026-11-25T07:44:52.368000",
+      "method": "POST",
+      "path": "/auth/v1/logout",
+      "requests": 3,
+      "role": "authenticated",
+      "status": 403
+    },
+    {
+      "first_at": "2026-11-24T14:34:24.829000",
+      "identified_users": 2,
+      "last_at": "2026-11-24T17:49:58.679000",
+      "method": "GET",
+      "path": "/rest/v1/notifications",
+      "requests": 2,
+      "role": "authenticated",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T14:26:11.020000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:26:11.020000",
+      "method": "PATCH",
+      "path": "/rest/v1/lidl_store_products",
+      "requests": 1,
+      "role": "service_role",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T17:49:58.683000",
+      "identified_users": 1,
+      "last_at": "2026-11-24T17:49:58.683000",
+      "method": "POST",
+      "path": "/rest/v1/rpc/record_app_activity",
+      "requests": 1,
+      "role": "authenticated",
+      "status": 401
+    },
+    {
+      "first_at": "2026-11-24T14:25:54.833000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:25:54.833000",
+      "method": "GET",
+      "path": "/rest/v1/mercadona_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T21:04:38.240000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T21:04:38.240000",
+      "method": "GET",
+      "path": "/rest/v1/lidl_store_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 400
+    },
+    {
+      "first_at": "2026-11-24T14:26:11.443000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:26:11.443000",
+      "method": "GET",
+      "path": "/rest/v1/hiperdino_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T15:00:10.810000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T15:00:10.810000",
+      "method": "POST",
+      "path": "/rest/v1/rpc/search_alcampo_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T13:17:01.915000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T13:17:01.915000",
+      "method": "GET",
+      "path": "/rest/v1/ahorramas_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-25T04:00:03.181000",
+      "identified_users": 0,
+      "last_at": "2026-11-25T04:00:03.181000",
+      "method": "POST",
+      "path": "/auth/v1/token",
+      "requests": 1,
+      "role": "",
+      "status": 400
+    },
+    {
+      "first_at": "2026-11-24T13:17:04.178000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T13:17:04.178000",
+      "method": "GET",
+      "path": "/rest/v1/plusfresc_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T12:34:26.319000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T12:34:26.319000",
+      "method": "GET",
+      "path": "/rest/v1/lidl_fleet_queue",
+      "requests": 1,
+      "role": "service_role",
+      "status": 404
+    },
+    {
+      "first_at": "2026-11-24T22:01:38.333000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T22:01:38.333000",
+      "method": "POST",
+      "path": "/rest/v1/rpc/dashboard_illustration_queue",
+      "requests": 1,
+      "role": "service_role",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T14:26:10.647000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:26:10.647000",
+      "method": "GET",
+      "path": "/rest/v1/ametller_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T14:26:11.517000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:26:11.517000",
+      "method": "GET",
+      "path": "/rest/v1/bm_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T14:07:31.890000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:07:31.890000",
+      "method": "POST",
+      "path": "/auth/v1/token",
+      "requests": 1,
+      "role": "anon",
+      "status": 400
+    },
+    {
+      "first_at": "2026-11-24T17:05:18.900000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T17:05:18.900000",
+      "method": "POST",
+      "path": "/auth/v1/otp",
+      "requests": 1,
+      "role": "anon",
+      "status": 400
+    },
+    {
+      "first_at": "2026-11-24T14:27:54.912000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:27:54.912000",
+      "method": "GET",
+      "path": "/rest/v1/alcampo_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T14:26:16.297000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:26:16.297000",
+      "method": "GET",
+      "path": "/rest/v1/caprabo_products",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    },
+    {
+      "first_at": "2026-11-24T14:27:14.409000",
+      "identified_users": 0,
+      "last_at": "2026-11-24T14:27:14.409000",
+      "method": "GET",
+      "path": "/rest/v1/lidl_product_stores",
+      "requests": 1,
+      "role": "anon",
+      "status": 500
+    }
+  ],
+  "postgres_error_summary": [
+    {
+      "event_message": "canceling statement due to statement timeout",
+      "events": 75,
+      "first_at": "2026-11-24T11:45:13.468000",
+      "last_at": "2026-11-24T22:01:46.386000",
+      "sqlstate": "57014"
+    },
+    {
+      "event_message": "column \"illustration_url\" does not exist",
+      "events": 1,
+      "first_at": "2026-11-24T21:22:01.626000",
+      "last_at": "2026-11-24T21:22:01.626000",
+      "sqlstate": "42703"
+    },
+    {
+      "event_message": "column lidl_store_products.display_name does not exist",
+      "events": 1,
+      "first_at": "2026-11-24T21:04:38.285000",
+      "last_at": "2026-11-24T21:04:38.285000",
+      "sqlstate": "42703"
+    }
+  ],
+  "timeout_operations": [
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T11:45:13.468000",
+      "last_at": "2026-11-24T21:30:13.544000",
+      "operation": "claim_price_alert_deliveries",
+      "timeouts": 40
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T12:45:21.215000",
+      "last_at": "2026-11-24T15:37:09.485000",
+      "operation": "carrefour_products",
+      "timeouts": 13
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T13:17:09.589000",
+      "last_at": "2026-11-24T14:27:58.082000",
+      "operation": "bonarea_products",
+      "timeouts": 6
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T13:17:02.126000",
+      "last_at": "2026-11-24T14:26:29.621000",
+      "operation": "gadis_products",
+      "timeouts": 4
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T14:27:17.443000",
+      "last_at": "2026-11-24T14:27:17.443000",
+      "operation": "lidl_product_stores",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T13:17:04.936000",
+      "last_at": "2026-11-24T13:17:04.936000",
+      "operation": "ahorramas_products",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T14:26:14.468000",
+      "last_at": "2026-11-24T14:26:14.468000",
+      "operation": "hiperdino_products",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T14:26:19.064000",
+      "last_at": "2026-11-24T14:26:19.064000",
+      "operation": "lidl_store_products",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T22:01:46.386000",
+      "last_at": "2026-11-24T22:01:46.386000",
+      "operation": "dashboard_illustration_queue",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T15:00:13.952000",
+      "last_at": "2026-11-24T15:00:13.952000",
+      "operation": "search_alcampo_products",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T13:17:07.198000",
+      "last_at": "2026-11-24T13:17:07.198000",
+      "operation": "plusfresc_products",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T14:26:13.666000",
+      "last_at": "2026-11-24T14:26:13.666000",
+      "operation": "ametller_products",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T14:27:57.985000",
+      "last_at": "2026-11-24T14:27:57.985000",
+      "operation": "alcampo_products",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T14:25:57.900000",
+      "last_at": "2026-11-24T14:25:57.900000",
+      "operation": "mercadona_products",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T14:26:19.329000",
+      "last_at": "2026-11-24T14:26:19.329000",
+      "operation": "caprabo_products",
+      "timeouts": 1
+    },
+    {
+      "application": "postgrest",
+      "first_at": "2026-11-24T14:26:14.593000",
+      "last_at": "2026-11-24T14:26:14.593000",
+      "operation": "bm_products",
+      "timeouts": 1
+    }
+  ],
+  "no_5xx_since_20261124_2202_utc": [
+    {
+      "requests": 193137,
+      "server_errors": 0,
+      "statement_timeouts": 0
+    }
+  ],
+  "diagnostics": [
+    {
+      "client_connections": 28,
+      "blocked_sessions": 0,
+      "alert_cron": "recover-price-alert-work",
+      "old_full_scan_marker_present": false,
+      "event_driven_migration": "20261124213431"
+    }
+  ],
+  "advisors": {
+    "health": [],
+    "security": [
+      {
+        "name": "rls_enabled_no_policy",
+        "level": "INFO",
+        "count": 30
+      },
+      {
+        "name": "extension_in_public",
+        "level": "WARN",
+        "count": 1
+      },
+      {
+        "name": "authenticated_security_definer_function_executable",
+        "level": "WARN",
+        "count": 8
+      },
+      {
+        "name": "auth_leaked_password_protection",
+        "level": "WARN",
+        "count": 1
+      }
+    ],
+    "performance": [
+      {
+        "name": "unindexed_foreign_keys",
+        "level": "INFO",
+        "count": 2
+      },
+      {
+        "name": "unused_index",
+        "level": "INFO",
+        "count": 114
+      },
+      {
+        "name": "auth_db_connections_absolute",
+        "level": "INFO",
+        "count": 1
+      }
+    ]
+  },
+  "notes": [
+    "Read-only analysis. No database or application changes.",
+    "Counts reflect log ingestion at query time, which can add late records within the same fixed time range.",
+    "No IPs, account IDs, JWTs, email tokens or raw request URLs retained."
+  ]
+}

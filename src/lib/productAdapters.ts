@@ -7,7 +7,7 @@ import { formatPrice, formatSize, formatReferencePrice } from '../api/mercadona'
 import type {
   BonpreuProduct, CarrefourProduct, BonareaProduct, ConsumProduct, DiaProduct, SorliProduct,
   CondisProduct, AmetllerProduct, AldiProduct, LidlProduct, HiperdinoProduct, AlcampoProduct, PlusfrescProduct, TapestryProduct,
-  GadisProduct, FroizProduct, BmProduct, EljamonProduct,
+  GadisProduct, FroizProduct, BmProduct, HiperberProduct, EljamonProduct,
   AhorramasProduct,
 } from '../api/catalog';
 
@@ -42,6 +42,8 @@ export interface UIProduct {
    *  de precio por "anterior tachado · actual en verde/rojo · (%)". Opcional:
    *  solo lo aporta PriceChangesScreen. */
   priceChange?: { prevLabel: string; pctLabel: string; direction: 'up' | 'down' } | null;
+  /** Evento anterior cuando el importe actual ya es distinto. */
+  priceEventLabel?: string;
   /** Subcategoría del retailer para agrupar la lista de la compra. */
   categoryName: string | null;
 }
@@ -206,6 +208,18 @@ export function bmToUI(p: BmProduct): UIProduct {
   return {
     glutenFreeByTag: p.glutenFreeByTag,
     id: p.id, store: 'bm', name: p.displayName, imageUrl: p.thumbnail,
+    priceLabel: p.priceFormat ?? euro(p.unitPrice), unitPrice: p.unitPrice,
+    pricePerUnit: numericPricePerUnit(p.pricePerUnit),
+    metaLabel: p.packaging ?? null, pricePerUnitLabel: p.pricePerUnit,
+    categoryName: p.categoryName,
+    offerTag: p.promoName ?? p.promoText,
+  };
+}
+
+export function hiperberToUI(p: HiperberProduct): UIProduct {
+  return {
+    glutenFreeByTag: p.glutenFreeByTag,
+    id: p.id, store: 'hiperber', name: p.displayName, imageUrl: p.thumbnail,
     priceLabel: p.priceFormat ?? euro(p.unitPrice), unitPrice: p.unitPrice,
     pricePerUnit: numericPricePerUnit(p.pricePerUnit),
     metaLabel: p.packaging ?? null, pricePerUnitLabel: p.pricePerUnit,

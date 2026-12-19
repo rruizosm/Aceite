@@ -12,7 +12,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const session = { user: { id: 'user-one' }, access_token: 'token' };
 function fixture(getSession) {
   const effects = []; const state = []; const timers = new Set();
-  const f = { signOuts: 0, state, timers, getSession, initialUrl: null, callbackFails: false };
+  const f = { clears: 0, invalidations: 0, signOuts: 0, state, timers, getSession, initialUrl: null, callbackFails: false };
   const react = {
     createContext: () => ({}), useCallback: fn => fn, useRef: value => ({ current: value }),
     useEffect: fn => effects.push(fn),
@@ -31,8 +31,8 @@ function fixture(getSession) {
     'expo-web-browser': { maybeCompleteAuthSession() {} },
     'expo-linking': { getInitialURL: async () => f.initialUrl, parse: () => ({ queryParams: { code: 'code' } }) },
     '../lib/supabase': { supabase: { auth } },
-    '../lib/catalogRequestCache': { clearCatalogRequests() {} },
-    '../lib/catalogSearchScope': { invalidateCatalogSearch() {} },
+    '../lib/catalogRequestCache': { clearCatalogRequests() { f.clears++; } },
+    '../lib/catalogSearchScope': { invalidateCatalogSearch() { f.invalidations++; } },
   };
   const sandbox = { exports: {}, require: name => modules[name] ?? {},
     setTimeout: fn => { timers.add(fn); return fn; }, clearTimeout: fn => timers.delete(fn),
@@ -83,4 +83,19 @@ test('unmount cancels pending recovery', async () => {
   const f = fixture(async () => { throw Error('offline'); });
   f.start(); await flush(); assert.equal(f.timers.size, 1);
   f.dispose(); assert.equal(f.timers.size, 0);
+});
+
+test('restaurar la sesión y repetir el evento de Auth invalida el catálogo una sola vez por identidad', async () => {
+  const f = fixture(async () => ({ data: { session }, error: null }));
+  f.start();
+  await flush();
+  assert.deepEqual([f.clears, f.invalidations], [1, 1]);
+  f.event('INITIAL_SESSION', session);
+  f.event('TOKEN_REFRESHED', { ...session, access_token: 'changed' });
+  assert.deepEqual([f.clears, f.invalidations], [1, 1]);
+  f.event('SIGNED_IN', { user: { id: 'user-two' } });
+  assert.deepEqual([f.clears, f.invalidations], [2, 2]);
+  f.event('SIGNED_OUT', null);
+  assert.deepEqual([f.clears, f.invalidations], [3, 3]);
+  f.dispose();
 });

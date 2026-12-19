@@ -117,12 +117,33 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  // Publication triggers enqueue durable work. Each RPC evaluates one complete batch;
+  // idle invocations and delivery retries never rescan catalog history.
+  const evaluationStartedAt = Date.now();
+  let evaluatedSyncs = 0;
+  let evaluatedBatches = 0;
+  let evaluatedEvents = 0;
+  for (let i = 0; i < 8 && Date.now() - evaluationStartedAt < 15_000; i++) {
+    const { data: evaluation, error: evaluationError } = await admin.rpc('evaluate_price_alert_sync');
+    if (evaluationError) return json({ error: evaluationError.message, phase: 'evaluate_sync' }, 500);
+    if (!evaluation?.processed) break;
+    evaluatedSyncs += evaluation.completed ? 1 : 0;
+    evaluatedBatches += 1;
+    evaluatedEvents += Number(evaluation.evaluated_events ?? 0);
+  }
+  const finish = async (result: Record<string, unknown>) => {
+    // Continue a bounded worker if more publications/groups remain. The RPC
+    // skips locked jobs, and makes no HTTP request when the queues are empty.
+    const { error: dispatchError } = await admin.rpc('dispatch_price_alert_work', { p_force: true });
+    if (dispatchError) console.error('price_alert_continuation_failed', dispatchError.code);
+    return json({ ...result, evaluatedSyncs, evaluatedBatches, evaluatedEvents });
+  };
   const { data, error } = await admin.rpc('claim_price_alert_deliveries', {
     p_limit: 100,
   });
   if (error) return json({ error: error.message }, 500);
   const deliveries = (data ?? []) as Delivery[];
-  if (deliveries.length === 0) return json({ claimed: 0, groups: 0 });
+  if (deliveries.length === 0) return finish({ claimed: 0, groups: 0 });
 
   const groups = new Map<string, Delivery[]>();
   for (const delivery of deliveries) {
@@ -201,5 +222,5 @@ Deno.serve(async (req) => {
       failedGroups += 1;
     }
   }
-  return json({ claimed: deliveries.length, groups: groups.size, sentGroups, failedGroups });
+  return finish({ claimed: deliveries.length, groups: groups.size, sentGroups, failedGroups });
 });

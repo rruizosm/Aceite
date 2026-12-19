@@ -208,6 +208,9 @@ export default function StoreProductModal({
   } else if (target.store === 'lidl') {
     const LidlProductModal = require('./LidlProductModal').default;
     content = <LidlProductModal product={mirror} onClose={onClose} topInset={topInset} badgeLabel={badgeLabel} />;
+  } else if (target.store === 'hiperber') {
+    const AldiProductModal = require('./AldiProductModal').default;
+    content = <AldiProductModal product={mirror} store="hiperber" onClose={onClose} topInset={topInset} badgeLabel={badgeLabel} />;
   } else if (target.store === 'bm') {
     const AldiProductModal = require('./AldiProductModal').default;
     content = <AldiProductModal product={mirror} store="bm" onClose={onClose} topInset={topInset} badgeLabel={badgeLabel} />;

@@ -14,6 +14,7 @@ import {
   searchAldiProducts,
   searchLidlProducts,
   searchBmProducts,
+  searchHiperberProducts,
   searchEljamonProducts,
   searchGadisProducts,
   searchFroizProducts,
@@ -41,6 +42,7 @@ import {
   aldiToUI,
   lidlToUI,
   bmToUI,
+  hiperberToUI,
   eljamonToUI,
   gadisToUI,
   froizToUI,
@@ -84,6 +86,7 @@ export async function searchCatalogStore(
     case 'aldi': return (await searchAldiProducts(query, limit, signal, offset, order)).map(aldiToUI);
     case 'lidl': return (await searchLidlProducts(query, limit, signal, offset, order, lidlStoreId)).map(lidlToUI);
     case 'bm': return (await searchBmProducts(query, postalCode, limit, signal, offset, order)).map(bmToUI);
+    case 'hiperber': return (await searchHiperberProducts(query, postalCode, limit, signal, offset, order)).map(hiperberToUI);
     case 'eljamon': return (await searchEljamonProducts(query, limit, signal, offset, order)).map(eljamonToUI);
     case 'gadis': return (await searchGadisProducts(query, limit, signal, offset, order)).map(gadisToUI);
     case 'froiz': return (await searchFroizProducts(query, limit, signal, offset, order)).map(froizToUI);

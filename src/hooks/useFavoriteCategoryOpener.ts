@@ -9,6 +9,7 @@ import {
   fetchAmetllerCategoryTree, fetchAldiCategoryTree, fetchLidlCategoryTree, fetchHiperdinoCategoryTree,
   fetchAlcampoCategoryTree, fetchPlusfrescCategoryTree, fetchGadisCategoryTree, fetchFroizCategoryTree, fetchAhorramasCategoryTree,
   fetchBmCategoryTree,
+  fetchHiperberCategoryTree,
   fetchEljamonCategoryTree,
 } from '../api/catalog';
 import { useFavorites } from '../context/FavoritesContext';
@@ -19,7 +20,7 @@ import type { CatalogCategoryNode, FavoriteCategory } from '../types';
 // Árbol de subcategorías (N1→N2) normalizado para navegar desde un favorito.
 type MirrorTree = (CatalogCategoryNode & { id: string; children: CatalogCategoryNode[] })[];
 
-type MirrorFetcherStore = Exclude<CatalogStore, 'mercadona' | 'lidl'>;
+type MirrorFetcherStore = Exclude<CatalogStore, 'mercadona' | 'lidl' | 'hiperber'>;
 const TREE_FETCHERS: Record<MirrorFetcherStore, () => Promise<MirrorTree>> = {
   esclat: fetchBonpreuCategoryTree,
   carrefour: fetchCarrefourCategoryTree,
@@ -67,17 +68,22 @@ export function useFavoriteCategoryOpener() {
       : { ...current, lidl: undefined });
   }, [profile?.lidlStoreId]);
 
+  useEffect(() => { setTrees(current => ({ ...current, hiperber: undefined })); }, [profile?.postalCode]);
+
   // Prefetch del árbol de los súpers (no-Mercadona) que tengan alguna categoría favorita.
   useEffect(() => {
+    let active = true;
     const pending = [...new Set(favCategories.map((c) => c.store))]
       .filter((s): s is Exclude<CatalogStore, 'mercadona'> => s !== 'mercadona' && !trees[s]);
     pending.forEach((s) => {
       const request = s === 'lidl'
         ? fetchLidlCategoryTree(profile?.lidlStoreId ?? null)
+        : s === 'hiperber' ? fetchHiperberCategoryTree(undefined, profile?.postalCode ?? null)
         : TREE_FETCHERS[s]();
-      request.then((tree) => setTrees((prev) => ({ ...prev, [s]: tree }))).catch(() => {});
+      request.then((tree) => { if (active) setTrees((prev) => ({ ...prev, [s]: tree })); }).catch(() => {});
     });
-  }, [favCategories, trees, profile?.lidlStoreId]);
+    return () => { active = false; };
+  }, [favCategories, trees, profile?.lidlStoreId, profile?.postalCode]);
 
   const goToMercadonaCategory = (cat: N1Category) => {
     const { emoji, color } = getMeta(cat.name);

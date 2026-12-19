@@ -670,7 +670,7 @@ export function decodePantryLayout(raw: string | null): PantryLayout {
         : value.product.store === 'ametller' ? !/^\d+$/.test(value.product.id)
         : value.product.store === undefined || value.product.store === 'mercadona'
           ? !/^\d+(?:\.\d+)?$/.test(value.product.id) : !/^[A-Za-z0-9_-]+$/.test(value.product.id))
-      || (value.product.store !== undefined && !['mercadona', 'esclat', 'lidl', 'bonarea', 'carrefour', 'ametller', 'consum', 'dia', 'sorli', 'eroski', 'caprabo', 'condis', 'aldi', 'bm', 'eljamon', 'hiperdino', 'alcampo', 'plusfresc', 'gadis', 'froiz', 'ahorramas'].includes(value.product.store))
+      || (value.product.store !== undefined && !['mercadona', 'esclat', 'lidl', 'bonarea', 'carrefour', 'ametller', 'consum', 'dia', 'sorli', 'eroski', 'caprabo', 'condis', 'aldi', 'bm', 'hiperber', 'eljamon', 'hiperdino', 'alcampo', 'plusfresc', 'gadis', 'froiz', 'ahorramas'].includes(value.product.store))
       || typeof value.product.name !== 'string' || !value.product.name.trim()
       || !isPantryImageUrl(value.product.illustrationUrl)
       || ![value.x, value.y, value.size].every((n) => typeof n === 'number' && Number.isFinite(n))) return [];

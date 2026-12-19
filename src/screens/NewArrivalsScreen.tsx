@@ -1,5 +1,9 @@
+import { useStoreFeed, offsetPage, type StoreFeed } from '../hooks/useStoreFeed';
+import { useFeedCategories, storeCategories } from '../hooks/useFeedCategories';
+import FeedRetry from '../components/FeedRetry';
+import { useHiperberAvailability } from '../hooks/useHiperberAvailability';
 import { peekWeeklyNewProducts } from '../api/catalog';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated, Easing, LayoutAnimation, Platform, StatusBar, StyleSheet, Text,
   TextInput, TouchableOpacity, UIManager, View,
@@ -14,7 +18,6 @@ import { useTranslation } from '../context/LanguageContext';
 import {
   fetchWeeklyNewProducts,
   type NewProductFilters,
-  type WeeklyNewProductsPage,
 } from '../api/catalog';
 import { CATALOG_STORES, CATALOG_STORE_KEYS, storesWithLidlSecond, type CatalogStore } from '../constants/stores';
 import { storeInRegion, storesForRegion } from '../constants/regions';
@@ -24,26 +27,16 @@ import GlassSurface, { glassAvailable } from '../components/GlassSurface';
 import ViewModeToggle, { type ViewMode } from '../components/ViewModeToggle';
 import CatalogFilterButton from '../components/CatalogFilterButton';
 import SlidingSegments from '../components/SlidingSegments';
-import ProductFilterSheet, { PRICE_RANGES, type FilterGroup, type PriceSort } from '../components/ProductFilterSheet';
+import ProductFilterSheet, { PRICE_RANGES, type PriceSort } from '../components/ProductFilterSheet';
 import { useHeaderTopPadding } from '../hooks/useHeaderTopPadding';
-import { compareNameBase, sortByRelevance, sortNames } from '../lib/sort';
+import type { UIProduct } from '../lib/productAdapters';
+import { compareNameBase, relevanceScore } from '../lib/sort';
 import { catalogStoreRequiresPlus, limitsApply } from '../constants/limits';
 import { useCatalogStore } from '../context/CatalogStoreContext';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import PaywallModal from '../components/PaywallModal';
 
 type ProductSortSegment = 'priceAsc' | 'priceDesc' | 'pricePerUnitAsc' | 'pricePerUnitDesc';
-
-// Misma normalización que la búsqueda del catálogo (insensible a acentos/mayúsculas).
-const stripAccents = (s: string) =>
-  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-
-const NEW_ARRIVALS_PAGE_SIZE = 50;
-const FACET_SEPARATOR = '\u001f';
-const facetValuesForStore = (values: string[], store: CatalogStore) =>
-  values
-    .filter((value) => value.startsWith(`${store}${FACET_SEPARATOR}`))
-    .map((value) => value.slice(value.indexOf(FACET_SEPARATOR) + 1));
 
 /**
  * NewArrivalsScreen — "Novedades" (botón de la cabecera del Home).
@@ -56,8 +49,7 @@ const facetValuesForStore = (values: string[], store: CatalogStore) =>
  * Bajo la cabecera va la misma fila compacta de Productos del catálogo:
  * buscador expandible, orden por precio, filtros y toggle lista/cuadrícula.
  * La hoja inferior conserva supermercado, categoría y rango de precio.
- * Sin texto se conserva el feed ligero; al buscar, filtros y orden se aplican
- * antes de paginar para no limitarse a las novedades ya descargadas.
+ * Los filtros y el orden pertenecen a la consulta, nunca al número de filas visibles.
  *
  * Liquid Glass (F3, solo `glassAvailable`): mismo patrón que Cambios de precios
  * — todo el chrome (cabecera, selector de súper y fila de
@@ -79,11 +71,12 @@ export default function NewArrivalsScreen() {
   const region = profile?.region ?? null;
   const postalCode = profile?.postalCode ?? null;
   const lidlStoreId = profile?.lidlStoreId ?? null;
+  const hiperberAvailable = useHiperberAvailability(postalCode, storeInRegion('hiperber', region, postalCode));
   const preferredStores = profile?.catalogStores ?? CATALOG_STORE_KEYS;
   const allowedStores = useMemo(() => {
-    const enabledKeys = preferredStores.filter((store) => storeInRegion(store, region, postalCode));
-    return enabledKeys.length > 0 ? enabledKeys : storesForRegion(region, postalCode);
-  }, [preferredStores, region, postalCode]);
+    const enabledKeys = preferredStores.filter((store) => storeInRegion(store, region, postalCode) && (store !== 'hiperber' || hiperberAvailable));
+    return enabledKeys.length > 0 ? enabledKeys : storesForRegion(region, postalCode).filter(store => store !== 'hiperber' || hiperberAvailable);
+  }, [preferredStores, region, postalCode, hiperberAvailable]);
   const storeOptions = useMemo(
     () => storesWithLidlSecond(CATALOG_STORES.filter((s) => allowedStores.includes(s.key)
       && (s.key !== 'lidl' || lidlStoreId != null))),
@@ -102,21 +95,6 @@ export default function NewArrivalsScreen() {
     }
   }, [setStore, stores, store]);
 
-  // Caché por súper para no repetir la consulta al alternar en el selector.
-  const [cache, setCache] = useState<Record<string, WeeklyNewProductsPage>>({});
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(NEW_ARRIVALS_PAGE_SIZE);
-  const loadSeq = useRef(0);
-  const searchSeq = useRef(0);
-  const [searchCache, setSearchCache] = useState<Record<string, WeeklyNewProductsPage>>({});
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchLoadingMore, setSearchLoadingMore] = useState(false);
-  const [searchError, setSearchError] = useState(false);
-
-  // El feed normal conserva filtros locales; con al menos dos letras se activa
-  // el motor de búsqueda paginado en servidor.
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -214,312 +192,47 @@ export default function NewArrivalsScreen() {
 
   // Las categorías son de CADA súper → al cambiar de súper el filtro deja de
   // tener sentido y se limpia (precio/orden sí sobreviven, son universales).
-  useEffect(() => { setCategory([]); }, [store]);
+  useEffect(() => { setCategory((active) => active.length ? [] : active); }, [store]);
 
   // View mode controlado: el toggle vive en la fila de búsqueda (ambos modos).
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [chromeH, setChromeH] = useState(0);
 
-  const cacheKeyFor = useCallback(
-    (storeKey: CatalogStore) => `${lang}:${storeKey}:${region ?? 'none'}:${postalCode ?? 'none'}:${lidlStoreId ?? 'no-lidl'}`,
-    [lang, region, postalCode, lidlStoreId],
-  );
-  useLayoutEffect(() => {
-    const seq = ++loadSeq.current;
-    setVisibleCount(NEW_ARRIVALS_PAGE_SIZE);
-    const requestedStores = store === 'all' ? stores.map((item) => item.key) : [store];
-    const shared: Record<string, WeeklyNewProductsPage> = {};
-    for (const storeKey of requestedStores) {
-      const page = peekWeeklyNewProducts(storeKey, region, postalCode, NEW_ARRIVALS_PAGE_SIZE, 0, undefined, lidlStoreId);
-      if (page) shared[cacheKeyFor(storeKey)] = page;
-    }
-    if (Object.keys(shared).length) setCache((current) => ({ ...current, ...shared }));
-    const missingStores = requestedStores.filter((storeKey) => !shared[cacheKeyFor(storeKey)]);
-    if (missingStores.length === 0) { setLoading(false); setError(false); return; }
-    let cancelled = false;
-    setLoading(true);
-    setError(false);
-    Promise.all(missingStores.map(async (storeKey) => ({
-      storeKey,
-      page: await fetchWeeklyNewProducts(storeKey, region, postalCode, NEW_ARRIVALS_PAGE_SIZE, 0, undefined, lidlStoreId),
-    })))
-      .then((results) => {
-        if (!cancelled && loadSeq.current === seq) setCache((current) => ({
-          ...current,
-          ...Object.fromEntries(results.map(({ storeKey, page }) => [cacheKeyFor(storeKey), page])),
-        }));
-      })
-      .catch(() => { if (!cancelled && loadSeq.current === seq) setError(true); })
-      .finally(() => { if (!cancelled && loadSeq.current === seq) setLoading(false); });
-    return () => { cancelled = true; };
-    // cache a propósito fuera de deps: solo dispara al cambiar de súper.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, stores, lang, region, postalCode, lidlStoreId]);
-
-  const searchActive = debouncedQuery.trim().length >= 2;
-  const newFiltersForStore = useCallback((selectedStore: CatalogStore): NewProductFilters => ({
-    search: debouncedQuery,
-    categories: store === 'all' ? facetValuesForStore(category, selectedStore) : category,
-    priceMin: priceRange != null ? PRICE_RANGES[priceRange].min : null,
-    priceMax: priceRange != null ? PRICE_RANGES[priceRange].max : null,
-    sort,
-    pricePerUnitSort,
-  }), [debouncedQuery, store, category, priceRange, sort, pricePerUnitSort]);
-  const requestedSearchStores = useMemo(() => {
-    let available = store === 'all' ? stores.map((item) => item.key) : [store];
-    if (store === 'all' && filterStores.length > 0) {
-      available = available.filter((key) => filterStores.includes(key));
-    }
-    if (store === 'all' && category.length > 0) {
-      const categoryStores = new Set(category.map((value) => value.split(FACET_SEPARATOR)[0]));
-      available = available.filter((key) => categoryStores.has(key));
-    }
-    return available;
-  }, [store, stores, filterStores, category]);
-  const searchCacheKeyFor = useCallback((storeKey: CatalogStore) => {
-    const filters = newFiltersForStore(storeKey);
-    return `${cacheKeyFor(storeKey)}:${JSON.stringify(filters)}`;
-  }, [cacheKeyFor, newFiltersForStore]);
-
-  useEffect(() => {
-    if (!searchActive) {
-      setSearchLoading(false);
-      setSearchError(false);
-      return;
-    }
-    const seq = ++searchSeq.current;
-    setVisibleCount(NEW_ARRIVALS_PAGE_SIZE);
-    const missingStores = requestedSearchStores.filter((storeKey) => !searchCache[searchCacheKeyFor(storeKey)]);
-    if (missingStores.length === 0) {
-      setSearchLoading(false);
-      setSearchError(false);
-      return;
-    }
-    let cancelled = false;
-    setSearchLoading(true);
-    setSearchError(false);
-    Promise.all(missingStores.map(async (storeKey) => ({
-      storeKey,
-      page: await fetchWeeklyNewProducts(
-        storeKey,
-        region,
-        postalCode,
-        NEW_ARRIVALS_PAGE_SIZE,
-        0,
-        newFiltersForStore(storeKey),
-        lidlStoreId,
-      ),
-    })))
-      .then((results) => {
-        if (cancelled || searchSeq.current !== seq) return;
-        setSearchCache((current) => {
-          const loaded = new Map(results.map(({ storeKey, page }) => [searchCacheKeyFor(storeKey), page]));
-          return Object.fromEntries(requestedSearchStores.flatMap((storeKey) => {
-            const key = searchCacheKeyFor(storeKey);
-            const page = loaded.get(key) ?? current[key];
-            return page ? [[key, page]] : [];
-          }));
-        });
-      })
-      .catch(() => { if (!cancelled && searchSeq.current === seq) setSearchError(true); })
-      .finally(() => { if (!cancelled && searchSeq.current === seq) setSearchLoading(false); });
-    return () => { cancelled = true; };
-  }, [
-    searchActive,
-    requestedSearchStores,
-    searchCache,
-    searchCacheKeyFor,
-    newFiltersForStore,
-    region,
-    postalCode,
-    lidlStoreId,
-  ]);
-
-  const base = useMemo(() => {
-    if (store !== 'all') return cache[cacheKeyFor(store)]?.items ?? [];
-    return stores.flatMap((item) => cache[cacheKeyFor(item.key)]?.items ?? []);
-  }, [store, stores, cache, cacheKeyFor]);
-
-  const searchBase = useMemo(() => requestedSearchStores.flatMap((storeKey) => (
-    searchCache[searchCacheKeyFor(storeKey)]?.items ?? []
-  )), [requestedSearchStores, searchCache, searchCacheKeyFor]);
-
-  // Categorías disponibles en las novedades del súper activo (únicas, ordenadas).
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    base.forEach((p) => { if (p.categoryName) set.add(p.categoryName); });
-    return sortNames(set);
-  }, [base]);
-
-  const categoryGroups = useMemo<FilterGroup[]>(() => {
-    if (store !== 'all') return [];
-    return stores.map((item) => {
-      const values = new Set<string>();
-      (cache[cacheKeyFor(item.key)]?.items ?? []).forEach((product) => {
-        if (product.categoryName) values.add(product.categoryName);
-      });
-      return {
-        key: item.key,
-        label: item.name,
-        options: sortNames(values).map((value) => ({
-          value: `${item.key}\u001f${value}`,
-          label: value,
-        })),
-      };
-    }).filter((group) => group.options.length > 0);
-  }, [store, stores, cache, cacheKeyFor]);
-
-  // Búsqueda + filtros + orden. Sin orden elegido se respeta el orden en que
-  // llegan (curado en Mercadona); los productos sin el precio elegido van al final.
-  const filteredProducts = useMemo(() => {
-    if (searchActive) {
-      const activeSort = pricePerUnitSort ?? sort;
-      if (!activeSort) {
-        return sortByRelevance(glutenOnly ? searchBase.filter((product) => product.glutenFreeByTag) : searchBase, (product) => product.name, debouncedQuery);
-      }
-      return (glutenOnly ? searchBase.filter((product) => product.glutenFreeByTag) : [...searchBase]).sort((a, b) => {
-        const priceA = pricePerUnitSort ? a.pricePerUnit : a.unitPrice;
-        const priceB = pricePerUnitSort ? b.pricePerUnit : b.unitPrice;
-        if (priceA == null && priceB != null) return 1;
-        if (priceA != null && priceB == null) return -1;
-        const difference = (priceA ?? 0) - (priceB ?? 0);
-        if (difference !== 0) return activeSort === 'asc' ? difference : -difference;
-        return compareNameBase(a.name, b.name);
-      });
-    }
-    const words = stripAccents(query).trim().split(/\s+/).filter((w) => w.length >= 2);
-    const range = priceRange != null ? PRICE_RANGES[priceRange] : null;
-    const categoryStores = new Set(category.map((value) => value.split('\u001f')[0] as CatalogStore));
-    const selectedStoreSet = new Set(filterStores);
-    let out = base.filter((p) => {
-      if (glutenOnly && !p.glutenFreeByTag) return false;
-      const productStore = p.store as CatalogStore;
-      if (store === 'all' && selectedStoreSet.size > 0 && !selectedStoreSet.has(productStore)) return false;
-      if (category.length > 0) {
-        if (store === 'all') {
-          if (!categoryStores.has(productStore) || !category.includes(`${productStore}\u001f${p.categoryName ?? ''}`)) return false;
-        } else if (p.categoryName == null || !category.includes(p.categoryName)) return false;
-      }
-      if (range) {
-        if (p.unitPrice == null) return false;
-        if (p.unitPrice <= range.min) return false;
-        if (range.max != null && p.unitPrice > range.max) return false;
-      }
-      if (words.length > 0) {
-        const name = stripAccents(p.name);
-        if (!words.every((w) => name.includes(w))) return false;
-      }
-      return true;
+  const facets = useFeedCategories('new', store, stores, region, postalCode, lidlStoreId, filterOpen, category);
+  const search = debouncedQuery.trim().length >= 2 ? debouncedQuery.trim() : '';
+  const feed = useMemo<StoreFeed<UIProduct, number>>(() => {
+    const filters = (key: CatalogStore): NewProductFilters => ({
+      search, glutenOnly: glutenOnly || undefined,
+      categories: store === 'all' ? storeCategories(category, key) : category,
+      priceMin: priceRange != null ? PRICE_RANGES[priceRange].min : null,
+      priceMax: priceRange != null ? PRICE_RANGES[priceRange].max : null,
+      sort, pricePerUnitSort,
     });
-    const activeSort = pricePerUnitSort ?? sort;
-    if (activeSort) {
-      out = [...out].sort((a, b) => {
-        const pa = pricePerUnitSort ? (a.pricePerUnit ?? Infinity) : (a.unitPrice ?? Infinity);
-        const pb = pricePerUnitSort ? (b.pricePerUnit ?? Infinity) : (b.unitPrice ?? Infinity);
-        if (pa === pb) return 0;
-        if (pa === Infinity) return 1;
-        if (pb === Infinity) return -1;
-        return activeSort === 'asc' ? pa - pb : pb - pa;
-      });
-    }
-    return out;
-  }, [
-    base, query, category, filterStores, priceRange, sort, pricePerUnitSort, store,
-    searchActive, searchBase, debouncedQuery, glutenOnly,
-  ]);
-
-  const products = useMemo(
-    () => filteredProducts.slice(0, visibleCount),
-    [filteredProducts, visibleCount],
-  );
-
-  const loadMore = useCallback(() => {
-    if (searchActive ? (searchLoading || searchLoadingMore) : (loading || loadingMore)) return;
-    if (visibleCount < filteredProducts.length) {
-      setVisibleCount((count) => count + NEW_ARRIVALS_PAGE_SIZE);
-      return;
-    }
-
-    if (searchActive) {
-      const storesWithMore = requestedSearchStores.filter((storeKey) =>
-        searchCache[searchCacheKeyFor(storeKey)]?.nextOffset != null,
-      );
-      if (storesWithMore.length === 0) return;
-      const seq = searchSeq.current;
-      setSearchLoadingMore(true);
-      Promise.all(storesWithMore.map(async (storeKey) => {
-        const key = searchCacheKeyFor(storeKey);
-        const previous = searchCache[key]!;
-        const page = await fetchWeeklyNewProducts(
-          storeKey,
-          region,
-          postalCode,
-          NEW_ARRIVALS_PAGE_SIZE,
-          previous.nextOffset!,
-          newFiltersForStore(storeKey),
-          lidlStoreId,
-        );
-        return { key, previous, page };
-      }))
-        .then((results) => {
-          if (searchSeq.current !== seq) return;
-          setSearchCache((current) => ({
-            ...current,
-            ...Object.fromEntries(results.map(({ key, previous, page }) => [key, {
-              items: [...previous.items, ...page.items],
-              nextOffset: page.nextOffset,
-            }])),
-          }));
-          setVisibleCount((count) => count + NEW_ARRIVALS_PAGE_SIZE);
-        })
-        .catch(() => {})
-        .finally(() => { if (searchSeq.current === seq) setSearchLoadingMore(false); });
-      return;
-    }
-
-    const requestedStores = store === 'all' ? stores.map((item) => item.key) : [store];
-    const storesWithMore = requestedStores.filter((storeKey) =>
-      cache[cacheKeyFor(storeKey)]?.nextOffset != null,
-    );
-    if (storesWithMore.length === 0) return;
-
-    const seq = loadSeq.current;
-    setLoadingMore(true);
-    Promise.all(storesWithMore.map(async (storeKey) => {
-      const previous = cache[cacheKeyFor(storeKey)]!;
-      const page = await fetchWeeklyNewProducts(
-        storeKey, region, postalCode, NEW_ARRIVALS_PAGE_SIZE, previous.nextOffset!, undefined, lidlStoreId,
-      );
-      return { storeKey, previous, page };
-    }))
-      .then((results) => {
-        if (loadSeq.current !== seq) return;
-        setCache((current) => ({
-          ...current,
-          ...Object.fromEntries(results.map(({ storeKey, previous, page }) => [cacheKeyFor(storeKey), {
-            items: [...previous.items, ...page.items],
-            nextOffset: page.nextOffset,
-          }])),
-        }));
-        setVisibleCount((count) => count + NEW_ARRIVALS_PAGE_SIZE);
-      })
-      .catch(() => {})
-      .finally(() => { if (loadSeq.current === seq) setLoadingMore(false); });
-  }, [
-    cache, cacheKeyFor, filteredProducts.length, loading, loadingMore, postalCode,
-    region, store, stores, visibleCount, searchActive, searchLoading,
-    searchLoadingMore, requestedSearchStores, searchCache, searchCacheKeyFor,
-    newFiltersForStore, lidlStoreId,
-  ]);
-
-  // Al filtrar, recorrer también las páginas que aún no se han mostrado.
-  useEffect(() => {
-    if (!glutenOnly || (searchActive ? searchLoading || searchLoadingMore : loading || loadingMore)) return;
-    const pending = searchActive
-      ? requestedSearchStores.some((key) => searchCache[searchCacheKeyFor(key)]?.nextOffset != null)
-      : (store === 'all' ? stores.map((item) => item.key) : [store]).some((key) => cache[cacheKeyFor(key)]?.nextOffset != null);
-    if (pending) loadMore();
-  }, [glutenOnly, searchActive, searchLoading, searchLoadingMore, loading, loadingMore, requestedSearchStores, searchCache, searchCacheKeyFor, store, stores, cache, cacheKeyFor, loadMore]);
+    const requested = stores.map(({ key }) => key).filter((key) => store === 'all'
+      ? (!filterStores.length || filterStores.includes(key)) && (!category.length || storeCategories(category, key).length > 0)
+      : key === store);
+    return {
+      stores: requested,
+      key: (p) => `${p.store}:${p.id}`,
+      compare: (a, b) => {
+        const order = pricePerUnitSort ?? sort;
+        if (!order) return search ? relevanceScore(b.name, search) - relevanceScore(a.name, search) : 0;
+        const pa = pricePerUnitSort ? a.pricePerUnit : a.unitPrice;
+        const pb = pricePerUnitSort ? b.pricePerUnit : b.unitPrice;
+        if (pa == null || pb == null) return Number(pa == null) - Number(pb == null);
+        return (order === 'asc' ? pa - pb : pb - pa) || compareNameBase(a.name, b.name);
+      },
+      peek: (key, limit) => {
+        const page = peekWeeklyNewProducts(key, region, postalCode, limit, 0, filters(key), lidlStoreId);
+        return page && offsetPage(page);
+      },
+      load: async (key, cursor, limit) => offsetPage(await fetchWeeklyNewProducts(
+        key, region, postalCode, limit, cursor ?? 0, filters(key), lidlStoreId,
+      )),
+    };
+  }, [store, stores, search, glutenOnly, category, priceRange, filterStores, sort,
+    pricePerUnitSort, region, postalCode, lidlStoreId]);
+  const { items: products, loading, loadingMore, error, loadMore, failedStores, retry } = useStoreFeed(feed, lang);
 
   const lockedUnitPriceSortButton = (direction: PriceSort) => (
     <TouchableOpacity
@@ -705,6 +418,7 @@ export default function NewArrivalsScreen() {
           <Text style={styles.prodSearchQuery} numberOfLines={1}>{query.trim()}</Text>
         </Animated.View>
       </View>
+      <FeedRetry stores={failedStores} busy={loading || loadingMore} onRetry={retry} />
     </>
   );
 
@@ -716,13 +430,13 @@ export default function NewArrivalsScreen() {
 
       <StoreProductList
         products={products}
-        loading={searchActive ? searchLoading : loading}
-        error={searchActive ? searchError : error}
+        loading={loading}
+        error={error}
         emptyText={sheetFiltersActive || query.trim().length > 0 ? t('filters.noMatches') : t('newArrivals.empty')}
         errorText={t('newArrivals.error')}
         keepOrder
         onEndReached={loadMore}
-        loadingMore={searchActive ? searchLoadingMore : loadingMore}
+        loadingMore={loadingMore}
         topInset={glassAvailable ? chromeH : 0}
         hideToolbar
         viewMode={viewMode}
@@ -740,7 +454,7 @@ export default function NewArrivalsScreen() {
         glutenOnly={glutenOnly}
         onGlutenOnlyChange={setGlutenOnly}
         onClose={() => setFilterOpen(false)}
-        categories={categories}
+        {...facets}
         category={category}
         onCategory={setCategory}
         priceRange={priceRange}
@@ -761,7 +475,6 @@ export default function NewArrivalsScreen() {
         stores={store === 'all' ? stores.map((item) => ({ value: item.key, label: item.name })) : []}
         selectedStores={filterStores}
         onStores={(values) => setFilterStores(values as CatalogStore[])}
-        categoryGroups={categoryGroups}
       />
 
       <PaywallModal visible={sortPaywallVisible} onClose={() => setSortPaywallVisible(false)} />

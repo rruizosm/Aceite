@@ -20,6 +20,11 @@ function setup(pages, language = 'es') {
   const supabase = createClient('https://bonarea-test.supabase.co', 'test-anon-key', {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { fetch: async (input, init) => {
+      // Contrato del servidor anterior. La nueva ruta se ejecuta en PostgreSQL
+      // en verify-catalog-effective-pages.mjs con ambas insignias.
+      if (new URL(input).pathname.endsWith('/rpc/catalog_effective_page_v1')) {
+        return new Response(JSON.stringify({code: 'PGRST202'}), {status: 404});
+      }
       requests.push({ url: new URL(input), body: init?.body ? JSON.parse(init.body) : null });
       const response = pages.shift();
       assert.ok(response, 'unexpected extra request');

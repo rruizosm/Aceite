@@ -93,6 +93,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let revision = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
 
+    // Invalidar antes de montar los lectores de la cuenta nueva. Tanto la
+    // restauración como el evento de Auth pueden entregar la misma sesión.
+    const applySession = (next: Session | null) => {
+      const userId = next?.user.id ?? null;
+      if (catalogUserId.current !== userId) {
+        catalogUserId.current = userId;
+        clearCatalogRequests();
+        invalidateCatalogSearch();
+      }
+      setSession(next);
+    };
+
     const restore = async () => {
       if (disposed || reading) return;
       reading = true;
@@ -101,7 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
         // A sign-in/sign-out event wins over an older in-flight read.
-        if (!disposed && revision === startedRevision) setSession(data.session);
+        if (!disposed && revision === startedRevision) applySession(data.session);
       } catch {
         // Auth itself removes definitively invalid refresh tokens. A network
         // or Keychain error must never revoke/delete a recoverable session.
@@ -114,13 +126,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (disposed) return;
       revision++;
-      const userId = session?.user.id ?? null;
-      if (catalogUserId.current !== userId) {
-        catalogUserId.current = userId;
-        clearCatalogRequests();
-        invalidateCatalogSearch();
-      }
-      setSession(session);
+      applySession(session);
     });
 
     void restore().then(async () => {

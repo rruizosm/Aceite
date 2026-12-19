@@ -241,7 +241,7 @@ const StoreProductCell = memo(function StoreProductCell({
       uri={item.imageUrl}
       name={item.name}
       price={item.priceLabel}
-      metaLabel={compactSelection ? item.metaLabel : undefined}
+      metaLabel={compactSelection ? item.metaLabel : item.priceEventLabel}
       priceChange={priceChange ? {
         prevLabel: priceChange.prevLabel,
         direction: priceChange.direction,
@@ -324,6 +324,9 @@ const StoreProductCell = memo(function StoreProductCell({
               </Text> : null}
             </View>
           ) : !compactSelection && item.priceLabel ? <Text style={styles.price}>{item.priceLabel}</Text> : null}
+          {!compactSelection && !!item.priceEventLabel && (
+            <Text style={styles.sub}>{item.priceEventLabel}</Text>
+          )}
           {(item.metaLabel || (!compactSelection && item.pricePerUnitLabel)) ? (
             <Text style={styles.sub} numberOfLines={1}>
               {[item.metaLabel, !compactSelection && item.pricePerUnitLabel].filter(Boolean).join('  ·  ')}

@@ -137,9 +137,15 @@ export default function HistoryScreen({ onBack, onAddPantryPurchase, pantrySecti
         toast.show(t('history.noDetail'), 'error');
         return;
       }
-      await loadItemsIntoGroupCart(p.groupId, p.groupName ?? t('history.groupFallback'), items, p.groupIcon);
+      const result = await loadItemsIntoGroupCart(p.groupId, p.groupName ?? t('history.groupFallback'), items, p.groupIcon);
+      if (!result.added) {
+        toast.show(t('history.onlyLidlSkipped'), 'error');
+        return;
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show(t('history.loaded', { n: items.length, group: p.groupName ?? t('history.theGroupFallback') }));
+      toast.show(result.skippedLidl
+        ? t('history.loadedWithoutLidl', { n: result.added, group: p.groupName ?? t('history.theGroupFallback') })
+        : t('history.loaded', { n: result.added, group: p.groupName ?? t('history.theGroupFallback') }));
       navigation.navigate('List');
     } catch (cause) {
       if (cause instanceof GroupCartLimitError) setPaywallVisible(true);

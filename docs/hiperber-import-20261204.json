@@ -1,0 +1,1039 @@
+{
+  "version": 1,
+  "syncedAt": "2026-12-04T18:28:48.355Z",
+  "complete": true,
+  "locations": [
+    {
+      "id": "16D",
+      "zone_id": "16",
+      "store_code": "16",
+      "name": "Elche Crevillente Central",
+      "city": "Elche/Elx",
+      "region": "Alicante/Alacant",
+      "enabled": true,
+      "published": true,
+      "synced_at": "2026-12-04T18:28:48.355Z"
+    },
+    {
+      "id": "46D",
+      "zone_id": "46",
+      "store_code": "46",
+      "name": "Mutxamel",
+      "city": "Mutxamel",
+      "region": "Alicante/Alacant",
+      "enabled": true,
+      "published": true,
+      "synced_at": "2026-12-04T18:28:48.355Z"
+    },
+    {
+      "id": "62D",
+      "zone_id": "62",
+      "store_code": "62",
+      "name": "Alfaz del Pi",
+      "city": "ALFÀS DEL PI (L')",
+      "region": "Alicante/Alacant",
+      "enabled": true,
+      "published": true,
+      "synced_at": "2026-12-04T18:28:48.355Z"
+    },
+    {
+      "id": "81-D",
+      "zone_id": "81",
+      "store_code": "81",
+      "name": "Novelda 3",
+      "city": "Novelda",
+      "region": "Alicante/Alacant",
+      "enabled": true,
+      "published": true,
+      "synced_at": "2026-12-04T18:28:48.355Z"
+    },
+    {
+      "id": "95D",
+      "zone_id": "95",
+      "store_code": "95",
+      "name": "Alcoy II",
+      "city": "Alcoy/Alcoi",
+      "region": "Alicante/Alacant",
+      "enabled": true,
+      "published": true,
+      "synced_at": "2026-12-04T18:28:48.355Z"
+    },
+    {
+      "id": "102",
+      "zone_id": "102",
+      "store_code": "102",
+      "name": "Paiporta",
+      "city": "Paiporta",
+      "region": "Valencia/València",
+      "enabled": true,
+      "published": true,
+      "synced_at": "2026-12-04T18:28:48.355Z"
+    }
+  ],
+  "summaries": [
+    {
+      "locationId": "16D",
+      "centerId": "16",
+      "name": "Elche Crevillente Central",
+      "total": 6966,
+      "downloaded": 6966,
+      "accepted": 6938,
+      "rejected": 28,
+      "rejectedCodes": [
+        "89781",
+        "89702",
+        "89703",
+        "89446",
+        "89435",
+        "89448",
+        "89488",
+        "89440",
+        "89437",
+        "89489",
+        "89430",
+        "89769",
+        "89461",
+        "89442",
+        "89767",
+        "89766",
+        "89811",
+        "89787",
+        "89438",
+        "89425",
+        "89441",
+        "89768",
+        "89458",
+        "89451",
+        "89445",
+        "89433",
+        "89429",
+        "90387"
+      ],
+      "rejectedReasons": [
+        {
+          "code": "89781",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89702",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89703",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89446",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89435",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89448",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89488",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89440",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89437",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89489",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89430",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89769",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89461",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89442",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89767",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89766",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89811",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89787",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89438",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89425",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89441",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89768",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89458",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89451",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89445",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89433",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89429",
+          "reason": "missing_name"
+        },
+        {
+          "code": "90387",
+          "reason": "missing_name"
+        }
+      ]
+    },
+    {
+      "locationId": "46D",
+      "centerId": "46",
+      "name": "Mutxamel",
+      "total": 7074,
+      "downloaded": 7074,
+      "accepted": 7045,
+      "rejected": 29,
+      "rejectedCodes": [
+        "89781",
+        "89702",
+        "89703",
+        "89446",
+        "89435",
+        "89448",
+        "89488",
+        "89440",
+        "89437",
+        "89489",
+        "89430",
+        "89769",
+        "89461",
+        "89442",
+        "89767",
+        "89766",
+        "89811",
+        "89787",
+        "89438",
+        "89418",
+        "89425",
+        "89441",
+        "89768",
+        "89458",
+        "89451",
+        "89445",
+        "89433",
+        "89429",
+        "90387"
+      ],
+      "rejectedReasons": [
+        {
+          "code": "89781",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89702",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89703",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89446",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89435",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89448",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89488",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89440",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89437",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89489",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89430",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89769",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89461",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89442",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89767",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89766",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89811",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89787",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89438",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89418",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89425",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89441",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89768",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89458",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89451",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89445",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89433",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89429",
+          "reason": "missing_name"
+        },
+        {
+          "code": "90387",
+          "reason": "missing_name"
+        }
+      ]
+    },
+    {
+      "locationId": "62D",
+      "centerId": "62",
+      "name": "Alfaz del Pi",
+      "total": 7071,
+      "downloaded": 7071,
+      "accepted": 7044,
+      "rejected": 27,
+      "rejectedCodes": [
+        "89781",
+        "89702",
+        "89703",
+        "89446",
+        "89435",
+        "89448",
+        "89488",
+        "89440",
+        "89437",
+        "89489",
+        "89430",
+        "89769",
+        "89461",
+        "89442",
+        "89767",
+        "89766",
+        "89811",
+        "89438",
+        "89425",
+        "89441",
+        "89768",
+        "89458",
+        "89451",
+        "89445",
+        "89433",
+        "89429",
+        "90387"
+      ],
+      "rejectedReasons": [
+        {
+          "code": "89781",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89702",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89703",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89446",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89435",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89448",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89488",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89440",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89437",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89489",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89430",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89769",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89461",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89442",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89767",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89766",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89811",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89438",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89425",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89441",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89768",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89458",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89451",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89445",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89433",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89429",
+          "reason": "missing_name"
+        },
+        {
+          "code": "90387",
+          "reason": "missing_name"
+        }
+      ]
+    },
+    {
+      "locationId": "81-D",
+      "centerId": "81",
+      "name": "Novelda 3",
+      "total": 7044,
+      "downloaded": 7044,
+      "accepted": 7015,
+      "rejected": 29,
+      "rejectedCodes": [
+        "90395",
+        "89702",
+        "89703",
+        "89446",
+        "89435",
+        "89448",
+        "89488",
+        "89440",
+        "83990",
+        "89437",
+        "89489",
+        "89430",
+        "89769",
+        "89461",
+        "89442",
+        "89767",
+        "89766",
+        "89811",
+        "89787",
+        "89438",
+        "89425",
+        "89441",
+        "89768",
+        "89458",
+        "89451",
+        "89445",
+        "89433",
+        "89429",
+        "90387"
+      ],
+      "rejectedReasons": [
+        {
+          "code": "90395",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89702",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89703",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89446",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89435",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89448",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89488",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89440",
+          "reason": "missing_name"
+        },
+        {
+          "code": "83990",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89437",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89489",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89430",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89769",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89461",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89442",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89767",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89766",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89811",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89787",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89438",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89425",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89441",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89768",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89458",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89451",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89445",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89433",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89429",
+          "reason": "missing_name"
+        },
+        {
+          "code": "90387",
+          "reason": "missing_name"
+        }
+      ]
+    },
+    {
+      "locationId": "95D",
+      "centerId": "95",
+      "name": "Alcoy II",
+      "total": 7143,
+      "downloaded": 7143,
+      "accepted": 7115,
+      "rejected": 28,
+      "rejectedCodes": [
+        "90395",
+        "89702",
+        "89703",
+        "89446",
+        "89435",
+        "89448",
+        "89488",
+        "89440",
+        "89437",
+        "89489",
+        "89430",
+        "89769",
+        "89442",
+        "89767",
+        "89766",
+        "89811",
+        "89787",
+        "89438",
+        "89418",
+        "89425",
+        "89441",
+        "89768",
+        "89458",
+        "89451",
+        "89445",
+        "89433",
+        "89429",
+        "90387"
+      ],
+      "rejectedReasons": [
+        {
+          "code": "90395",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89702",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89703",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89446",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89435",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89448",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89488",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89440",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89437",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89489",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89430",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89769",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89442",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89767",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89766",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89811",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89787",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89438",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89418",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89425",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89441",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89768",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89458",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89451",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89445",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89433",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89429",
+          "reason": "missing_name"
+        },
+        {
+          "code": "90387",
+          "reason": "missing_name"
+        }
+      ]
+    },
+    {
+      "locationId": "102",
+      "centerId": "102",
+      "name": "Paiporta",
+      "total": 6899,
+      "downloaded": 6899,
+      "accepted": 6872,
+      "rejected": 27,
+      "rejectedCodes": [
+        "89439",
+        "89702",
+        "89703",
+        "89446",
+        "89435",
+        "89448",
+        "89366",
+        "89488",
+        "89440",
+        "89437",
+        "89489",
+        "89430",
+        "89769",
+        "89461",
+        "89442",
+        "89767",
+        "89766",
+        "89811",
+        "89438",
+        "89425",
+        "89441",
+        "89768",
+        "89458",
+        "89451",
+        "89445",
+        "89429",
+        "90387"
+      ],
+      "rejectedReasons": [
+        {
+          "code": "89439",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89702",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89703",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89446",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89435",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89448",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89366",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89488",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89440",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89437",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89489",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89430",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89769",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89461",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89442",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89767",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89766",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89811",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89438",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89425",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89441",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89768",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89458",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89451",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89445",
+          "reason": "missing_name"
+        },
+        {
+          "code": "89429",
+          "reason": "missing_name"
+        },
+        {
+          "code": "90387",
+          "reason": "missing_name"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "variants": 42029,
+    "uniqueProducts": 7460,
+    "categoryRows": 420,
+    "sourceRows": 42197,
+    "rejectedRows": 168
+  },
+  "uncategorizedRows": 258,
+  "databaseVerification": {
+    "checkedAt": "2026-12-04T18:38:06.855852+00:00",
+    "publishedVariants": 42029,
+    "distinctProductCodes": 7460,
+    "blankNames": 0,
+    "uncategorizedVariants": 258,
+    "rlsEnabledTables": [
+      "hiperber_locations",
+      "hiperber_categories",
+      "hiperber_products"
+    ],
+    "clientDmlGrants": 0,
+    "securityDefinerFunctions": 0,
+    "migrationVersions": [
+      "20261204181939",
+      "20261204183103"
+    ],
+    "productsByLocation": {
+      "16D": 6938,
+      "46D": 7045,
+      "62D": 7044,
+      "81-D": 7015,
+      "95D": 7115,
+      "102": 6872
+    },
+    "priceExample": {
+      "id": "1063",
+      "name": "Aceite de Oliva Intenso 1L",
+      "pricesEUR": {
+        "16D": 3.55,
+        "46D": 3.75,
+        "62D": 3.75,
+        "81-D": 3.75,
+        "95D": 3.75,
+        "102": 3.55
+      }
+    }
+  }
+}

@@ -30,6 +30,7 @@ test('the embedded recipe picker keeps an isolated store selection', () => {
 test('offers exposes the common selector without querying unsupported offer feeds', () => {
   assert.doesNotMatch(offers, /CATALOG_STORES\.filter\(\(s\) => OFFER_STORES\.includes/);
   assert.match(offers, /const offerStores = useMemo/);
-  assert.match(offers, /if \(!OFFER_STORES\.includes\(store\)\) \{[\s\S]*setLoading\(false\)/);
+  assert.match(offers, /stores\.filter\(\(option\) => OFFER_STORES\.includes\(option\.key\)\)/);
+  assert.match(offers, /stores: store === 'all' \? filteredOfferStores : offerStoreKeys\.filter\(\(key\) => key === store\)/);
   assert.match(offers, /stores=\{storeOptions\} value=\{store\} onChange=\{setStore\}/);
 });

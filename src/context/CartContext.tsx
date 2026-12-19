@@ -5,9 +5,10 @@ import { useProfile } from './ProfileContext';
 import { getOrCreateGroupList, addItemsToList, type NewListItem } from '../api/lists';
 import { fetchMyCartMemberships, fetchMyGroups } from '../api/groups';
 import { GroupCartLimitError, groupCartIsLocked } from '../lib/groupCartLimit';
-import { limitsApply } from '../constants/limits';
+import { hasActivePremium, limitsApply } from '../constants/limits';
 import { GROUP_CART_LIMIT_RELEASE_ENABLED } from '../lib/groupCartRelease';
 import { primeTabCaches, startupKeys, writeStartupCache } from '../lib/startupCache';
+import { filterRepeatedPurchase } from '../lib/repeatPurchase';
 
 // Clave base. El carrito activo se persiste POR USUARIO (`${KEY}:${userId}`)
 // para que NO se filtre entre cuentas del mismo dispositivo. La clave global
@@ -34,7 +35,7 @@ interface CartContextValue {
   /** Adds items to the active cart. Throws if no cart is active. */
   addToActiveCart: (items: NewListItem[]) => Promise<void>;
   /** Activates a group's cart and loads the given items into it (e.g. "repeat purchase"). */
-  loadItemsIntoGroupCart: (groupId: string, groupName: string, items: NewListItem[], groupIcon?: string | null) => Promise<void>;
+  loadItemsIntoGroupCart: (groupId: string, groupName: string, items: NewListItem[], groupIcon?: string | null) => Promise<{ added: number; skippedLidl: number }>;
   isActive: (groupId: string) => boolean;
   busy: boolean;
   /** AsyncStorage del carrito y snapshots de pestañas ya está hidratado. */
@@ -47,7 +48,7 @@ const CartContext = createContext<CartContextValue>({
   updateActiveCartIcon: async () => {},
   deactivateCart: async () => {},
   addToActiveCart: async () => {},
-  loadItemsIntoGroupCart: async () => {},
+  loadItemsIntoGroupCart: async () => ({ added: 0, skippedLidl: 0 }),
   isActive: () => false,
   busy: false,
   hydrated: false,
@@ -55,8 +56,10 @@ const CartContext = createContext<CartContextValue>({
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
-  const { isPremium, loading: profileLoading } = useProfile();
+  const { profile, isPremium, loading: profileLoading } = useProfile();
   const userId = session?.user.id;
+  const currentProfileRef = useRef(profile);
+  currentProfileRef.current = profile;
 
   // Clave por usuario (evita que el carrito se filtre entre cuentas).
   const cartKey = userId ? `${STORAGE_KEY}:${userId}` : STORAGE_KEY;
@@ -258,8 +261,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     items: NewListItem[],
     groupIcon?: string | null,
   ) => {
-    if (!userId) return Promise.resolve();
+    if (!userId) throw new Error('No hay usuario autenticado');
     return runCartOperation(async () => {
+      const currentProfile = currentProfileRef.current;
+      const canRepeatLidl = currentProfile?.id === userId && hasActivePremium(currentProfile.premiumUntil);
+      const filtered = filterRepeatedPurchase(items, canRepeatLidl);
+      if (filtered.items.length === 0) return { added: 0, skippedLidl: filtered.skippedLidl };
       if (GROUP_CART_LIMIT_RELEASE_ENABLED && limitsApply(isPremium)) {
         const groups = await fetchMyCartMemberships(userId);
         if (groupCartIsLocked(groups, groupId, isPremium)) throw new GroupCartLimitError();
@@ -276,7 +283,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       };
       updateActiveCartState(next);
       await AsyncStorage.setItem(cartKey, JSON.stringify(next));
-      await addItemsToList(listId, items, userId);
+      await addItemsToList(listId, filtered.items, userId);
+      return { added: filtered.items.length, skippedLidl: filtered.skippedLidl };
     });
   };
 

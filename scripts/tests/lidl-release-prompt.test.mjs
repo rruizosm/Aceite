@@ -47,7 +47,7 @@ test('los avisos no se solapan con el requisito postal ni con la decisión de Li
 });
 
 test('Lidl deja de activarse silenciosamente al normalizar perfiles antiguos', () => {
-  assert.match(profileApi, /const historicalStores = CATALOG_STORE_KEYS\.filter\(\(key\) => key !== 'lidl' && key !== 'bm' && key !== 'eljamon'\)/);
+  assert.match(profileApi, /const historicalStores = CATALOG_STORE_KEYS\.filter\(\(key\) => key !== 'hiperber' && key !== 'lidl' && key !== 'bm' && key !== 'eljamon'\)/);
   assert.match(profileApi, /return valid\.length \? valid : historicalStores/);
   assert.doesNotMatch(profileApi, /historicalStores\.every/);
 });

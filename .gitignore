@@ -72,3 +72,9 @@ supabase/experiments/comparator-embedding-pilot-vectors.jsonl.tmp
 # Caché local de Python.
 __pycache__/
 *.pyc
+
+# Local full retailer snapshot; summaries and verification live under docs/.
+output/hiperber-catalog*.json
+
+# Nutrition audit response cache and resume inventory.
+output/hiperber-nutrition-*/

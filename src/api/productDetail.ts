@@ -9,6 +9,7 @@ import {
   fetchEroskiProduct, fetchCapraboProduct, fetchCondisProduct, fetchAmetllerProduct, fetchAldiProduct, fetchLidlProduct, fetchGadisProduct, fetchFroizProduct, fetchAhorramasProduct, fetchHiperdinoProduct, fetchAlcampoProduct,
   fetchPlusfrescProduct,
   fetchBmProduct,
+  fetchHiperberProduct,
   fetchEljamonProduct,
   type BonpreuProduct, type CarrefourProduct, type BonareaProduct, type ConsumProduct, type DiaProduct, type SorliProduct,
   type CondisProduct, type AmetllerProduct, type AldiProduct, type LidlProduct, type BmProduct, type EljamonProduct, type GadisProduct, type FroizProduct, type AhorramasProduct, type HiperdinoProduct, type AlcampoProduct, type PlusfrescProduct, type TapestryProduct,
@@ -46,6 +47,7 @@ function fetchMirrorProduct(
     : store === 'ametller' ? fetchAmetllerProduct
     : store === 'aldi' ? fetchAldiProduct
     : store === 'lidl' ? (productId: string) => fetchLidlProduct(productId, lidlStoreId)
+    : store === 'hiperber' ? (productId: string) => fetchHiperberProduct(productId, activePostalCode)
     : store === 'bm' ? (productId: string) => fetchBmProduct(productId, activePostalCode)
     : store === 'eljamon' ? fetchEljamonProduct
     : store === 'gadis' ? fetchGadisProduct

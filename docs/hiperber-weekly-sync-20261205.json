@@ -1,0 +1,245 @@
+{
+  "checkedAt": "2026-12-05T14:14:36.054Z",
+  "workflow": {
+    "url": "https://github.com/rruizosm/QueFalta/actions/workflows/sync-hiperber.yml",
+    "active": true,
+    "branch": "main",
+    "commit": "9a216ab098ec1b1b8a9da6c68a5203a8107c3832",
+    "cron": "25 13 * * 1",
+    "timeZone": "UTC",
+    "manualDryRunDefault": true
+  },
+  "firstRun": {
+    "id": 47527125202,
+    "url": "https://github.com/rruizosm/QueFalta/actions/runs/47527125202",
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2026-12-05T13:49:57Z",
+    "headSha": "9a216ab098ec1b1b8a9da6c68a5203a8107c3832",
+    "updatedAt": "2026-12-05T14:11:03Z",
+    "report": {
+      "version": 1,
+      "startedAt": "2026-12-05T13:50:12.238Z",
+      "finishedAt": "2026-12-05T14:10:59.886Z",
+      "dryRun": false,
+      "complete": true,
+      "databaseWritten": true,
+      "centers": [
+        {
+          "locationId": "16D",
+          "centerId": "16",
+          "name": "Elche Crevillente Central",
+          "total": 6966,
+          "downloaded": 6966,
+          "accepted": 6938,
+          "rejected": 28
+        },
+        {
+          "locationId": "46D",
+          "centerId": "46",
+          "name": "Mutxamel",
+          "total": 7074,
+          "downloaded": 7074,
+          "accepted": 7045,
+          "rejected": 29
+        },
+        {
+          "locationId": "62D",
+          "centerId": "62",
+          "name": "Alfaz del Pi",
+          "total": 7071,
+          "downloaded": 7071,
+          "accepted": 7044,
+          "rejected": 27
+        },
+        {
+          "locationId": "81-D",
+          "centerId": "81",
+          "name": "Novelda 3",
+          "total": 7044,
+          "downloaded": 7044,
+          "accepted": 7015,
+          "rejected": 29
+        },
+        {
+          "locationId": "95D",
+          "centerId": "95",
+          "name": "Alcoy II",
+          "total": 7143,
+          "downloaded": 7143,
+          "accepted": 7115,
+          "rejected": 28
+        },
+        {
+          "locationId": "102",
+          "centerId": "102",
+          "name": "Paiporta",
+          "total": 6899,
+          "downloaded": 6899,
+          "accepted": 6872,
+          "rejected": 27
+        }
+      ],
+      "categories": 420,
+      "products": 42029,
+      "nutrition": {
+        "policy": "complete-coherent-v1",
+        "uniqueEans": 7460,
+        "accepted": 1109,
+        "rejected": 599,
+        "missing": 5752,
+        "flags": {
+          "ambiguous_values": 112,
+          "energy_conversion": 6
+        },
+        "variantsWithNutrition": 6395
+      }
+    }
+  },
+  "validation": {
+    "targetedTestsPassed": 29,
+    "typecheckPassed": true,
+    "liveDryRun": {
+      "centers": 6,
+      "variants": 120,
+      "uniqueEans": 22
+    },
+    "previousCensus": {
+      "uniqueEans": 7460,
+      "accepted": 1109,
+      "rejected": 599,
+      "missing": 5752,
+      "ambiguousExcluded": 112,
+      "incoherentEnergyExcluded": 6,
+      "variantsWithNutrition": 6395
+    },
+    "firstRunTargetedTestsPassed": 27
+  },
+  "policy": {
+    "name": "complete-coherent-v1",
+    "required": [
+      "energy_kcal_or_kj",
+      "fat",
+      "saturated_fat",
+      "carbohydrates",
+      "sugars",
+      "protein",
+      "salt"
+    ],
+    "eachPreparationMustBeComplete": true,
+    "invalidFieldsCleared": true,
+    "noInferredReferenceQuantity": true,
+    "emptyAllergensMeanUnknown": true,
+    "newEansRecheckedEveryRun": true,
+    "allEnabledCentersDiscoveredEachRun": true
+  },
+  "baseline": {
+    "centers": [
+      {
+        "location_id": "102",
+        "total": 6872,
+        "published": 6872,
+        "nutrition": 0,
+        "illustrations": 0
+      },
+      {
+        "location_id": "16D",
+        "total": 6938,
+        "published": 6938,
+        "nutrition": 0,
+        "illustrations": 0
+      },
+      {
+        "location_id": "46D",
+        "total": 7045,
+        "published": 7045,
+        "nutrition": 0,
+        "illustrations": 0
+      },
+      {
+        "location_id": "62D",
+        "total": 7044,
+        "published": 7044,
+        "nutrition": 0,
+        "illustrations": 0
+      },
+      {
+        "location_id": "81-D",
+        "total": 7015,
+        "published": 7015,
+        "nutrition": 0,
+        "illustrations": 0
+      },
+      {
+        "location_id": "95D",
+        "total": 7115,
+        "published": 7115,
+        "nutrition": 0,
+        "illustrations": 0
+      }
+    ],
+    "preservation_digest": "7e6889b501173ca58f05bdd0e83b3fc1",
+    "status": "2026-12-04T18:28:48.355+00:00"
+  },
+  "databaseVerification": {
+    "centers": [
+      {
+        "location_id": "102",
+        "total": 6872,
+        "published": 6872,
+        "nutrition": 1037,
+        "illustrations": 0
+      },
+      {
+        "location_id": "16D",
+        "total": 6938,
+        "published": 6938,
+        "nutrition": 1064,
+        "illustrations": 0
+      },
+      {
+        "location_id": "46D",
+        "total": 7045,
+        "published": 7045,
+        "nutrition": 1079,
+        "illustrations": 0
+      },
+      {
+        "location_id": "62D",
+        "total": 7044,
+        "published": 7044,
+        "nutrition": 1079,
+        "illustrations": 0
+      },
+      {
+        "location_id": "81-D",
+        "total": 7015,
+        "published": 7015,
+        "nutrition": 1062,
+        "illustrations": 0
+      },
+      {
+        "location_id": "95D",
+        "total": 7115,
+        "published": 7115,
+        "nutrition": 1074,
+        "illustrations": 0
+      }
+    ],
+    "publishedProducts": 42029,
+    "publishedCategories": 420,
+    "publishedCenters": 6,
+    "uniqueEans": 7460,
+    "acceptedNutritionEans": 1109,
+    "ingredientsVariants": 4537,
+    "allergensVariants": 4317,
+    "invalidDetailWithoutNutrition": 0,
+    "excludedEansFound": 118,
+    "excludedVariantsWithAnyDetail": 0,
+    "preservationDigest": "7e6889b501173ca58f05bdd0e83b3fc1",
+    "minPublishedSync": "2026-12-05T13:50:12.238+00:00",
+    "maxPublishedSync": "2026-12-05T13:50:12.238+00:00",
+    "status": "2026-12-05T13:50:12.238+00:00"
+  },
+  "clientVerificationFile": "docs/hiperber-weekly-client-verification-20261205.json"
+}

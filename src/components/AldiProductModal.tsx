@@ -26,7 +26,7 @@ import ActiveCartIcon from './ActiveCartIcon';
 interface Props {
   /** Producto a mostrar (ya cargado de aldi_products). null = oculto. */
   product: AldiProduct | LidlProduct | GadisProduct | FroizProduct | AhorramasProduct | BmProduct | EljamonProduct | null;
-  store?: Extract<CatalogStore, 'aldi' | 'lidl' | 'bm' | 'eljamon' | 'gadis' | 'froiz' | 'ahorramas'>;
+  store?: Extract<CatalogStore, 'aldi' | 'lidl' | 'hiperber' | 'bm' | 'eljamon' | 'gadis' | 'froiz' | 'ahorramas'>;
   onClose: () => void;
   /** Padding superior de la cabecera (lo fija StoreProductModal): 56 a pantalla
    *  completa (cesta), 16 dentro de la hoja (catálogo). */
@@ -75,13 +75,13 @@ export default function AldiProductModal({ product, store = 'aldi', onClose, top
   if (!product) return null;
   const price = product.priceFormat
     ?? (product.unitPrice != null ? `${product.unitPrice.toFixed(2).replace('.', ',')} €` : null);
-  const promoBasePrice = (store === 'lidl' || store === 'bm' || store === 'eljamon') && 'promoBasePrice' in product
+  const promoBasePrice = (store === 'lidl' || store === 'bm' || store === 'hiperber' || store === 'eljamon') && 'promoBasePrice' in product
     ? product.promoBasePrice
     : null;
   const lidlPlusOnly = store === 'lidl'
     && 'isLidlPlusOffer' in product
     && product.isLidlPlusOffer;
-  const promotion = (store === 'lidl' || store === 'bm' || store === 'eljamon')
+  const promotion = (store === 'lidl' || store === 'bm' || store === 'hiperber' || store === 'eljamon')
     && 'promoName' in product
     && 'promoText' in product
     && 'promoStart' in product
@@ -174,7 +174,7 @@ export default function AldiProductModal({ product, store = 'aldi', onClose, top
           uri={product.thumbnail}
           style={styles.photo}
           badgeLabel={badgeLabel}
-          alertTarget={store === 'eljamon' ? undefined : { store, productId: product.id }}
+          alertTarget={store === 'eljamon' || store === 'hiperber' ? undefined : { store, productId: product.id }}
           emptyMessage={store === 'lidl' ? t('product.lidlImageUnavailable') : undefined}
         />
 
@@ -219,7 +219,7 @@ export default function AldiProductModal({ product, store = 'aldi', onClose, top
         ) : null}
 
         {/* Comparativa: más barato en otros súper */}
-        {store === 'bm' ? (
+        {store === 'hiperber' ? null : store === 'bm' ? (
           <ProductDetailDiscoverySection nutrition={nutrition} productId={product.id} excludeStore={store} />
         ) : (
           <SimilarProductsSection productId={product.id} excludeStore={store} />
@@ -246,7 +246,7 @@ export default function AldiProductModal({ product, store = 'aldi', onClose, top
           ]}
         />
 
-        <Text style={styles.note}>{t('product.fromStore', { store: store === 'gadis' ? 'Gadis' : store === 'froiz' ? 'Froiz' : store === 'ahorramas' ? 'Ahorramás' : store === 'lidl' ? 'Lidl' : store === 'bm' ? 'BM' : store === 'eljamon' ? 'El Jamón' : 'Aldi' })}</Text>
+        <Text style={styles.note}>{t('product.fromStore', { store: store === 'gadis' ? 'Gadis' : store === 'froiz' ? 'Froiz' : store === 'ahorramas' ? 'Ahorramás' : store === 'lidl' ? 'Lidl' : store === 'bm' ? 'BM' : store === 'hiperber' ? 'Hiperber' : store === 'eljamon' ? 'El Jamón' : 'Aldi' })}</Text>
       </ScrollView>
 
       {/* Pie: cantidad + añadir a la cesta */}

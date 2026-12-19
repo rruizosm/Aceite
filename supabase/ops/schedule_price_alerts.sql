@@ -1,6 +1,14 @@
 -- Ejecutar una vez después de aplicar la migración y desplegar la función.
 -- Reutiliza el secreto interno ya compartido por Vault y Edge Secrets con el
 -- worker de embeddings; ningún valor secreto queda en cron.job ni en el repo.
+-- Legacy only: the event-driven migration owns scheduling after 2026-11-24.
+do $event_driven_guard$
+begin
+  if to_regclass('price_alerts_internal.sync_evaluations') is not null then
+    raise exception 'event_driven_price_alerts_active: keep recover-price-alert-work; do not restore the 15-minute history scan';
+  end if;
+end
+$event_driven_guard$;
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;

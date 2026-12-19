@@ -15,7 +15,7 @@ test('la oferta Lidl no se superpone como etiqueta en la imagen', () => {
 });
 
 test('la ficha Lidl usa el bloque promocional de Bonpreu', () => {
-  assert.match(sharedModal, /const promotion = \(store === 'lidl' \|\| store === 'bm' \|\| store === 'eljamon'\)/);
+  assert.match(sharedModal, /const promotion = \(store === 'lidl' \|\| store === 'bm' \|\| store === 'hiperber' \|\| store === 'eljamon'\)/);
   assert.match(sharedModal, /<View style=\{styles\.promoBox\}>/);
   assert.match(sharedModal, /<View style=\{styles\.promoPill\}>/);
   assert.match(sharedModal, /backgroundColor: colors\.accentLight/);

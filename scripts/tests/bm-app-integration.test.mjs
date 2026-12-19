@@ -90,7 +90,8 @@ test('el catálogo BM resuelve la ubicación provincial y cubre todas sus superf
 
 test('BM tiene navegación y UI propias y participa en la comparativa v7', () => {
   assert.match(catalogScreen, /store === 'bm' && tab === 'categorias'/);
-  assert.match(catalogScreen, /case 'bm': return renderProductsTab\(bmSearch, bmLoading, bmError, bmResults\.map\(bmToUI\)\)/);
+  assert.match(catalogScreen, /useCatalogProductSearch\(\{/);
+  assert.match(read('src/lib/catalogSearch.ts'), /case 'bm': return \(await searchBmProducts\(query, postalCode, limit, signal, offset, order\)\)\.map\(bmToUI\)/);
   assert.match(navigation, /name="BmProducts"/);
   assert.match(routes, /BmProducts: \{/);
   assert.doesNotMatch(comparator, /excludeStore === 'bm'/);

@@ -1,5 +1,30 @@
 # Palabra de hoy
 
+## Premios automáticos (producción, 2026-12-01)
+
+El cron `award-word-game-prizes` revisa cada hora los periodos cerrados en
+Europe/Madrid y recupera cierres pendientes desde noviembre de 2026. El primer
+puesto mensual recibe 1 mes; los puestos anuales 1, 2 y 3 reciben 12, 6 y 3
+meses. Los empates comparten puesto mediante `rank()` (y se saltan los puestos
+correspondientes). Un ganador de diciembre y del año recibe ambos premios.
+La adjudicación suma los meses a un Plus vigente; si no lo hay, comienza al
+inicio del día del cierre o recuperación. Una concesión se guarda una sola vez,
+y el premio y la notificación de bandeja se confirman juntos.
+
+RevenueCat no puede acortar un premio vigente, aunque una compra posterior
+puede solaparse con él: esto no crea crédito ni modifica cobros de tienda. Push
+best effort a tokens registrados, localizado ES/CA; la bandeja se conserva
+aunque no haya token o falle el envío. El push no tiene reintento. Los periodos
+sin partidas se cierran sin ganadores.
+
+Noviembre de 2026: `xtina`, 2.132 puntos, Plus hasta el 1 de enero de 2027 a
+las 00:00 Madrid; notificación creada y recibo Expo correcto. Migraciones
+locales `20261201102106_word_game_prizes`,
+`20261201102249_word_prize_expired_subscription` y
+`20261201102441_word_prize_notification_index`; versiones remotas
+`20261201102227`, `20261201102302` y `20261201102455`.
+
+
 ## Rechazos esperados sin falsos errores Postgres (2026-09-29)
 
 - Una palabra ajena al diccionario y una palabra ya probada son respuestas
@@ -146,8 +171,8 @@ nueva publicación de la app; backend ya desplegado en QuéFalta.
   hueco. El borrador local guarda los huecos y la selección. Enviar exige todas
   las letras, incluso si se completó una casilla posterior antes que una anterior.
 - El botón de regalo vuelve a la cabecera y abre el popup opaco de premios
-  mensuales y anuales, con textos ES/CA. Es informativo: el juego
-  todavía no adjudica premios ni activa suscripciones automáticamente.
+  mensuales y anuales, con textos ES/CA. El servidor adjudica los premios
+  automáticamente desde diciembre de 2026; ver «Premios automáticos».
 - Ranking con destacados 2–1–3: tarjetas redondeadas con degradados suaves
   oro/plata/bronce, primer puesto elevado y sombra sutil. Sustituyen los cilindros
   iniciales. Retratos enmarcados con medalla de posición, puntuación destacada,

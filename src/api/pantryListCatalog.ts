@@ -5,7 +5,8 @@ import type { RegionValue } from '../constants/regions';
 type Category = { id: string; name: string; children?: Category[] };
 type Product = { id: string; displayName: string; categoryName: string | null; unitPrice: number | null; thumbnail: string | null };
 
-export function fetchPantryListCategories(store: CatalogStore, signal?: AbortSignal): Promise<Category[]> {
+export function fetchPantryListCategories(store: CatalogStore, signal?: AbortSignal, postalCode: string | null = null): Promise<Category[]> {
+  if (store === 'hiperber') return catalog.fetchHiperberCategoryTree(signal, postalCode);
   const fetchers: Partial<Record<CatalogStore, (signal?: AbortSignal) => Promise<Category[]>>> = {
     consum: catalog.fetchConsumCategoryTree,
     dia: catalog.fetchDiaCategoryTree,
@@ -31,6 +32,7 @@ export function fetchPantryListCategories(store: CatalogStore, signal?: AbortSig
 export function fetchPantryListProduct(store: CatalogStore, id: string, region: RegionValue | null, postalCode: string | null): Promise<Product | null> {
   if (store === 'consum') return catalog.fetchConsumProduct(id, region, postalCode);
   if (store === 'dia') return catalog.fetchDiaProduct(id, region);
+  if (store === 'hiperber') return catalog.fetchHiperberProduct(id, postalCode);
   if (store === 'bm') return catalog.fetchBmProduct(id, postalCode);
   if (store === 'plusfresc') return catalog.fetchPlusfrescProduct(id, postalCode);
   const fetchers: Partial<Record<CatalogStore, (id: string) => Promise<Product | null>>> = {

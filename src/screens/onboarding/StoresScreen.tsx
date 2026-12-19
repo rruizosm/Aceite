@@ -1,3 +1,4 @@
+import { useHiperberAvailability } from '../../hooks/useHiperberAvailability';
 /** Paso 2 (OBLIGATORIO) — Elegir supermercados del catálogo. Mínimo uno.
  *  Replica la persiana azul del primer paso, sin indicador de progreso. */
 import { useState } from 'react';
@@ -49,7 +50,8 @@ export default function StoresScreen() {
   // Solo los súpers de la CCAA elegida en el paso anterior ('ES' = todos).
   const region = profile?.region ?? null;
   const postalCode = profile?.postalCode ?? null;
-  const shown = ONBOARDING_STORES.filter((store) => storeInRegion(store.key, region, postalCode));
+  const hiperberAvailable = useHiperberAvailability(postalCode, storeInRegion('hiperber', region, postalCode));
+  const shown = ONBOARDING_STORES.filter((store) => storeInRegion(store.key, region, postalCode) && (store.key !== 'hiperber' || hiperberAvailable));
 
   // En una entrada nueva empieza vacío. Si el paso ya se guardó y se vuelve
   // atrás desde una reanudación, recupera exactamente la selección persistida.

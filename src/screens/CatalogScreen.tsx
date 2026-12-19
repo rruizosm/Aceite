@@ -1,8 +1,9 @@
+import { useHiperberAvailability } from '../hooks/useHiperberAvailability';
 import { useCatalogSearchGeneration } from '../hooks/useCatalogSearchGeneration';
-import { assertCatalogSearchGeneration, getCatalogSearchGeneration } from '../lib/catalogSearchScope';
+import { useCatalogProductSearch } from '../hooks/useCatalogProductSearch';
 import { PagerNativeScrollView as ScrollView, PagerNativeFlatList as FlatList } from '../components/bottom-tabs-pager/PagerNativeScroll';
 import { loadBrowsePage, peekBrowsePage } from '../api/catalogBrowse';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { catalogBrowserStyles as themedStyles } from '../components/catalogBrowserStyles';
 import {
   View,
@@ -28,47 +29,21 @@ import { colors } from '../constants/colors';
 import {
   fetchCategories,
   type N1Category,
-  type MercadonaProduct,
 } from '../api/mercadona';
 import {
-  searchProducts, fetchMercadonaGlutenFreeProducts, searchBonpreuProducts, fetchBonpreuCategoryTree, fetchBonpreuGlutenFreeProducts,
-  searchCarrefourProducts, fetchCarrefourCategoryTree, fetchCarrefourGlutenFreeProducts,
-  searchBonareaProducts, fetchBonareaCategoryTree, fetchBonareaGlutenFreeProducts,
-  searchConsumProducts, fetchConsumCategoryTree, fetchConsumGlutenFreeProducts,
-  searchDiaProducts, fetchDiaCategoryTree, fetchDiaGlutenFreeProducts,
-  searchSorliProducts, fetchSorliCategoryTree, fetchSorliGlutenFreeProducts,
-  searchEroskiProducts, fetchEroskiCategoryTree, fetchEroskiGlutenFreeProducts,
-  searchCapraboProducts, fetchCapraboCategoryTree, fetchCapraboGlutenFreeProducts,
-  searchCondisProducts, fetchCondisCategoryTree, fetchCondisGlutenFreeProducts,
-  searchAmetllerProducts, fetchAmetllerCategoryTree, fetchAmetllerGlutenFreeProducts,
-  searchAldiProducts, fetchAldiCategoryTree, fetchAldiGlutenFreeProducts,
-  searchLidlProducts, fetchLidlCategoryTree, fetchLidlGlutenFreeProducts,
-  searchBmProducts, fetchBmCategoryTree, fetchBmGlutenFreeProducts,
-  searchEljamonProducts, fetchEljamonCategoryTree, fetchEljamonGlutenFreeProducts,
-  searchGadisProducts, fetchGadisCategoryTree, fetchGadisGlutenFreeProducts, searchFroizProducts, fetchFroizCategoryTree, fetchFroizGlutenFreeProducts,
-  searchAhorramasProducts, fetchAhorramasCategoryTree, fetchAhorramasGlutenFreeProducts,
-  searchHiperdinoProducts, fetchHiperdinoCategoryTree, fetchHiperdinoGlutenFreeProducts,
-  searchAlcampoProducts, fetchAlcampoCategoryTree, fetchAlcampoGlutenFreeProducts,
-  searchPlusfrescProducts, fetchPlusfrescCategoryTree, fetchPlusfrescGlutenFreeProducts,
-  type BonpreuProduct, type BonpreuCategory,
-  type CarrefourProduct, type CarrefourCategory,
-  type BonareaProduct, type BonareaCategory,
-  type ConsumProduct, type ConsumCategory,
-  type DiaProduct, type DiaCategory,
-  type SorliProduct, type SorliCategory,
-  type CondisProduct, type CondisCategory,
-  type AmetllerProduct, type AmetllerCategory,
-  type AldiProduct, type AldiCategory,
-  type LidlProduct, type LidlCategory,
-  type BmProduct, type BmCategory,
-  type EljamonProduct, type EljamonCategory,
-  type GadisProduct, type GadisCategory, type FroizProduct, type FroizCategory,
-  type AhorramasProduct, type AhorramasCategory,
-  type HiperdinoProduct, type HiperdinoCategory,
-  type AlcampoProduct, type AlcampoCategory,
-  type PlusfrescProduct, type PlusfrescCategory,
-  type TapestryProduct, type TapestryCategory,
-  type BrowseCursor, type CatalogSearchOrder,
+  fetchBonpreuCategoryTree, fetchCarrefourCategoryTree, fetchBonareaCategoryTree,
+  fetchConsumCategoryTree, fetchDiaCategoryTree, fetchSorliCategoryTree,
+  fetchEroskiCategoryTree, fetchCapraboCategoryTree, fetchCondisCategoryTree,
+  fetchAmetllerCategoryTree, fetchAldiCategoryTree, fetchLidlCategoryTree,
+  fetchBmCategoryTree, fetchHiperberCategoryTree, fetchEljamonCategoryTree,
+  fetchGadisCategoryTree, fetchFroizCategoryTree, fetchAhorramasCategoryTree,
+  fetchHiperdinoCategoryTree, fetchAlcampoCategoryTree, fetchPlusfrescCategoryTree,
+  type BonpreuCategory, type CarrefourCategory, type BonareaCategory,
+  type ConsumCategory, type DiaCategory, type SorliCategory, type TapestryCategory,
+  type CondisCategory, type AmetllerCategory, type AldiCategory, type LidlCategory,
+  type BmCategory, type HiperberCategory, type EljamonCategory, type GadisCategory,
+  type FroizCategory, type AhorramasCategory, type HiperdinoCategory,
+  type AlcampoCategory, type PlusfrescCategory, type BrowseCursor, type CatalogSearchOrder,
 } from '../api/catalog';
 import { useProfile } from '../context/ProfileContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -78,15 +53,9 @@ import { useTabBarBottomPadding } from '../hooks/useTabBarBottomPadding';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { CATALOG_STORES, CATALOG_STORE_KEYS, storesWithLidlSecond, type CatalogStore } from '../constants/stores';
 import { regionFromPostalCode, storeInRegion, storesForRegion, type RegionValue } from '../constants/regions';
-import {
-  mercadonaToUI, bonpreuToUI, carrefourToUI, bonareaToUI, consumToUI, diaToUI, sorliToUI,
-  eroskiToUI, capraboToUI, condisToUI, ametllerToUI, aldiToUI, lidlToUI, gadisToUI, froizToUI, ahorramasToUI, hiperdinoToUI, alcampoToUI,
-  plusfrescToUI, bmToUI, eljamonToUI,
-  type UIProduct,
-} from '../lib/productAdapters';
-import { compareByName, relevanceScore, sortByName } from '../lib/sort';
+import type { UIProduct } from '../lib/productAdapters';
+import { sortByName } from '../lib/sort';
 import { createMultiStorePager, type MultiStorePager } from '../lib/multiStorePager';
-import { searchCatalogStore } from '../lib/catalogSearch';
 import { CatalogCategoryActions, CatalogCategoryRow, type CatRow } from '../components/CatalogCategoryRow';
 import StoreProductList, { type ProductSelection } from '../components/StoreProductList';
 import ViewModeToggle, { type ViewMode } from '../components/ViewModeToggle';
@@ -98,6 +67,7 @@ import CatalogSearchField from '../components/CatalogSearchField';
 import CatalogTabSelector from '../components/CatalogTabSelector';
 import CatalogFilterSheet from '../components/CatalogFilterSheet';
 import CatalogFilterButton from '../components/CatalogFilterButton';
+import FeedRetry from '../components/FeedRetry';
 import StoreDropdown, { type StoreSelection } from '../components/StoreDropdown';
 import { useCatalogStore } from '../context/CatalogStoreContext';
 import PaywallModal from '../components/PaywallModal';
@@ -117,8 +87,6 @@ type ProductSortField = 'price' | 'pricePerUnit';
 type ProductBrowseOrder = 'priceAsc' | 'priceDesc' | 'pricePerUnitAsc' | 'pricePerUnitDesc';
 type ProductSearchOrder = CatalogSearchOrder;
 type ProductSortSegment = ProductSearchOrder;
-
-const ALL_SEARCH_MAX_RESULTS = 200;
 
 function browseCacheKey(
   store: StoreKey,
@@ -158,59 +126,6 @@ function startCategoryLoad<T>(
     cancelled = true;
     controller.abort();
   };
-}
-
-function startProductSearch<T>(
-  rawQuery: string,
-  load: (query: string, signal: AbortSignal) => Promise<T[]>,
-  setItems: (items: T[]) => void,
-  setLoading: (loading: boolean) => void,
-  setError: (error: boolean) => void,
-): (() => void) | undefined {
-  const generation = getCatalogSearchGeneration();
-  const query = rawQuery.trim();
-  if (query.length < 2) {
-    setItems([]);
-    setError(false);
-    setLoading(false);
-    return;
-  }
-  const controller = new AbortController();
-  let cancelled = false;
-  setLoading(true);
-  setError(false);
-  const handle = setTimeout(() => {
-    load(query, controller.signal)
-      .then((items) => {
-        assertCatalogSearchGeneration(generation);
-        if (!cancelled) setItems(items);
-      })
-      .catch(() => { if (!cancelled) setError(true); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-  }, 300);
-  return () => {
-    cancelled = true;
-    clearTimeout(handle);
-    controller.abort();
-    setLoading(false);
-  };
-}
-
-/** Carga una página de navegación del catálogo del súper activo y la normaliza a
- *  UIProduct (cada súper tiene su browse + adaptador). El cursor lo gestiona el
- *  llamante; aquí solo se traduce store → (browse, adapter). */
-async function loadStoreSearch(
-  store: CatalogStore,
-  query: string,
-  region: RegionValue | null,
-  postalCode: string | null,
-  lidlStoreId: string | null,
-  signal?: AbortSignal,
-  limit = 50,
-  offset = 0,
-  order: CatalogSearchOrder = 'relevance',
-): Promise<UIProduct[]> {
-  return searchCatalogStore(store, query, region, postalCode, signal, limit, offset, order, undefined, lidlStoreId);
 }
 
 function compareProductsByPrice(order: ProductSortDirection) {
@@ -257,10 +172,11 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
   const insets = useSafeAreaInsets();
   const [sheetCat, setSheetCat] = useState<CatRow | null>(null);
   const sharedStore = useCatalogStore();
-  const { glutenOnly, setGlutenOnly } = sharedStore;
+  const { setGlutenOnly } = sharedStore;
   const [pickerStore, setPickerStore] = useState<StoreKey>('mercadona');
   const pickerFavoriteApplied = useRef(false);
   const store = isProductPicker ? pickerStore : sharedStore.store;
+  const glutenOnly = !isProductPicker && GLUTEN_FILTER_STORES.has(store) && sharedStore.glutenOnly;
   const setStore = isProductPicker ? setPickerStore : sharedStore.setStore;
   const [tab, setTab] = useState<'categorias' | 'productos'>('productos');
   const [productQueryInHeader, setProductQueryInHeader] = useState(false);
@@ -397,11 +313,12 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
   const isCanaryUser = region === 'ES-CN'
     || regionFromPostalCode(postalCode ?? '') === 'ES-CN';
   const lidlStoreId = profile?.lidlStoreId ?? null;
+  const hiperberAvailable = useHiperberAvailability(postalCode, storeInRegion('hiperber', region, postalCode));
   const preferredStores = profile?.catalogStores ?? CATALOG_STORE_KEYS;
   const enabledStores = useMemo(() => {
-    const enabledInRegion = preferredStores.filter((key) => storeInRegion(key, region, postalCode));
-    return enabledInRegion.length > 0 || isProductPicker ? enabledInRegion : storesForRegion(region, postalCode);
-  }, [preferredStores, region, postalCode, isProductPicker]);
+    const enabledInRegion = preferredStores.filter((key) => storeInRegion(key, region, postalCode) && (key !== 'hiperber' || hiperberAvailable));
+    return enabledInRegion.length > 0 || isProductPicker ? enabledInRegion : storesForRegion(region, postalCode).filter(key => key !== 'hiperber' || hiperberAvailable);
+  }, [preferredStores, region, postalCode, isProductPicker, hiperberAvailable]);
   const lidlLocked = catalogStoreRequiresPlus('lidl', isPremium);
   const allStoresLocked = allStoresRequiresPlus(isPremium);
   const accessibleStores = useMemo(
@@ -462,223 +379,79 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
   const [catError, setCatError] = useState(false);
   const [catSearch, setCatSearch] = useState('');
 
-  // Búsqueda de productos Mercadona (espejo)
-  const [prodSearch, setProdSearch] = useState('');
-  const [prodResults, setProdResults] = useState<MercadonaProduct[]>([]);
-  const [prodLoading, setProdLoading] = useState(false);
-  const [prodError, setProdError] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [glutenResults, setGlutenResults] = useState<UIProduct[]>([]);
-  const [glutenResultsStore, setGlutenResultsStore] = useState<string | null>(null);
-  const [glutenLoading, setGlutenLoading] = useState(false);
-  const [glutenError, setGlutenError] = useState(false);
-  const [glutenReload, setGlutenReload] = useState(0);
+  // Cada tienda conserva su texto al cambiar de pestaña o supermercado.
+  // Al cambiar de cuenta se descartan también las consultas anteriores.
+  const [queries, setQueries] = useState<{
+    generation: number; values: Partial<Record<StoreKey, string>>;
+  }>({ generation: searchGeneration, values: {} });
+  const prodQuery = queries.generation === searchGeneration ? queries.values[store] ?? '' : '';
+  const setProdQuery = (text: string, target: StoreKey = store) => setQueries(current => ({
+    generation: searchGeneration,
+    values: { ...(current.generation === searchGeneration ? current.values : {}), [target]: text },
+  }));
 
-  // BÃºsqueda conjunta cuando el selector estÃ¡ en "Todos".
-  const [allSearch, setAllSearch] = useState('');
-  const [allResults, setAllResults] = useState<UIProduct[]>([]);
-  const [allSearchMore, setAllSearchMore] = useState(false);
-  const [allSearchExhausted, setAllSearchExhausted] = useState(false);
-  const allSearchMoreController = useRef<AbortController | null>(null);
-  const allSearchPager = useRef<MultiStorePager<UIProduct> | null>(null);
-  const allSearchPagerKey = useRef<string | null>(null);
-  const [allLoading, setAllLoading] = useState(false);
-  const [allError, setAllError] = useState(false);
-
-  // Búsqueda de productos BonpreuEsclat (espejo)
-  const [bpSearch, setBpSearch] = useState('');
-  const [bpResults, setBpResults] = useState<BonpreuProduct[]>([]);
-  const [bpLoading, setBpLoading] = useState(false);
-  const [bpError, setBpError] = useState(false);
-
-  // Categorías BonpreuEsclat (espejo)
+  // Los árboles de categorías conservan datos y estado de carga por supermercado.
   const [bpCats, setBpCats] = useState<BonpreuCategory[]>([]);
   const [bpCatsLoading, setBpCatsLoading] = useState(false);
   const [bpCatsError, setBpCatsError] = useState(false);
-
-  // Búsqueda de productos Carrefour (espejo)
-  const [cfSearch, setCfSearch] = useState('');
-  const [cfResults, setCfResults] = useState<CarrefourProduct[]>([]);
-  const [cfLoading, setCfLoading] = useState(false);
-  const [cfError, setCfError] = useState(false);
-
-  // Categorías Carrefour (espejo)
   const [cfCats, setCfCats] = useState<CarrefourCategory[]>([]);
   const [cfCatsLoading, setCfCatsLoading] = useState(false);
   const [cfCatsError, setCfCatsError] = useState(false);
-
-  // Búsqueda de productos bonÀrea (espejo)
-  const [baSearch, setBaSearch] = useState('');
-  const [baResults, setBaResults] = useState<BonareaProduct[]>([]);
-  const [baLoading, setBaLoading] = useState(false);
-  const [baError, setBaError] = useState(false);
-
-  // Categorías bonÀrea (espejo)
   const [baCats, setBaCats] = useState<BonareaCategory[]>([]);
   const [baCatsLoading, setBaCatsLoading] = useState(false);
   const [baCatsError, setBaCatsError] = useState(false);
-
-  // Búsqueda de productos Consum (espejo)
-  const [csSearch, setCsSearch] = useState('');
-  const [csResults, setCsResults] = useState<ConsumProduct[]>([]);
-  const [csLoading, setCsLoading] = useState(false);
-  const [csError, setCsError] = useState(false);
-
-  // Categorías Consum (espejo)
   const [csCats, setCsCats] = useState<ConsumCategory[]>([]);
   const [csCatsLoading, setCsCatsLoading] = useState(false);
   const [csCatsError, setCsCatsError] = useState(false);
-
-  // Búsqueda de productos Dia (espejo)
-  const [ddSearch, setDdSearch] = useState('');
-  const [ddResults, setDdResults] = useState<DiaProduct[]>([]);
-  const [ddLoading, setDdLoading] = useState(false);
-  const [ddError, setDdError] = useState(false);
-
-  // Categorías Dia (espejo)
   const [ddCats, setDdCats] = useState<DiaCategory[]>([]);
   const [ddCatsLoading, setDdCatsLoading] = useState(false);
   const [ddCatsError, setDdCatsError] = useState(false);
-
-  // Búsqueda de productos Sorli (espejo)
-  const [soSearch, setSoSearch] = useState('');
-  const [soResults, setSoResults] = useState<SorliProduct[]>([]);
-  const [soLoading, setSoLoading] = useState(false);
-  const [soError, setSoError] = useState(false);
-
-  // Categorías Sorli (espejo)
   const [soCats, setSoCats] = useState<SorliCategory[]>([]);
   const [soCatsLoading, setSoCatsLoading] = useState(false);
   const [soCatsError, setSoCatsError] = useState(false);
-
-  // Búsqueda + categorías Eroski (espejo)
-  const [ekSearch, setEkSearch] = useState('');
-  const [ekResults, setEkResults] = useState<TapestryProduct[]>([]);
-  const [ekLoading, setEkLoading] = useState(false);
-  const [ekError, setEkError] = useState(false);
   const [ekCats, setEkCats] = useState<TapestryCategory[]>([]);
   const [ekCatsLoading, setEkCatsLoading] = useState(false);
   const [ekCatsError, setEkCatsError] = useState(false);
-
-  // Búsqueda + categorías Caprabo (espejo)
-  const [cbSearch, setCbSearch] = useState('');
-  const [cbResults, setCbResults] = useState<TapestryProduct[]>([]);
-  const [cbLoading, setCbLoading] = useState(false);
-  const [cbError, setCbError] = useState(false);
   const [cbCats, setCbCats] = useState<TapestryCategory[]>([]);
   const [cbCatsLoading, setCbCatsLoading] = useState(false);
   const [cbCatsError, setCbCatsError] = useState(false);
-
-  // Búsqueda de productos Condis (espejo)
-  const [coSearch, setCoSearch] = useState('');
-  const [coResults, setCoResults] = useState<CondisProduct[]>([]);
-  const [coLoading, setCoLoading] = useState(false);
-  const [coError, setCoError] = useState(false);
-
-  // Categorías Condis (espejo)
   const [coCats, setCoCats] = useState<CondisCategory[]>([]);
   const [coCatsLoading, setCoCatsLoading] = useState(false);
   const [coCatsError, setCoCatsError] = useState(false);
-
-  // Búsqueda de productos Ametller Origen (espejo)
-  const [amSearch, setAmSearch] = useState('');
-  const [amResults, setAmResults] = useState<AmetllerProduct[]>([]);
-  const [amLoading, setAmLoading] = useState(false);
-  const [amError, setAmError] = useState(false);
-
-  // Categorías Ametller (espejo)
   const [amCats, setAmCats] = useState<AmetllerCategory[]>([]);
   const [amCatsLoading, setAmCatsLoading] = useState(false);
   const [amCatsError, setAmCatsError] = useState(false);
-
-  // Búsqueda de productos Aldi (espejo)
-  const [alSearch, setAlSearch] = useState('');
-  const [alResults, setAlResults] = useState<AldiProduct[]>([]);
-  const [alLoading, setAlLoading] = useState(false);
-  const [alError, setAlError] = useState(false);
-
-  // Categorías Aldi (espejo)
   const [alCats, setAlCats] = useState<AldiCategory[]>([]);
   const [alCatsLoading, setAlCatsLoading] = useState(false);
   const [alCatsError, setAlCatsError] = useState(false);
-
-  // Búsqueda + categorías Lidl (espejo Product Catalog).
-  const [liSearch, setLiSearch] = useState('');
-  const [liResults, setLiResults] = useState<LidlProduct[]>([]);
-  const [liLoading, setLiLoading] = useState(false);
-  const [liError, setLiError] = useState(false);
   const [liCats, setLiCats] = useState<LidlCategory[]>([]);
   const [liCatsLoading, setLiCatsLoading] = useState(false);
   const [liCatsError, setLiCatsError] = useState(false);
-
-  // BM se resuelve por el código postal exacto del perfil.
-  const [bmSearch, setBmSearch] = useState('');
-  const [bmResults, setBmResults] = useState<BmProduct[]>([]);
-  const [bmLoading, setBmLoading] = useState(false);
-  const [bmError, setBmError] = useState(false);
   const [bmCats, setBmCats] = useState<BmCategory[]>([]);
   const [bmCatsLoading, setBmCatsLoading] = useState(false);
   const [bmCatsError, setBmCatsError] = useState(false);
-
-  const [ejSearch, setEjSearch] = useState('');
-  const [ejResults, setEjResults] = useState<EljamonProduct[]>([]);
-  const [ejLoading, setEjLoading] = useState(false);
-  const [ejError, setEjError] = useState(false);
+  const [hiperberCats, setHiperberCats] = useState<HiperberCategory[]>([]);
+  const [hiperberCatsLoading, setHiperberCatsLoading] = useState(false);
+  const [hiperberCatsError, setHiperberCatsError] = useState(false);
   const [ejCats, setEjCats] = useState<EljamonCategory[]>([]);
   const [ejCatsLoading, setEjCatsLoading] = useState(false);
   const [ejCatsError, setEjCatsError] = useState(false);
-
-  const [gaSearch, setGaSearch] = useState('');
-  const [gaResults, setGaResults] = useState<GadisProduct[]>([]);
-  const [gaLoading, setGaLoading] = useState(false);
-  const [gaError, setGaError] = useState(false);
   const [gaCats, setGaCats] = useState<GadisCategory[]>([]);
   const [gaCatsLoading, setGaCatsLoading] = useState(false);
   const [gaCatsError, setGaCatsError] = useState(false);
-  const [frSearch, setFrSearch] = useState('');
-  const [frResults, setFrResults] = useState<FroizProduct[]>([]);
-  const [frLoading, setFrLoading] = useState(false);
-  const [frError, setFrError] = useState(false);
   const [frCats, setFrCats] = useState<FroizCategory[]>([]);
   const [frCatsLoading, setFrCatsLoading] = useState(false);
   const [frCatsError, setFrCatsError] = useState(false);
-  const [ahSearch, setAhSearch] = useState('');
-  const [ahResults, setAhResults] = useState<AhorramasProduct[]>([]);
-  const [ahLoading, setAhLoading] = useState(false);
-  const [ahError, setAhError] = useState(false);
   const [ahCats, setAhCats] = useState<AhorramasCategory[]>([]);
   const [ahCatsLoading, setAhCatsLoading] = useState(false);
   const [ahCatsError, setAhCatsError] = useState(false);
-
-  // Búsqueda de productos HiperDino (espejo)
-  const [hdSearch, setHdSearch] = useState('');
-  const [hdResults, setHdResults] = useState<HiperdinoProduct[]>([]);
-  const [hdLoading, setHdLoading] = useState(false);
-  const [hdError, setHdError] = useState(false);
-
-  // Categorías HiperDino (espejo)
   const [hdCats, setHdCats] = useState<HiperdinoCategory[]>([]);
   const [hdCatsLoading, setHdCatsLoading] = useState(false);
   const [hdCatsError, setHdCatsError] = useState(false);
-
-  // Búsqueda de productos Alcampo (espejo)
-  const [acSearch, setAcSearch] = useState('');
-  const [acResults, setAcResults] = useState<AlcampoProduct[]>([]);
-  const [acLoading, setAcLoading] = useState(false);
-  const [acError, setAcError] = useState(false);
-
-  // Categorías Alcampo (espejo)
   const [acCats, setAcCats] = useState<AlcampoCategory[]>([]);
   const [acCatsLoading, setAcCatsLoading] = useState(false);
   const [acCatsError, setAcCatsError] = useState(false);
-
-  // Búsqueda de productos Plusfresc (espejo)
-  const [pfSearch, setPfSearch] = useState('');
-  const [pfResults, setPfResults] = useState<PlusfrescProduct[]>([]);
-  const [pfLoading, setPfLoading] = useState(false);
-  const [pfError, setPfError] = useState(false);
-
-  // Categorías Plusfresc (espejo)
   const [pfCats, setPfCats] = useState<PlusfrescCategory[]>([]);
   const [pfCatsLoading, setPfCatsLoading] = useState(false);
   const [pfCatsError, setPfCatsError] = useState(false);
@@ -689,6 +462,8 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
   const [browseCursor, setBrowseCursor] = useState<BrowseCursor | null>(null);
   const [browseLoading, setBrowseLoading] = useState(false); // página inicial
   const [browseMore, setBrowseMore] = useState(false);       // páginas siguientes
+  const [browseFailed, setBrowseFailed] = useState<CatalogStore[]>([]);
+  const [browseReload, setBrowseReload] = useState(0);
   const [browseError, setBrowseError] = useState(false);
   const browseInitialController = useRef<AbortController | null>(null);
   const browseMoreController = useRef<AbortController | null>(null);
@@ -696,36 +471,11 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     browseInitialController.current?.abort();
     browseMoreController.current?.abort();
   }, []);
-  const [storeSearchExtra, setStoreSearchExtra] = useState<{ key: string; items: UIProduct[] }>(
-    { key: '', items: [] },
-  );
-  const [storeSearchMore, setStoreSearchMore] = useState(false);
-  const [exhaustedStoreSearchKey, setExhaustedStoreSearchKey] = useState<string | null>(null);
-  const storeSearchMoreController = useRef<AbortController | null>(null);
-  // Texto de búsqueda del súper activo: con <2 letras estamos en modo navegación.
-  const prodQuery = store === 'all'
-    ? allSearch
-    : { mercadona: prodSearch, esclat: bpSearch, carrefour: cfSearch, bonarea: baSearch, consum: csSearch, dia: ddSearch, sorli: soSearch, eroski: ekSearch, caprabo: cbSearch, condis: coSearch, ametller: amSearch, aldi: alSearch, lidl: liSearch, bm: bmSearch, eljamon: ejSearch, gadis: gaSearch, froiz: frSearch, ahorramas: ahSearch, hiperdino: hdSearch, alcampo: acSearch, plusfresc: pfSearch }[store];
-  const activeStoreSearchKey = `${searchGeneration}:${store}:${prodQuery.trim()}:${lang}:${region ?? 'all'}:${postalCode ?? 'none'}:${lidlStoreId ?? 'no-lidl'}:${productSearchOrder}`;
-  const activeStoreSearchKeyRef = useRef(activeStoreSearchKey);
-  activeStoreSearchKeyRef.current = activeStoreSearchKey;
-  // Setter de búsqueda de productos del súper activo (para la fila de búsqueda
-  // única que ahora vive en el chrome, en vez de una por bloque de súper).
-  const storeQuerySetters = { mercadona: setProdSearch, esclat: setBpSearch, carrefour: setCfSearch, bonarea: setBaSearch, consum: setCsSearch, dia: setDdSearch, sorli: setSoSearch, eroski: setEkSearch, caprabo: setCbSearch, condis: setCoSearch, ametller: setAmSearch, aldi: setAlSearch, lidl: setLiSearch, bm: setBmSearch, eljamon: setEjSearch, gadis: setGaSearch, froiz: setFrSearch, ahorramas: setAhSearch, hiperdino: setHdSearch, alcampo: setAcSearch, plusfresc: setPfSearch };
-  const setProdQuery = store === 'all' ? setAllSearch : storeQuerySetters[store];
   const visibleProductQuery = prodQuery.trim();
   const showProductQueryInHeader = productQueryInHeader
     && tab === 'productos'
     && visibleProductQuery.length > 0;
   const productQueryReveal = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    storeSearchMoreController.current?.abort();
-    storeSearchMoreController.current = null;
-    setStoreSearchMore(false);
-    setExhaustedStoreSearchKey(null);
-    setStoreSearchExtra({ key: activeStoreSearchKey, items: [] });
-  }, [activeStoreSearchKey]);
 
   useEffect(() => {
     const target = showProductQueryInHeader ? 1 : 0;
@@ -771,7 +521,6 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
   const browseOrder: ProductBrowseOrder = productSortField === 'pricePerUnit'
     ? (activeProductOrder === 'desc' ? 'pricePerUnitDesc' : 'pricePerUnitAsc')
     : (activeProductOrder === 'desc' ? 'priceDesc' : 'priceAsc');
-  const glutenPageOrder: ProductBrowseOrder = browseOrder;
   const compareActiveProducts = useMemo(
     () => productSortField === 'pricePerUnit'
       ? compareProductsByPricePerUnit(activeProductOrder)
@@ -787,43 +536,22 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     }
     return compareProductsByPrice(productSearchOrder === 'priceAsc' ? 'asc' : 'desc');
   }, [productSearchOrder]);
-  const orderedGlutenProducts = useMemo(() => {
-    if (!glutenOnly || !GLUTEN_FILTER_STORES.has(store)) return [];
-    const queryWords = prodQuery.trim().length >= 2
-      ? prodQuery.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(Boolean)
-      : [];
-    const matching = glutenResults.filter((product) => {
-      if (queryWords.length === 0) return true;
-      const normalizedName = product.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      return queryWords.every((word) => normalizedName.includes(word));
-    });
-    if (queryWords.length === 0) return matching.sort(compareActiveProducts);
-    if (productSearchOrder !== 'relevance') return matching.sort(compareSearchProducts!);
-    return matching.sort((a, b) => {
-      const scoreDifference = relevanceScore(b.name, prodQuery) - relevanceScore(a.name, prodQuery);
-      return scoreDifference || compareByName(a.name, b.name);
-    });
-  }, [glutenOnly, store, prodQuery, glutenResults, compareActiveProducts, compareSearchProducts, productSearchOrder]);
-  const allSearchComparator = useCallback((query: string) => {
-    if (compareSearchProducts) return compareSearchProducts;
-    return (a: UIProduct, b: UIProduct) => {
-      const scoreDifference = relevanceScore(b.name, query) - relevanceScore(a.name, query);
-      if (scoreDifference !== 0) return scoreDifference;
-      const nameDifference = compareByName(a.name, b.name);
-      if (nameDifference !== 0) return nameDifference;
-      const storeDifference = CATALOG_STORE_KEYS.indexOf(a.store) - CATALOG_STORE_KEYS.indexOf(b.store);
-      return storeDifference !== 0 ? storeDifference : a.id.localeCompare(b.id);
-    };
-  }, [compareSearchProducts]);
+  const search = useCatalogProductSearch({
+    store, accessibleStores, language: lang, region, postalCode, lidlStoreId,
+    query: prodQuery, glutenOnly,
+    order: visibleProductQuery.length < 2 ? browseOrder : productSearchOrder,
+    comparePrice: visibleProductQuery.length < 2 ? compareActiveProducts : compareSearchProducts,
+  });
   const enabledStoresKey = accessibleStores.join(',');
-  const activeAllSearchKey = `${searchGeneration}:${allSearch.trim()}:${lang}:${region ?? 'all'}:${postalCode ?? 'none'}:${lidlStoreId ?? 'no-lidl'}:${productSearchOrder}:${enabledStoresKey}`;
   const activeBrowseKey = `${searchGeneration}:` + browseCacheKey(
     store, lang, region, postalCode, lidlStoreId, `${productSortField}:${activeProductOrder}`,
   ) + (store === 'all' ? `:${enabledStoresKey}` : '');
-  const allBrowsePager = useRef<MultiStorePager<UIProduct> | null>(null);
+  const allBrowsePager = useRef<MultiStorePager<UIProduct, CatalogStore> | null>(null);
   const allBrowseRequestKey = useRef<string | null>(null);
-  const activeBrowseKeyRef = useRef(activeBrowseKey);
-  activeBrowseKeyRef.current = activeBrowseKey;
+  const activeBrowseKeyRef = useRef<string | null>(null);
+  activeBrowseKeyRef.current = browseEnabled && !glutenOnly ? activeBrowseKey : null;
+  const visibleCursor = useRef<BrowseCursor | null>(null);
+  visibleCursor.current = browseCursor;
 
   // La consulta depende del contexto de datos, no de la pestaña visible.
   // Visitar Categorías conserva páginas, cursor y peticiones en curso.
@@ -834,6 +562,7 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     browseMoreController.current?.abort();
     browseInitialController.current = null;
     browseMoreController.current = null;
+    setBrowseFailed([]);
     if (!browseEnabled || (GLUTEN_FILTER_STORES.has(store) && glutenOnly)) {
       setBrowseMore(false);
       return;
@@ -863,10 +592,13 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
         .then((items) => {
           if (cancelled || activeBrowseKeyRef.current !== requestKey) return;
           setBrowse(items);
+          setBrowseFailed(pager.failedStores());
           setBrowseCursor(pager.hasMore() ? { name: 0, id: 'all' } : null);
         })
         .catch(() => {
-          if (!cancelled) setBrowseError(true);
+          if (cancelled) return;
+          setBrowseFailed(pager.failedStores());
+          setBrowseError(true);
         })
         .finally(() => {
           if (cancelled) return;
@@ -908,7 +640,9 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
         setBrowseError(false);
       })
       .catch(() => {
-        if (!cancelled) setBrowseError(true);
+        if (cancelled) return;
+        setBrowseFailed([store]);
+        setBrowseError(true);
       })
       .finally(() => {
         if (cancelled) return;
@@ -921,13 +655,19 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     };
   }, [
     store, browseEnabled, lang, region, postalCode, lidlStoreId, activeBrowseKey, browseOrder,
-    compareActiveProducts, accessibleStores, glutenOnly,
+    compareActiveProducts, accessibleStores, glutenOnly, browseReload,
   ]);
 
   // Siguiente página keyset al llegar al final de la lista.
-  const loadMoreBrowse = () => {
-    if (tab !== 'productos' || !browseEnabled || browseLoading || browseMore || browseCursor == null
-      || browseMoreController.current) return;
+  const loadMoreBrowse = (retry = false) => {
+    // FlashList puede entregar un fin de lista de la tienda o la página anterior.
+    if (activeBrowseKeyRef.current !== activeBrowseKey || visibleCursor.current !== browseCursor
+      || !browseMode || browseLoading || browseMore || browseMoreController.current) return;
+    if (retry && store !== 'all' && browseCursor == null) {
+      setBrowseReload((value) => value + 1);
+      return;
+    }
+    if (!retry && (browseCursor == null || (store !== 'all' && browseFailed.length))) return;
     const requestKey = activeBrowseKey;
     const controller = new AbortController();
     browseMoreController.current = controller;
@@ -940,17 +680,26 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
         setBrowseMore(false);
         return;
       }
-      pager.nextPage(50, controller.signal)
+      const readPage = retry ? pager.retryFailed : pager.nextPage;
+      readPage(50, controller.signal)
         .then((items) => {
           if (controller.signal.aborted || activeBrowseKeyRef.current !== requestKey) return;
-          setBrowse((prev) => [...prev, ...items]);
-          setBrowseCursor(pager.hasMore() ? { name: 0, id: 'all' } : null);
+          setBrowse((prev) => {
+            const seen = new Set(prev.map((p) => `${p.store}:${p.id}`));
+            const next = prev.concat(items.filter((p) => !seen.has(`${p.store}:${p.id}`)));
+            const crossed = prev.length && items.length && compareActiveProducts(prev[prev.length - 1], items[0]) > 0;
+            return retry || crossed ? next.sort(compareActiveProducts) : next;
+          });
+          setBrowseError(false);
         })
         .catch(() => { /* conserva lo ya cargado */ })
         .finally(() => {
           if (browseMoreController.current !== controller) return;
           browseMoreController.current = null;
-          if (activeBrowseKeyRef.current === requestKey) setBrowseMore(false);
+          if (activeBrowseKeyRef.current !== requestKey) return;
+          setBrowseFailed(pager.failedStores());
+          setBrowseCursor(pager.hasMore() ? { name: 0, id: 'all' } : null);
+          setBrowseMore(false);
         });
       return;
     }
@@ -959,10 +708,16 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     loadBrowsePage(store, cursor, region, postalCode, lidlStoreId, controller.signal, browseOrder)
       .then(({ items, nextCursor }) => {
         if (controller.signal.aborted || activeBrowseKeyRef.current !== requestKey) return;
-        setBrowse((prev) => [...prev, ...items]);
+        setBrowse((prev) => {
+          const seen = new Set(prev.map((product) => product.id));
+          return prev.concat(items.filter((product) => !seen.has(product.id)));
+        });
         setBrowseCursor(nextCursor);
+        setBrowseFailed([]);
       })
-      .catch(() => { /* conserva lo ya cargado */ })
+      .catch(() => {
+        if (!controller.signal.aborted && activeBrowseKeyRef.current === requestKey) setBrowseFailed([store]);
+      })
       .finally(() => {
         if (browseMoreController.current !== controller) return;
         browseMoreController.current = null;
@@ -983,83 +738,11 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     return startCategoryLoad(fetchBonpreuCategoryTree, setBpCats, setBpCatsLoading, setBpCatsError);
   }, [store, tab, lang, bpCats.length]);
 
-  // Mercadona: búsqueda server-side con debounce (antes barría ~100 subcategorías).
-  useEffect(() => {
-    if (store !== 'mercadona' || glutenOnly) return;
-    return startProductSearch(prodSearch, (q, signal) => searchProducts(q, region, 50, signal, 0, productSearchOrder), setProdResults, setProdLoading, setProdError);
-  }, [searchGeneration, store, prodSearch, lang, region, productSearchOrder, glutenOnly]);
-
-  useEffect(() => {
-    if (!GLUTEN_FILTER_STORES.has(store) || !glutenOnly || productSelection) return;
-    const controller = new AbortController();
-    let cancelled = false;
-    setGlutenResults([]);
-    setGlutenResultsStore(null);
-    setGlutenLoading(true);
-    setGlutenError(false);
-    const publishPage = (page: UIProduct[]) => {
-      if (cancelled) return;
-      setGlutenResults((current) => [...current, ...page]);
-      setGlutenResultsStore(store);
-    };
-    const loadProducts = async () => {
-      const signal = controller.signal;
-      const loaders: Partial<Record<StoreKey, () => Promise<unknown>>> = {
-        mercadona: () => fetchMercadonaGlutenFreeProducts(region, signal, (page) => publishPage(page.map((item) => mercadonaToUI(item))), glutenPageOrder),
-        alcampo: () => fetchAlcampoGlutenFreeProducts(signal, (page) => publishPage(page.map(alcampoToUI)), glutenPageOrder),
-        ametller: () => fetchAmetllerGlutenFreeProducts(signal, (page) => publishPage(page.map(ametllerToUI)), glutenPageOrder),
-        eljamon: () => fetchEljamonGlutenFreeProducts(signal, (page) => publishPage(page.map(eljamonToUI)), glutenPageOrder),
-        hiperdino: () => fetchHiperdinoGlutenFreeProducts(signal, (page) => publishPage(page.map(hiperdinoToUI)), glutenPageOrder),
-        lidl: () => fetchLidlGlutenFreeProducts(lidlStoreId, signal, (page) => publishPage(page.map(lidlToUI)), glutenPageOrder),
-        esclat: () => fetchBonpreuGlutenFreeProducts(signal, (page) => publishPage(page.map(bonpreuToUI)), glutenPageOrder),
-        bonarea: () => fetchBonareaGlutenFreeProducts(signal, (page) => publishPage(page.map(bonareaToUI)), glutenPageOrder),
-        carrefour: () => fetchCarrefourGlutenFreeProducts(region, signal, (page) => publishPage(page.map(carrefourToUI)), glutenPageOrder),
-        aldi: () => fetchAldiGlutenFreeProducts(signal, (page) => publishPage(page.map(aldiToUI)), glutenPageOrder),
-        condis: () => fetchCondisGlutenFreeProducts(signal, (page) => publishPage(page.map(condisToUI)), glutenPageOrder),
-        dia: () => fetchDiaGlutenFreeProducts(region, signal, (page) => publishPage(page.map(diaToUI)), glutenPageOrder),
-        froiz: () => fetchFroizGlutenFreeProducts(signal, (page) => publishPage(page.map(froizToUI)), glutenPageOrder),
-        gadis: () => fetchGadisGlutenFreeProducts(signal, (page) => publishPage(page.map(gadisToUI)), glutenPageOrder),
-        plusfresc: () => fetchPlusfrescGlutenFreeProducts(postalCode, signal, (page) => publishPage(page.map(plusfrescToUI)), glutenPageOrder),
-        sorli: () => fetchSorliGlutenFreeProducts(signal, (page) => publishPage(page.map(sorliToUI)), glutenPageOrder),
-        ahorramas: () => fetchAhorramasGlutenFreeProducts(signal, (page) => publishPage(page.map(ahorramasToUI)), glutenPageOrder),
-        bm: () => fetchBmGlutenFreeProducts(postalCode, signal, (page) => publishPage(page.map(bmToUI)), glutenPageOrder),
-        caprabo: () => fetchCapraboGlutenFreeProducts(signal, (page) => publishPage(page.map(capraboToUI)), glutenPageOrder),
-        consum: () => fetchConsumGlutenFreeProducts(region, postalCode, signal, (page) => publishPage(page.map(consumToUI)), glutenPageOrder),
-        eroski: () => fetchEroskiGlutenFreeProducts(signal, (page) => publishPage(page.map(eroskiToUI)), glutenPageOrder),
-      };
-      const load = loaders[store];
-      if (!load) throw new Error(`Unsupported gluten-free catalog: ${store}`);
-      await load();
-    };
-    loadProducts()
-      .then(() => {
-        if (!cancelled) setGlutenResultsStore(store);
-      })
-      .catch(() => { if (!cancelled) { setGlutenError(true); setGlutenResultsStore(store); } })
-      .finally(() => { if (!cancelled) setGlutenLoading(false); });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [store, glutenOnly, glutenReload, region, postalCode, lidlStoreId, lang, productSelection, glutenPageOrder]);
-
-  // BonpreuEsclat: búsqueda server-side con debounce.
-  useEffect(() => {
-    if (store !== 'esclat' || glutenOnly) return;
-    return startProductSearch(bpSearch, (q, signal) => searchBonpreuProducts(q, 50, signal, 0, productSearchOrder), setBpResults, setBpLoading, setBpError);
-  }, [searchGeneration, store, bpSearch, lang, productSearchOrder, glutenOnly]);
-
   // Carga perezosa de categorías Carrefour la primera vez que se entra a esa tienda.
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'carrefour' || cfCats.length > 0) return;
     return startCategoryLoad(fetchCarrefourCategoryTree, setCfCats, setCfCatsLoading, setCfCatsError);
   }, [store, tab, cfCats.length]);
-
-  // Carrefour: búsqueda server-side con debounce.
-  useEffect(() => {
-    if (store !== 'carrefour' || glutenOnly) return;
-    return startProductSearch(cfSearch, (q, signal) => searchCarrefourProducts(q, region, 50, signal, 0, productSearchOrder), setCfResults, setCfLoading, setCfError);
-  }, [searchGeneration, store, cfSearch, region, productSearchOrder, glutenOnly]);
 
   // Carga perezosa de categorías bonÀrea la primera vez que se entra a esa tienda.
   useEffect(() => { setBaCats([]); }, [lang]);
@@ -1068,35 +751,17 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     return startCategoryLoad(fetchBonareaCategoryTree, setBaCats, setBaCatsLoading, setBaCatsError);
   }, [store, tab, lang, baCats.length]);
 
-  // bonÀrea: búsqueda server-side con debounce.
-  useEffect(() => {
-    if (store !== 'bonarea' || glutenOnly) return;
-    return startProductSearch(baSearch, (q, signal) => searchBonareaProducts(q, 50, signal, 0, productSearchOrder), setBaResults, setBaLoading, setBaError);
-  }, [searchGeneration, store, baSearch, lang, productSearchOrder, glutenOnly]);
-
   // Carga perezosa de categorías Consum la primera vez que se entra a esa tienda.
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'consum' || csCats.length > 0) return;
     return startCategoryLoad(fetchConsumCategoryTree, setCsCats, setCsCatsLoading, setCsCatsError);
   }, [store, tab, csCats.length]);
 
-  // Consum: búsqueda server-side con debounce.
-  useEffect(() => {
-    if (store !== 'consum' || glutenOnly) return;
-    return startProductSearch(csSearch, (q, signal) => searchConsumProducts(q, region, postalCode, 50, signal, 0, productSearchOrder), setCsResults, setCsLoading, setCsError);
-  }, [searchGeneration, store, csSearch, region, postalCode, productSearchOrder, glutenOnly]);
-
   // Carga perezosa de categorías Dia la primera vez que se entra a esa tienda.
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'dia' || ddCats.length > 0) return;
     return startCategoryLoad(fetchDiaCategoryTree, setDdCats, setDdCatsLoading, setDdCatsError);
   }, [store, tab, ddCats.length]);
-
-  // Dia: búsqueda server-side con debounce.
-  useEffect(() => {
-    if (store !== 'dia' || glutenOnly) return;
-    return startProductSearch(ddSearch, (q, signal) => searchDiaProducts(q, region, 50, signal, 0, productSearchOrder), setDdResults, setDdLoading, setDdError);
-  }, [searchGeneration, store, ddSearch, region, productSearchOrder, glutenOnly]);
 
   // Carga perezosa de categorías Sorli la primera vez que se entra a esa tienda.
   useEffect(() => { setSoCats([]); }, [lang]);
@@ -1105,35 +770,17 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     return startCategoryLoad(fetchSorliCategoryTree, setSoCats, setSoCatsLoading, setSoCatsError);
   }, [store, tab, lang, soCats.length]);
 
-  // Sorli: búsqueda server-side con debounce (bilingüe: re-busca al cambiar idioma).
-  useEffect(() => {
-    if (store !== 'sorli' || glutenOnly) return;
-    return startProductSearch(soSearch, (q, signal) => searchSorliProducts(q, 50, signal, 0, productSearchOrder), setSoResults, setSoLoading, setSoError);
-  }, [searchGeneration, store, soSearch, lang, productSearchOrder, glutenOnly]);
-
   // Carga perezosa de categorías Eroski la primera vez que se entra a esa tienda.
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'eroski' || ekCats.length > 0) return;
     return startCategoryLoad(fetchEroskiCategoryTree, setEkCats, setEkCatsLoading, setEkCatsError);
   }, [store, tab, ekCats.length]);
 
-  // Eroski: búsqueda server-side con debounce.
-  useEffect(() => {
-    if (store !== 'eroski' || glutenOnly) return;
-    return startProductSearch(ekSearch, (q, signal) => searchEroskiProducts(q, 50, signal, 0, productSearchOrder), setEkResults, setEkLoading, setEkError);
-  }, [searchGeneration, store, ekSearch, productSearchOrder, glutenOnly]);
-
   // Carga perezosa de categorías Caprabo la primera vez que se entra a esa tienda.
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'caprabo' || cbCats.length > 0) return;
     return startCategoryLoad(fetchCapraboCategoryTree, setCbCats, setCbCatsLoading, setCbCatsError);
   }, [store, tab, cbCats.length]);
-
-  // Caprabo: búsqueda server-side con debounce.
-  useEffect(() => {
-    if (store !== 'caprabo' || glutenOnly) return;
-    return startProductSearch(cbSearch, (q, signal) => searchCapraboProducts(q, 50, signal, 0, productSearchOrder), setCbResults, setCbLoading, setCbError);
-  }, [searchGeneration, store, cbSearch, productSearchOrder, glutenOnly]);
 
   // Carga perezosa de categorías Condis la primera vez que se entra a esa tienda.
   useEffect(() => { setCoCats([]); }, [lang]);
@@ -1142,12 +789,6 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     return startCategoryLoad(fetchCondisCategoryTree, setCoCats, setCoCatsLoading, setCoCatsError);
   }, [store, tab, lang, coCats.length]);
 
-  // Condis: búsqueda server-side con debounce (bilingüe: re-busca al cambiar idioma).
-  useEffect(() => {
-    if (store !== 'condis' || glutenOnly) return;
-    return startProductSearch(coSearch, (q, signal) => searchCondisProducts(q, 50, signal, 0, productSearchOrder), setCoResults, setCoLoading, setCoError);
-  }, [searchGeneration, store, coSearch, lang, productSearchOrder, glutenOnly]);
-
   // Carga perezosa de categorías Ametller la primera vez que se entra a esa tienda.
   useEffect(() => { setAmCats([]); }, [lang]);
   useEffect(() => {
@@ -1155,103 +796,54 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     return startCategoryLoad(fetchAmetllerCategoryTree, setAmCats, setAmCatsLoading, setAmCatsError);
   }, [store, tab, lang, amCats.length]);
 
-  // Ametller: búsqueda server-side con debounce (bilingüe: re-busca al cambiar idioma).
-  useEffect(() => {
-    if (store !== 'ametller' || glutenOnly) return;
-    return startProductSearch(amSearch, (q, signal) => searchAmetllerProducts(q, 50, signal, 0, productSearchOrder), setAmResults, setAmLoading, setAmError);
-  }, [searchGeneration, store, amSearch, lang, productSearchOrder, glutenOnly]);
-
   // Carga perezosa de categorías Aldi la primera vez que se entra a esa tienda.
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'aldi' || alCats.length > 0) return;
     return startCategoryLoad(fetchAldiCategoryTree, setAlCats, setAlCatsLoading, setAlCatsError);
   }, [store, tab, alCats.length]);
 
-  // Aldi: búsqueda server-side con debounce (es-only).
-  useEffect(() => {
-    if (store !== 'aldi' || glutenOnly) return;
-    return startProductSearch(alSearch, (q, signal) => searchAldiProducts(q, 50, signal, 0, productSearchOrder), setAlResults, setAlLoading, setAlError);
-  }, [searchGeneration, store, alSearch, productSearchOrder, glutenOnly]);
-
-  useEffect(() => { setLiCats([]); setLiResults([]); }, [lidlStoreId]);
+  useEffect(() => { setLiCats([]); }, [lidlStoreId]);
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'lidl' || liCats.length > 0) return;
     return startCategoryLoad((signal) => fetchLidlCategoryTree(lidlStoreId, signal), setLiCats, setLiCatsLoading, setLiCatsError);
   }, [store, tab, liCats.length, lidlStoreId]);
-  useEffect(() => {
-    if (store !== 'lidl' || glutenOnly) return;
-    return startProductSearch(liSearch, (q, signal) => searchLidlProducts(q, 50, signal, 0, productSearchOrder, lidlStoreId), setLiResults, setLiLoading, setLiError);
-  }, [searchGeneration, store, liSearch, productSearchOrder, lidlStoreId, glutenOnly]);
-
-  useEffect(() => { setBmCats([]); setBmResults([]); }, [postalCode]);
+  useEffect(() => { setBmCats([]); }, [postalCode]);
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'bm' || bmCats.length > 0) return;
     return startCategoryLoad(fetchBmCategoryTree, setBmCats, setBmCatsLoading, setBmCatsError);
   }, [store, tab, bmCats.length, postalCode]);
+  useEffect(() => { setHiperberCats([]); }, [postalCode]);
   useEffect(() => {
-    if (store !== 'bm' || glutenOnly) return;
-    return startProductSearch(bmSearch, (query, signal) => searchBmProducts(query, postalCode, 50, signal, 0, productSearchOrder), setBmResults, setBmLoading, setBmError);
-  }, [searchGeneration, store, bmSearch, postalCode, productSearchOrder, glutenOnly]);
-
+    if (tab !== 'categorias' || store !== 'hiperber' || hiperberCats.length > 0) return;
+    return startCategoryLoad((signal) => fetchHiperberCategoryTree(signal, postalCode), setHiperberCats, setHiperberCatsLoading, setHiperberCatsError);
+  }, [store, tab, hiperberCats.length, postalCode]);
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'eljamon' || ejCats.length > 0) return;
     return startCategoryLoad(fetchEljamonCategoryTree, setEjCats, setEjCatsLoading, setEjCatsError);
   }, [store, tab, ejCats.length]);
   useEffect(() => {
-    if (store !== 'eljamon' || glutenOnly) return;
-    return startProductSearch(ejSearch, (query, signal) => searchEljamonProducts(query, 50, signal, 0, productSearchOrder), setEjResults, setEjLoading, setEjError);
-  }, [searchGeneration, store, ejSearch, productSearchOrder, glutenOnly]);
-
-  useEffect(() => {
     if (tab !== 'categorias' || store !== 'gadis' || gaCats.length > 0) return;
     return startCategoryLoad(fetchGadisCategoryTree, setGaCats, setGaCatsLoading, setGaCatsError);
   }, [store, tab, gaCats.length]);
-  useEffect(() => {
-    if (store !== 'gadis' || glutenOnly) return;
-    return startProductSearch(gaSearch, (q, signal) => searchGadisProducts(q, 50, signal, 0, productSearchOrder), setGaResults, setGaLoading, setGaError);
-  }, [searchGeneration, store, gaSearch, productSearchOrder, glutenOnly]);
-
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'froiz' || frCats.length > 0) return;
     return startCategoryLoad(fetchFroizCategoryTree, setFrCats, setFrCatsLoading, setFrCatsError);
   }, [store, tab, frCats.length]);
   useEffect(() => {
-    if (store !== 'froiz' || glutenOnly) return;
-    return startProductSearch(frSearch, (q, signal) => searchFroizProducts(q, 50, signal, 0, productSearchOrder), setFrResults, setFrLoading, setFrError);
-  }, [searchGeneration, store, frSearch, productSearchOrder, glutenOnly]);
-
-  useEffect(() => {
     if (tab !== 'categorias' || store !== 'ahorramas' || ahCats.length > 0) return;
     return startCategoryLoad(fetchAhorramasCategoryTree, setAhCats, setAhCatsLoading, setAhCatsError);
   }, [store, tab, ahCats.length]);
-  useEffect(() => {
-    if (store !== 'ahorramas' || glutenOnly) return;
-    return startProductSearch(ahSearch, (q, signal) => searchAhorramasProducts(q, 50, signal, 0, productSearchOrder), setAhResults, setAhLoading, setAhError);
-  }, [searchGeneration, store, ahSearch, productSearchOrder, glutenOnly]);
-
   // Carga perezosa de categorías HiperDino la primera vez que se entra a esa tienda.
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'hiperdino' || hdCats.length > 0) return;
     return startCategoryLoad(fetchHiperdinoCategoryTree, setHdCats, setHdCatsLoading, setHdCatsError);
   }, [store, tab, hdCats.length]);
 
-  // HiperDino: búsqueda server-side con debounce (es-only).
-  useEffect(() => {
-    if (store !== 'hiperdino' || glutenOnly) return;
-    return startProductSearch(hdSearch, (q, signal) => searchHiperdinoProducts(q, 50, signal, 0, productSearchOrder), setHdResults, setHdLoading, setHdError);
-  }, [searchGeneration, store, hdSearch, productSearchOrder, glutenOnly]);
-
   // Carga perezosa de categorías Alcampo la primera vez que se entra a esa tienda.
   useEffect(() => {
     if (tab !== 'categorias' || store !== 'alcampo' || acCats.length > 0) return;
     return startCategoryLoad(fetchAlcampoCategoryTree, setAcCats, setAcCatsLoading, setAcCatsError);
   }, [store, tab, acCats.length]);
-
-  // Alcampo: búsqueda server-side con debounce (es-only).
-  useEffect(() => {
-    if (store !== 'alcampo') return;
-    return startProductSearch(acSearch, (q, signal) => searchAlcampoProducts(q, 50, signal, 0, productSearchOrder), setAcResults, setAcLoading, setAcError);
-  }, [searchGeneration, store, acSearch, productSearchOrder]);
 
   // Carga perezosa de categorías Plusfresc la primera vez que se entra a esa tienda.
   useEffect(() => { setPfCats([]); }, [lang]);
@@ -1260,188 +852,7 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     return startCategoryLoad(fetchPlusfrescCategoryTree, setPfCats, setPfCatsLoading, setPfCatsError);
   }, [store, tab, lang, pfCats.length]);
 
-  // Plusfresc: búsqueda server-side con debounce (bilingüe: re-busca al cambiar idioma).
-  useEffect(() => {
-    if (store !== 'plusfresc' || glutenOnly) return;
-    return startProductSearch(pfSearch, (q, signal) => searchPlusfrescProducts(q, postalCode, 50, signal, 0, productSearchOrder), setPfResults, setPfLoading, setPfError);
-  }, [searchGeneration, store, pfSearch, lang, postalCode, productSearchOrder, glutenOnly]);
-
-  useLayoutEffect(() => {
-    setProdResults([]);
-    setBpResults([]);
-    setCfResults([]);
-    setBaResults([]);
-    setCsResults([]);
-    setDdResults([]);
-    setSoResults([]);
-    setEkResults([]);
-    setCbResults([]);
-    setCoResults([]);
-    setAmResults([]);
-    setAlResults([]);
-    setLiResults([]);
-    setBmResults([]);
-    setEjResults([]);
-    setGaResults([]);
-    setFrResults([]);
-    setAhResults([]);
-    setHdResults([]);
-    setAcResults([]);
-    setPfResults([]);
-    setAllResults([]);
-  }, [searchGeneration]);
-
-  const loadMoreStoreSearch = (offset: number) => {
-    if (
-      store === 'all'
-      || prodQuery.trim().length < 2
-      || storeSearchMore
-      || storeSearchMoreController.current != null
-      || exhaustedStoreSearchKey === activeStoreSearchKey
-    ) return;
-    const requestKey = activeStoreSearchKey;
-    const selectedStore = store;
-    const controller = new AbortController();
-    storeSearchMoreController.current = controller;
-    setStoreSearchMore(true);
-    loadStoreSearch(
-      selectedStore,
-      prodQuery,
-      region,
-      postalCode,
-      lidlStoreId,
-      controller.signal,
-      50,
-      offset,
-      productSearchOrder,
-    )
-      .then((page) => {
-        if (requestKey !== activeStoreSearchKeyRef.current) return;
-        if (page.length < 50) setExhaustedStoreSearchKey(requestKey);
-        setStoreSearchExtra((current) => {
-          const previous = current.key === requestKey ? current.items : [];
-          const seen = new Set(previous.map((product) => `${product.store}:${product.id}`));
-          return {
-            key: requestKey,
-            items: [
-              ...previous,
-              ...page.filter((product) => !seen.has(`${product.store}:${product.id}`)),
-            ],
-          };
-        });
-      })
-      .catch(() => { /* conserva las páginas ya cargadas */ })
-      .finally(() => {
-        if (storeSearchMoreController.current === controller) {
-          storeSearchMoreController.current = null;
-        }
-        if (requestKey === activeStoreSearchKeyRef.current) setStoreSearchMore(false);
-      });
-  };
-
-  // "Todos": lanza la misma búsqueda en los súpers permitidos, mezcla con el
-  // orden activo y amplía el máximo global en páginas de 50 resultados. El
-  // paginador conserva los sobrantes por tienda: no vuelve a descargar desde
-  // offset 0 en cada onEndReached.
-  const loadMoreAllSearch = () => {
-    if (
-      store !== 'all'
-      || allSearch.trim().length < 2
-      || allLoading
-      || allSearchMore
-      || allSearchExhausted
-      || allResults.length >= ALL_SEARCH_MAX_RESULTS
-    ) return;
-    const pager = allSearchPagerKey.current === activeAllSearchKey
-      ? allSearchPager.current
-      : null;
-    if (!pager) return;
-    const controller = new AbortController();
-    allSearchMoreController.current?.abort();
-    allSearchMoreController.current = controller;
-    setAllSearchMore(true);
-    const remaining = Math.min(50, ALL_SEARCH_MAX_RESULTS - allResults.length);
-    pager.nextPage(remaining, controller.signal)
-      .then((items) => {
-        if (allSearchPagerKey.current !== activeAllSearchKey) return;
-        setAllResults((current) => {
-          const seen = new Set(current.map((product) => `${product.store}:${product.id}`));
-          const unique = items.filter((product) => !seen.has(`${product.store}:${product.id}`));
-          const next = [...current, ...unique].slice(0, ALL_SEARCH_MAX_RESULTS);
-          if (unique.length === 0 || next.length >= ALL_SEARCH_MAX_RESULTS || !pager.hasMore()) {
-            setAllSearchExhausted(true);
-          }
-          return next;
-        });
-      })
-      .catch(() => { /* conserva los resultados ya cargados */ })
-      .finally(() => {
-        if (allSearchMoreController.current === controller) allSearchMoreController.current = null;
-        setAllSearchMore(false);
-      });
-  };
-
-  useEffect(() => {
-    if (store !== 'all') return;
-    setAllSearchMore(false);
-    setAllSearchExhausted(false);
-    allSearchMoreController.current?.abort();
-    allSearchPager.current = null;
-    allSearchPagerKey.current = null;
-    const cleanup = startProductSearch(
-      allSearch,
-      async (q, signal) => {
-        const pager = createMultiStorePager<UIProduct, CatalogStore, number>({
-          assertContext: () => assertCatalogSearchGeneration(searchGeneration),
-          stores: accessibleStores,
-          pageSize: 12,
-          loadPage: async (selectedStore, cursor, limit, pageSignal) => {
-            const offset = cursor ?? 0;
-            const items = await loadStoreSearch(
-              selectedStore,
-              q,
-              region,
-              postalCode,
-              lidlStoreId,
-              pageSignal,
-              limit,
-              offset,
-              productSearchOrder,
-            );
-            return {
-              items,
-              nextCursor: items.length < limit ? null : offset + items.length,
-            };
-          },
-          compare: allSearchComparator(q),
-        });
-        const items = await pager.nextPage(50, signal);
-        if (!signal.aborted) {
-          allSearchPager.current = pager;
-          allSearchPagerKey.current = activeAllSearchKey;
-          setAllSearchExhausted(!pager.hasMore());
-        }
-        return items;
-      },
-      setAllResults,
-      setAllLoading,
-      setAllError,
-    );
-    return () => {
-      cleanup?.();
-      allSearchMoreController.current?.abort();
-      if (allSearchPagerKey.current === activeAllSearchKey) {
-        allSearchPager.current = null;
-        allSearchPagerKey.current = null;
-      }
-      setAllSearchMore(false);
-    };
-  }, [
-    store, allSearch, lang, region, postalCode, lidlStoreId, productSearchOrder,
-    searchGeneration, activeAllSearchKey, allSearchComparator, enabledStoresKey, accessibleStores,
-  ]);
-
-  // Filtro de categorías por texto (cliente). Compartido por los 6 súpers: en la
+  // Filtro de categorías por texto (cliente). Compartido por los súpers: en la
   // pestaña de categorías solo se ve un súper a la vez, así que un único `catSearch` basta.
   const matchesCatSearch = (name: string) =>
     name.toLowerCase().includes(catSearch.trim().toLowerCase());
@@ -1506,6 +917,8 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
 
   const renderBmCategory = ({ item }: { item: BmCategory }) =>
     renderCatRow({ store: 'bm', refId: item.id, name: item.name, subcount: item.children.length, onOpen: () => goToMirrorSubcategories('bm', item) });
+  const renderHiperberCategory = ({ item }: { item: HiperberCategory }) =>
+    renderCatRow({ store: 'hiperber', refId: item.id, name: item.name, subcount: item.children.length, onOpen: () => goToMirrorSubcategories('hiperber', item) });
 
   const renderEjCategory = ({ item }: { item: EljamonCategory }) =>
     renderCatRow({ store: 'eljamon', refId: item.id, name: item.name, subcount: item.children.length, onOpen: () => goToMirrorSubcategories('eljamon', item) });
@@ -1528,21 +941,8 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
   const renderPfCategory = ({ item }: { item: PlusfrescCategory }) =>
     renderCatRow({ store: 'plusfresc', refId: item.id, name: item.name, subcount: item.children.length, onOpen: () => goToMirrorSubcategories('plusfresc', item) });
 
-  // Estados de un listado de búsqueda de productos (compartido).
-  const renderSearchStates = (search: string, loading: boolean, error: boolean, empty: boolean, list: React.ReactNode) => {
-    if (search.trim().length < 2)
-      return <View style={styles.centerBox}><Text style={styles.errorText}>{t('catalog.minLetters')}</Text></View>;
-    if (loading) return <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 48 + glassInset }} />;
-    if (error) return <View style={styles.centerBox}><Text style={styles.errorText}>{t('catalog.searchError')}</Text></View>;
-    if (empty) return <View style={styles.centerBox}><Text style={styles.errorText}>{t('catalog.noResults')}</Text></View>;
-    return list;
-  };
-
-  // Pestaña "Productos" de un súper: con texto (≥2 letras) → búsqueda server-side
-  // de siempre; sin texto → navegación alfabética del catálogo paginada (browse).
-  const renderProductsTab = (
-    query: string, searchLoading: boolean, searchError: boolean, searchItems: UIProduct[],
-  ) => {
+  // Visitar Categorías mantiene la lista nativa y sus páginas montadas.
+  const renderCurrentProducts = () => {
     if (productSelection && accessibleStores.length === 0) {
       return <View style={styles.centerBox}><Text style={styles.errorText}>{t('queCocino.creator.noIngredientStores')}</Text></View>;
     }
@@ -1552,67 +952,23 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
     if (store === 'lidl' && !lidlStoreId) {
       return <View style={styles.centerBox}><Text style={styles.errorText}>{t('catalog.lidlStoreRequired')}</Text></View>;
     }
-    if (GLUTEN_FILTER_STORES.has(store) && glutenOnly && !productSelection) {
-      if (glutenResultsStore !== store || (glutenLoading && (query.trim().length >= 2 || orderedGlutenProducts.length === 0))) {
-        return <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 48 + glassInset }} />;
-      }
-      if (glutenError) {
-        return (
-          <View style={styles.centerBox}>
-            <Text style={styles.errorText}>{t('catalog.loadErrorStore', { store: CATALOG_STORES.find((option) => option.key === store)?.name ?? store })}</Text>
-            <TouchableOpacity onPress={() => setGlutenReload((value) => value + 1)}>
-              <Text style={styles.retryText}>{t('common.retry')}</Text>
-            </TouchableOpacity>
-          </View>
-        );
-      }
-      if (orderedGlutenProducts.length === 0) {
-        return <View style={styles.centerBox}><Text style={styles.errorText}>{t('catalog.noResults')}</Text></View>;
-      }
+    if (glutenOnly || visibleProductQuery.length >= 2) {
       return (
         <StoreProductList
           active={tab === 'productos'}
           selection={productSelection}
-          products={orderedGlutenProducts}
+          products={search.items}
+          loading={search.loading}
+          error={search.error}
+          errorText={t('catalog.searchError')}
+          emptyText={t('catalog.noResults')}
           hideToolbar viewMode={prodViewMode} onViewModeChange={setProdViewMode}
-          roundedCards keepOrder topInset={glassInset} loadingMore={glutenLoading}
+          roundedCards keepOrder topInset={glassInset} loadingMore={search.loadingMore}
+          showStoreLogo={store === 'all'}
+          onEndReached={search.loadMore}
           waitForInitialImages={false}
           onScrollBeginDrag={handleProductScrollBegin}
         />
-      );
-    }
-    const extraItems = store !== 'all' && storeSearchExtra.key === activeStoreSearchKey
-      ? storeSearchExtra.items
-      : [];
-    const seen = new Set<string>();
-    const combinedSearchItems = [...searchItems, ...extraItems].filter((product) => {
-      const key = `${product.store}:${product.id}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    const orderedSearchItems = productSearchOrder === 'relevance'
-      ? combinedSearchItems
-      : [...combinedSearchItems].sort(compareSearchProducts!);
-    if (query.trim().length >= 2) {
-      return renderSearchStates(
-        query, searchLoading, searchError, orderedSearchItems.length === 0,
-        <StoreProductList
-          active={tab === 'productos'}
-          selection={productSelection}
-          products={orderedSearchItems}
-          searchQuery={undefined}
-          hideToolbar viewMode={prodViewMode} onViewModeChange={setProdViewMode}
-          onEndReached={store === 'all'
-            ? loadMoreAllSearch
-            : () => loadMoreStoreSearch(combinedSearchItems.length)}
-          loadingMore={store === 'all' ? allSearchMore : storeSearchMore}
-          keepOrder
-          roundedCards
-          showStoreLogo={store === 'all'}
-          topInset={glassInset}
-          onScrollBeginDrag={handleProductScrollBegin}
-        />,
       );
     }
     if (browseLoading) return <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 48 + glassInset }} />;
@@ -1632,35 +988,6 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
         onScrollBeginDrag={handleProductScrollBegin}
       />
     );
-  };
-
-  // La misma lista nativa permanece montada al visitar Categorías: conserva
-  // scroll, imágenes preparadas, cantidades y todas las páginas acumuladas.
-  const renderCurrentProducts = () => {
-    switch (store) {
-      case 'all': return renderProductsTab(allSearch, allLoading, allError, allResults);
-      case 'mercadona': return renderProductsTab(prodSearch, prodLoading, prodError, prodResults.map((p) => mercadonaToUI(p)));
-      case 'esclat': return renderProductsTab(bpSearch, bpLoading, bpError, bpResults.map(bonpreuToUI));
-      case 'carrefour': return renderProductsTab(cfSearch, cfLoading, cfError, cfResults.map(carrefourToUI));
-      case 'bonarea': return renderProductsTab(baSearch, baLoading, baError, baResults.map(bonareaToUI));
-      case 'consum': return renderProductsTab(csSearch, csLoading, csError, csResults.map(consumToUI));
-      case 'dia': return renderProductsTab(ddSearch, ddLoading, ddError, ddResults.map(diaToUI));
-      case 'sorli': return renderProductsTab(soSearch, soLoading, soError, soResults.map(sorliToUI));
-      case 'eroski': return renderProductsTab(ekSearch, ekLoading, ekError, ekResults.map(eroskiToUI));
-      case 'caprabo': return renderProductsTab(cbSearch, cbLoading, cbError, cbResults.map(capraboToUI));
-      case 'condis': return renderProductsTab(coSearch, coLoading, coError, coResults.map(condisToUI));
-      case 'ametller': return renderProductsTab(amSearch, amLoading, amError, amResults.map(ametllerToUI));
-      case 'aldi': return renderProductsTab(alSearch, alLoading, alError, alResults.map(aldiToUI));
-      case 'lidl': return renderProductsTab(liSearch, liLoading, liError, liResults.map(lidlToUI));
-      case 'bm': return renderProductsTab(bmSearch, bmLoading, bmError, bmResults.map(bmToUI));
-      case 'eljamon': return renderProductsTab(ejSearch, ejLoading, ejError, ejResults.map(eljamonToUI));
-      case 'gadis': return renderProductsTab(gaSearch, gaLoading, gaError, gaResults.map(gadisToUI));
-      case 'froiz': return renderProductsTab(frSearch, frLoading, frError, frResults.map(froizToUI));
-      case 'ahorramas': return renderProductsTab(ahSearch, ahLoading, ahError, ahResults.map(ahorramasToUI));
-      case 'hiperdino': return renderProductsTab(hdSearch, hdLoading, hdError, hdResults.map(hiperdinoToUI));
-      case 'alcampo': return renderProductsTab(acSearch, acLoading, acError, acResults.map(alcampoToUI));
-      case 'plusfresc': return renderProductsTab(pfSearch, pfLoading, pfError, pfResults.map(plusfrescToUI));
-    }
   };
 
   const searchBar = (placeholder: string, value: string, onChange: (s: string) => void) => (
@@ -1900,7 +1227,7 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
                   setPaywallVisible(true);
                   return;
                 }
-                storeQuerySetters[item.key](prodQuery);
+                setProdQuery(prodQuery, item.key);
                 handleStoreChange(item.key);
               }}
               style={({ pressed }) => [
@@ -1939,6 +1266,12 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
       {tab === 'categorias'
         ? searchBar(t('catalog.searchCategories'), catSearch, setCatSearch)
         : productSearchRow(t('catalog.searchProducts'), prodQuery, setProdQuery)}
+      {tab === 'productos' && (glutenOnly || visibleProductQuery.length >= 2) && (
+        <FeedRetry stores={search.failedStores} busy={search.loading || search.loadingMore} onRetry={search.retry} />
+      )}
+      {browseMode && !glutenOnly && (
+        <FeedRetry stores={browseFailed} busy={browseLoading || browseMore} onRetry={() => loadMoreBrowse(true)} />
+      )}
     </>
   );
 
@@ -2378,6 +1711,11 @@ export default function CatalogScreen({ productSelection }: CatalogScreenProps =
         bmCatsLoading ? <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 48 + glassInset }} />
         : bmCatsError ? <View style={styles.centerBox}><Text style={styles.errorText}>{t('catalog.loadErrorStore', { store: 'BM' })}</Text><TouchableOpacity onPress={() => { setBmCatsError(false); setBmCatsLoading(true); fetchBmCategoryTree().then(setBmCats).catch(() => setBmCatsError(true)).finally(() => setBmCatsLoading(false)); }}><Text style={styles.retryText}>{t('common.retry')}</Text></TouchableOpacity></View>
         : <FlatList tabBarScroll data={sortedCats(bmCats)} keyExtractor={(item) => item.id} renderItem={renderBmCategory} contentContainerStyle={[styles.list, { paddingBottom: bottomPad, paddingTop: 4 + glassInset }]} showsVerticalScrollIndicator={false} ItemSeparatorComponent={() => <View style={{ height: 8 }} />} />
+      )}
+      {store === 'hiperber' && tab === 'categorias' && (
+        hiperberCatsLoading ? <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 48 + glassInset }} />
+        : hiperberCatsError ? <View style={styles.centerBox}><Text style={styles.errorText}>{t('catalog.loadErrorStore', { store: 'Hiperber' })}</Text><TouchableOpacity onPress={() => { setHiperberCatsError(false); setHiperberCatsLoading(true); fetchHiperberCategoryTree(undefined, postalCode).then(setHiperberCats).catch(() => setHiperberCatsError(true)).finally(() => setHiperberCatsLoading(false)); }}><Text style={styles.retryText}>{t('common.retry')}</Text></TouchableOpacity></View>
+        : <FlatList tabBarScroll data={sortedCats(hiperberCats)} keyExtractor={(item) => item.id} renderItem={renderHiperberCategory} contentContainerStyle={[styles.list, { paddingBottom: bottomPad, paddingTop: 4 + glassInset }]} showsVerticalScrollIndicator={false} ItemSeparatorComponent={() => <View style={{ height: 8 }} />} />
       )}
 
       {/* ── El Jamón ────────────────────────────────────────────── */}

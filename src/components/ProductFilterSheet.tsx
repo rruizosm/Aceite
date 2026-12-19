@@ -28,6 +28,7 @@ export interface FilterGroup {
   label: string;
   options: FilterOption[];
   loading?: boolean;
+  onRetry?: () => void;
 }
 
 function CategoryExpansion({ open, reducedMotion, children }: { open: boolean; reducedMotion: boolean; children: ReactNode }) {
@@ -120,6 +121,7 @@ interface Props {
   categoryGroups?: FilterGroup[];
   offerTypeGroups?: FilterGroup[];
   onCategoryGroupOpen?: (store: string) => void;
+  onRetryCategories?: () => void;
 }
 
 /**
@@ -141,7 +143,7 @@ export default function ProductFilterSheet({
   appearance = 'standard', showCategoryIcons = false,
   offerTypes = [], selectedOfferTypes = [], onOfferTypes,
   stores = [], selectedStores = [], onStores,
-  categoryGroups = [], offerTypeGroups = [], onCategoryGroupOpen,
+  categoryGroups = [], offerTypeGroups = [], onCategoryGroupOpen, onRetryCategories,
 }: Props) {
   const styles = useThemedStyles(themedStyles);
   const insets = useSafeAreaInsets();
@@ -383,6 +385,13 @@ export default function ProductFilterSheet({
     </TouchableOpacity>
   );
 
+  const categoryRetry = (retry: () => void) => (
+    <TouchableOpacity onPress={retry} accessibilityRole="button" style={styles.groupRow}>
+      <Text style={styles.groupName}>{t('filters.categoriesError')}</Text>
+      <Text style={styles.groupRetry}>{t('common.retry')}</Text>
+    </TouchableOpacity>
+  );
+
   const groupedSection = (
     title: string,
     groups: FilterGroup[],
@@ -423,7 +432,7 @@ export default function ProductFilterSheet({
                 {(expanded || categoryIcons || animateOptions) && (
                   <CategoryExpansion open={expanded} reducedMotion={categoryIcons || animateOptions ? reducedMotion : true}>
                   <View style={styles.groupExpanded}>
-                    {group.loading ? (
+                    {group.onRetry ? categoryRetry(group.onRetry) : group.loading ? (
                       <Text style={styles.groupLoading}>{t('common.loading')}</Text>
                     ) : (
                       <View style={styles.chipWrap}>
@@ -569,6 +578,7 @@ export default function ProductFilterSheet({
           )}
 
           {/* Categoría (solo si la lista distingue más de una) */}
+          {onRetryCategories && categoryRetry(onRetryCategories)}
           {categoryGroups.length > 0 && groupedSection(
             t('filters.category'),
             categoryGroups,
@@ -765,6 +775,7 @@ const themedStyles = () => StyleSheet.create({
   groupExpanded: { paddingHorizontal: 14, paddingBottom: 14 },
   groupStoreLogo: { width: 30, height: 30, flexShrink: 0 },
   groupName: { flex: 1, fontSize: 14, fontFamily: fonts.semibold, color: colors.ink },
+  groupRetry: { color: colors.accent, fontSize: 13, fontFamily: fonts.bold },
   groupCount: {
     minWidth: 24, height: 24, borderRadius: 12,
     textAlign: 'center', textAlignVertical: 'center',

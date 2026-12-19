@@ -1,5 +1,116 @@
 # Viabilidad de Hiperber en QuéFalta
 
+## Cobertura nutricional completa (2026-12-04, solo lectura)
+
+Censo de los **7.460 EAN distintos** del catálogo importado, compartidos entre
+centros. Se consultó una vez cada recurso nutricional del CDN, con concurrencia
+4 y separación global de 80 ms. Resultado: 1.708 HTTP 200, 5.752 HTTP 404,
+cero errores de red, acceso o JSON y cero escrituras en Supabase.
+
+| Datos encontrados | EAN distintos | % del catálogo importado |
+| --- | ---: | ---: |
+| Valores nutricionales numéricos | 1.243 | 16,7 % |
+| Campos nutricionales principales presentes en una tabla | 1.224 | 16,4 % |
+| Campos principales sin conflictos internos detectados | 1.109 | 14,9 % |
+| Ingredientes | 1.004 | 13,5 % |
+| Alérgenos informados | 957 | 12,8 % |
+| Nutri-Score A–E declarado en el recurso | 44 | 0,6 % |
+
+Los campos principales son energía (kcal o kJ), grasas, saturadas, hidratos,
+azúcares, proteínas y sal. La fibra aparece en 750 fichas. De los 5.640 EAN de
+alimentación/bebida (departamentos 1–6), 1.164 tienen nutrientes: **20,6 %**.
+El recurso también contiene nutrientes en algunos productos infantiles,
+mascotas y artículos sin clasificación. No aporta país de origen ni mensajes
+de conservación mediante los campos examinados.
+
+Hay **112 EAN con valores alternativos para un mismo nutriente sin contexto
+suficiente para elegirlos**, por ejemplo caldo concentrado/preparado o surtidos
+con varias composiciones, y **6 con conversión kcal/kJ incoherente** en tablas
+sin duplicados. Ejemplo: `78181` (Yogur Azucarado Mix In Kit Kat 2UD) declara
+745 kcal y 178 kJ. No se corrigen ni se elige una cifra automáticamente.
+
+Las tablas no declaran una referencia por 100 g/ml en sus filas ni `servingSize`.
+El bloque separado `acceptableDailyIntake` sí usa nombres como
+`totalAmountPer100Grams`, pero es un resumen y no sustituye la referencia de
+cada preparación. La página pública del tomate probado mostraba un aviso de
+información adicional no disponible aunque su JSON respondía. Por ello, la
+coherencia aquí medida es interna: no valida independientemente el producto,
+la base de referencia o la etiqueta. No basta para calcular un índice
+alimentario sin resolver esos puntos.
+
+Una lista vacía de alérgenos sigue significando falta de declaración, no
+ausencia comprobada. Un HTTP 404 describe esta comprobación, no una ausencia
+permanente. La fuente permite enriquecer parte del catálogo de forma opcional;
+no proporciona cobertura nutricional general.
+
+Evidencia con desglose por departamento y centro:
+[hiperber-nutrition-audit-20261204.json](hiperber-nutrition-audit-20261204.json).
+Caché local reanudable en `output/hiperber-nutrition-20261204/` (ignorada por
+git); auditor reproducible `scripts/audit-hiperber-nutrition.mjs`. Estas fichas
+todavía **no están incorporadas a los campos de Supabase ni a la app**.
+
+## Integración inicial (2026-12-04)
+
+Por petición del usuario se ha implementado e importado el catálogo de los seis
+centros: **42.029 variantes de producto por centro**, **7.460 códigos distintos**
+y **420 filas de categorías/subcategorías**. Se descargaron 42.197 registros;
+se excluyen únicamente 168 sin nombre. Se conservan 258 variantes válidas sin
+clasificación para búsqueda y listado. Los productos de Bazar asignados al
+departamento usan un hijo virtual en la navegación N1/N2.
+
+Productos y categorías tienen clave `(location_id,id)`. La app resuelve el CP
+exacto contra Hiperber, valida el centro importado y aplica esa ubicación al
+catálogo y sus categorías. Si no hay cobertura no utiliza un centro alternativo.
+Cliente integrado localmente, pendiente de QA visual nativa y publicación.
+
+Guía: [README del importador](../scripts/README-hiperber-sync.md). Evidencia de
+la carga: [hiperber-import-20261204.json](hiperber-import-20261204.json).
+Las lecturas reales de los seis CP, categorías, búsqueda y ofertas con clave
+pública están verificadas en
+[hiperber-client-verification-20261204.json](hiperber-client-verification-20261204.json).
+
+## Actualización: seis centros online expuestos por la API (2026-12-04)
+
+La consulta pública `GET /api/rest/V1.0/shipping/area` con
+`shippingMethod=D,X,T,L&showDisableStore=false` y **sin `zipCode`** devuelve
+el listado global: **seis centros distintos habilitados**, cinco ubicados en
+Alicante y uno en Valencia. No es necesario enumerar códigos postales para
+contarlos. La petición sin ningún parámetro devuelve HTTP 500; las consultas
+comprobadas utilizan los parámetros anteriores.
+
+| ID centro | Centro | Zona de reparto | CP contrastado |
+| ---: | --- | --- | --- |
+| 16 | Elche Crevillente Central | `16D` | 03293 |
+| 46 | Mutxamel | `46D` | 03001 |
+| 62 | Alfaz del Pi | `62D` | 03501 |
+| 81 | Novelda 3 | `81-D` | 03600 |
+| 95 | Alcoy II | `95D` | 03801 |
+| 102 | Paiporta | `102` | 46001 |
+
+Los seis registros habilitados son de entrega a domicilio (`deliveryTypeId=D`).
+Con `showDisableStore=true` aparecen **nueve modalidades de servicio** para los
+mismos seis centros: las seis entregas habilitadas y tres recogidas (`T`)
+deshabilitadas, de Elche, Alfaz y Novelda. Contar modalidades como centros daría
+un resultado incorrecto. No aparece ningún centro adicional al incluir las
+modalidades deshabilitadas.
+
+Se comprobó además un CP por cada centro, todos con HTTP 200 y coincidentes con
+el listado global. Alcoy `03801` ahora se asigna a Alcoy II (95); en la muestra
+de octubre se asignaba a Novelda (81). Alicante `03001` y Valencia `46001`, sin
+cobertura en aquella muestra, ahora se asignan a Mutxamel y Paiporta.
+
+**El recuento actual de este endpoint es seis.** Los tres centros de la auditoría
+de octubre eran los identificados mediante una muestra de CP, sin consultar el
+listado global. Esta comprobación cuenta los centros expuestos por la API para
+las modalidades `D,X,T,L` en esta fecha; no incluye posibles centros internos
+ocultos ni equivale al total de supermercados físicos. No se ha enumerado toda la cobertura
+postal ni vuelto a auditar catálogos o precios.
+
+Evidencia con consultas, respuestas (sin datos de contacto), recuentos y seis
+comprobaciones postales: [hiperber-centros-20261204.json](hiperber-centros-20261204.json).
+
+## Auditoría original (2026-10-07)
+
 Auditoría del 7 de octubre de 2026 sobre `https://tienda.hiperber.com` y el
 checkout actual de QuéFalta. **La integración es técnicamente viable mediante
 un espejo de catálogo por centro, aprovechando el patrón de BM. La publicación

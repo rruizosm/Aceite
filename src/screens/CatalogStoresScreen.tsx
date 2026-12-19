@@ -1,3 +1,4 @@
+import { useHiperberAvailability } from '../hooks/useHiperberAvailability';
 import { useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, Image,
@@ -40,7 +41,8 @@ export default function CatalogStoresScreen() {
   // la región (no se destruye al cambiar de CCAA); simplemente no se listan.
   const region = profile?.region ?? null;
   const postalCode = profile?.postalCode ?? null;
-  const shown = storesWithLidlSecond(CATALOG_STORES.filter((s) => storeInRegion(s.key, region, postalCode)));
+  const hiperberAvailable = useHiperberAvailability(postalCode, storeInRegion('hiperber', region, postalCode));
+  const shown = storesWithLidlSecond(CATALOG_STORES.filter((s) => storeInRegion(s.key, region, postalCode) && (s.key !== 'hiperber' || hiperberAvailable)));
 
   const toggle = async (key: CatalogStore) => {
     const isOn = selected.includes(key);

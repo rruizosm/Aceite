@@ -1,0 +1,1684 @@
+{
+  "project": "gkffvigcnsesbaihycay",
+  "log_window": {
+    "iso_timestamp_start": "2026-12-06T14:57:00Z",
+    "iso_timestamp_end": "2026-12-07T14:57:00Z"
+  },
+  "notes": [
+    "Solo lectura en producción.",
+    "UA, IP y referer no prueban identidad ni intención.",
+    "pg_stat_statements se reinició a las 14:50:52 UTC; los bloques leídos no equivalen necesariamente a lecturas físicas del dispositivo.",
+    "No se obtuvo la serie histórica Disk IO Balance."
+  ],
+  "advisors_summary": [
+    {
+      "id": "log_data_api_error_rate_high",
+      "title": "Data API error rate is persistently high",
+      "severity": "critical",
+      "category": "health",
+      "affected_count": 1,
+      "docs_url": "https://supabase.com/docs/guides/platform/troubleshooting"
+    },
+    {
+      "id": "anon_security_definer_function_executable",
+      "title": "Public Can Execute SECURITY DEFINER Function",
+      "severity": "warning",
+      "category": "security",
+      "affected_count": 1,
+      "docs_url": "https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable"
+    },
+    {
+      "id": "auth_leaked_password_protection",
+      "title": "Leaked Password Protection Disabled",
+      "severity": "warning",
+      "category": "security",
+      "affected_count": 1,
+      "docs_url": "https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection"
+    },
+    {
+      "id": "authenticated_security_definer_function_executable",
+      "title": "Signed-In Users Can Execute SECURITY DEFINER Function",
+      "severity": "warning",
+      "category": "security",
+      "affected_count": 8,
+      "docs_url": "https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable"
+    },
+    {
+      "id": "extension_in_public",
+      "title": "Extension in Public",
+      "severity": "warning",
+      "category": "security",
+      "affected_count": 1,
+      "docs_url": "https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public"
+    },
+    {
+      "id": "auth_db_connections_absolute",
+      "title": "Auth DB Connection Strategy is not Percentage",
+      "severity": "info",
+      "category": "performance",
+      "affected_count": 1,
+      "docs_url": "https://supabase.com/docs/guides/deployment/going-into-prod"
+    },
+    {
+      "id": "rls_enabled_no_policy",
+      "title": "RLS Enabled No Policy",
+      "severity": "info",
+      "category": "security",
+      "affected_count": 32,
+      "docs_url": "https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy"
+    },
+    {
+      "id": "unindexed_foreign_keys",
+      "title": "Unindexed foreign keys",
+      "severity": "info",
+      "category": "performance",
+      "affected_count": 2,
+      "docs_url": "https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys"
+    },
+    {
+      "id": "unused_index",
+      "title": "Unused Index",
+      "severity": "info",
+      "category": "performance",
+      "affected_count": 381,
+      "docs_url": "https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index"
+    }
+  ],
+  "csv_context": {
+    "source_sha256": "eb430820cf2ae2504d8bbc3f8b65872f8260ccd7263c46f1a59ebd8134f55d96",
+    "row_count": 20,
+    "calls": 2824,
+    "read_blocks": 2502694,
+    "written_blocks": 946,
+    "read_gib": 19.094039916992188,
+    "written_mib": 7.390625,
+    "ean_rows": 19,
+    "ean_read_blocks": 2478698,
+    "ean_read_pct_within_csv": 99.0411932101967,
+    "rows": [
+      {
+        "queryid": "5848595908074398022",
+        "relation": "carrefour_products",
+        "calls": 125,
+        "read_blocks": 810429,
+        "written_blocks": 339,
+        "read_mib": 6331.4765625,
+        "read_mib_per_call": 50.6518125,
+        "ean_filter": true,
+        "prior_sample_calls": 137,
+        "prior_sample_read_blocks": 912833
+      },
+      {
+        "queryid": "8671139517453166590",
+        "relation": "consum_products",
+        "calls": 182,
+        "read_blocks": 210734,
+        "written_blocks": 1,
+        "read_mib": 1646.359375,
+        "read_mib_per_call": 9.045930631868131,
+        "ean_filter": true,
+        "prior_sample_calls": 199,
+        "prior_sample_read_blocks": 226919
+      },
+      {
+        "queryid": "8496428203597020145",
+        "relation": "eroski_products",
+        "calls": 197,
+        "read_blocks": 183512,
+        "written_blocks": 2,
+        "read_mib": 1433.6875,
+        "read_mib_per_call": 7.277601522842639,
+        "ean_filter": true,
+        "prior_sample_calls": 218,
+        "prior_sample_read_blocks": 216186
+      },
+      {
+        "queryid": "-4495379699272163636",
+        "relation": "bm_products",
+        "calls": 179,
+        "read_blocks": 176121,
+        "written_blocks": 2,
+        "read_mib": 1375.9453125,
+        "read_mib_per_call": 7.68684532122905,
+        "ean_filter": true,
+        "prior_sample_calls": 196,
+        "prior_sample_read_blocks": 200665
+      },
+      {
+        "queryid": "-4386599088818099616",
+        "relation": "hiperdino_products",
+        "calls": 116,
+        "read_blocks": 161458,
+        "written_blocks": 119,
+        "read_mib": 1261.390625,
+        "read_mib_per_call": 10.874057112068966,
+        "ean_filter": true,
+        "prior_sample_calls": 130,
+        "prior_sample_read_blocks": 184726
+      },
+      {
+        "queryid": "-5727480234608418647",
+        "relation": "alcampo_products",
+        "calls": 190,
+        "read_blocks": 157445,
+        "written_blocks": 44,
+        "read_mib": 1230.0390625,
+        "read_mib_per_call": 6.473889802631579,
+        "ean_filter": true,
+        "prior_sample_calls": 211,
+        "prior_sample_read_blocks": 179632
+      },
+      {
+        "queryid": "-2049404979394119786",
+        "relation": "caprabo_products",
+        "calls": 194,
+        "read_blocks": 129392,
+        "written_blocks": 0,
+        "read_mib": 1010.875,
+        "read_mib_per_call": 5.21069587628866,
+        "ean_filter": true,
+        "prior_sample_calls": 214,
+        "prior_sample_read_blocks": 149276
+      },
+      {
+        "queryid": "-592819046977197822",
+        "relation": "dia_products",
+        "calls": 200,
+        "read_blocks": 105883,
+        "written_blocks": 236,
+        "read_mib": 827.2109375,
+        "read_mib_per_call": 4.1360546875,
+        "ean_filter": true,
+        "prior_sample_calls": 221,
+        "prior_sample_read_blocks": 120412
+      },
+      {
+        "queryid": "7343243723276233108",
+        "relation": "condis_products",
+        "calls": 126,
+        "read_blocks": 91204,
+        "written_blocks": 0,
+        "read_mib": 712.53125,
+        "read_mib_per_call": 5.655009920634921,
+        "ean_filter": true,
+        "prior_sample_calls": 143,
+        "prior_sample_read_blocks": 103849
+      },
+      {
+        "queryid": "1000043574756374651",
+        "relation": "sorli_products",
+        "calls": 127,
+        "read_blocks": 76427,
+        "written_blocks": 202,
+        "read_mib": 597.0859375,
+        "read_mib_per_call": 4.70146407480315,
+        "ean_filter": true,
+        "prior_sample_calls": 144,
+        "prior_sample_read_blocks": 84586
+      },
+      {
+        "queryid": "6545693465948322734",
+        "relation": "mercadona_products",
+        "calls": 127,
+        "read_blocks": 68063,
+        "written_blocks": 0,
+        "read_mib": 531.7421875,
+        "read_mib_per_call": 4.186946358267717,
+        "ean_filter": true,
+        "prior_sample_calls": 144,
+        "prior_sample_read_blocks": 84196
+      },
+      {
+        "queryid": "-8174531906945704015",
+        "relation": "sorli_products",
+        "calls": 70,
+        "read_blocks": 56943,
+        "written_blocks": 0,
+        "read_mib": 444.8671875,
+        "read_mib_per_call": 6.355245535714285,
+        "ean_filter": true,
+        "prior_sample_calls": 75,
+        "prior_sample_read_blocks": 62280
+      },
+      {
+        "queryid": "476402108709196872",
+        "relation": "condis_products",
+        "calls": 70,
+        "read_blocks": 47868,
+        "written_blocks": 0,
+        "read_mib": 373.96875,
+        "read_mib_per_call": 5.342410714285714,
+        "ean_filter": true
+      },
+      {
+        "queryid": "7062963150522917013",
+        "relation": "aldi_products",
+        "calls": 197,
+        "read_blocks": 45844,
+        "written_blocks": 0,
+        "read_mib": 358.15625,
+        "read_mib_per_call": 1.8180520304568528,
+        "ean_filter": true
+      },
+      {
+        "queryid": "7951302399111742500",
+        "relation": "bonpreu_products",
+        "calls": 128,
+        "read_blocks": 42939,
+        "written_blocks": 0,
+        "read_mib": 335.4609375,
+        "read_mib_per_call": 2.62078857421875,
+        "ean_filter": true
+      },
+      {
+        "queryid": "-2850228596753838916",
+        "relation": "mercadona_products",
+        "calls": 72,
+        "read_blocks": 35303,
+        "written_blocks": 1,
+        "read_mib": 275.8046875,
+        "read_mib_per_call": 3.8306206597222223,
+        "ean_filter": true
+      },
+      {
+        "queryid": "-6652532536763227603",
+        "relation": "lidl_products",
+        "calls": 200,
+        "read_blocks": 27569,
+        "written_blocks": 0,
+        "read_mib": 215.3828125,
+        "read_mib_per_call": 1.0769140625,
+        "ean_filter": true
+      },
+      {
+        "queryid": "7360035790985285382",
+        "relation": "eljamon_products",
+        "calls": 194,
+        "read_blocks": 27129,
+        "written_blocks": 0,
+        "read_mib": 211.9453125,
+        "read_mib_per_call": 1.0925016108247423,
+        "ean_filter": true
+      },
+      {
+        "queryid": "-1724589363105224784",
+        "relation": "ametller_products",
+        "calls": 126,
+        "read_blocks": 24435,
+        "written_blocks": 0,
+        "read_mib": 190.8984375,
+        "read_mib_per_call": 1.5150669642857142,
+        "ean_filter": true
+      },
+      {
+        "queryid": "-7778716298034785888",
+        "relation": "list_items",
+        "calls": 4,
+        "read_blocks": 23996,
+        "written_blocks": 0,
+        "read_mib": 187.46875,
+        "read_mib_per_call": 46.8671875,
+        "ean_filter": false
+      }
+    ]
+  },
+  "evidence": {
+    "gateway_summary": {
+      "result": [
+        {
+          "method": "GET",
+          "requests": 460629,
+          "status": "200"
+        },
+        {
+          "method": "OPTIONS",
+          "requests": 229428,
+          "status": "200"
+        },
+        {
+          "method": "POST",
+          "requests": 56386,
+          "status": "200"
+        },
+        {
+          "method": "POST",
+          "requests": 5501,
+          "status": "201"
+        },
+        {
+          "method": "POST",
+          "requests": 2594,
+          "status": "204"
+        },
+        {
+          "method": "GET",
+          "requests": 2028,
+          "status": "206"
+        },
+        {
+          "method": "DELETE",
+          "requests": 1744,
+          "status": "204"
+        },
+        {
+          "method": "GET",
+          "requests": 1578,
+          "status": "101"
+        },
+        {
+          "method": "PATCH",
+          "requests": 1322,
+          "status": "204"
+        },
+        {
+          "method": "GET",
+          "requests": 660,
+          "status": "503"
+        },
+        {
+          "method": "HEAD",
+          "requests": 465,
+          "status": "206"
+        },
+        {
+          "method": "PATCH",
+          "requests": 340,
+          "status": "200"
+        },
+        {
+          "method": "GET",
+          "requests": 215,
+          "status": "401"
+        },
+        {
+          "method": "HEAD",
+          "requests": 141,
+          "status": "200"
+        },
+        {
+          "method": "GET",
+          "requests": 134,
+          "status": "500"
+        },
+        {
+          "method": "POST",
+          "requests": 111,
+          "status": "503"
+        },
+        {
+          "method": "GET",
+          "requests": 96,
+          "status": "304"
+        },
+        {
+          "method": "GET",
+          "requests": 73,
+          "status": "302"
+        },
+        {
+          "method": "POST",
+          "requests": 48,
+          "status": "401"
+        },
+        {
+          "method": "GET",
+          "requests": 33,
+          "status": "521"
+        },
+        {
+          "method": "GET",
+          "requests": 21,
+          "status": "406"
+        },
+        {
+          "method": "DELETE",
+          "requests": 18,
+          "status": "401"
+        },
+        {
+          "method": "POST",
+          "requests": 18,
+          "status": "500"
+        },
+        {
+          "method": "GET",
+          "requests": 15,
+          "status": "303"
+        },
+        {
+          "method": "POST",
+          "requests": 15,
+          "status": "521"
+        },
+        {
+          "method": "DELETE",
+          "requests": 7,
+          "status": "200"
+        },
+        {
+          "method": "GET",
+          "requests": 5,
+          "status": "544"
+        },
+        {
+          "method": "POST",
+          "requests": 4,
+          "status": "400"
+        },
+        {
+          "method": "PATCH",
+          "requests": 3,
+          "status": "500"
+        },
+        {
+          "method": "DELETE",
+          "requests": 2,
+          "status": "503"
+        },
+        {
+          "method": "POST",
+          "requests": 2,
+          "status": "403"
+        },
+        {
+          "method": "POST",
+          "requests": 1,
+          "status": "520"
+        },
+        {
+          "method": "HEAD",
+          "requests": 1,
+          "status": "405"
+        },
+        {
+          "method": "PATCH",
+          "requests": 1,
+          "status": "401"
+        }
+      ]
+    },
+    "gateway_categories": {
+      "result": [
+        {
+          "client": "Chrome155 web",
+          "ean_lookups": 269526,
+          "errors_4xx": 0,
+          "errors_5xx": 278,
+          "options": 193755,
+          "requests": 379343
+        },
+        {
+          "client": "app mobile",
+          "ean_lookups": 0,
+          "errors_4xx": 287,
+          "errors_5xx": 291,
+          "options": 0,
+          "requests": 216504
+        },
+        {
+          "client": "node",
+          "ean_lookups": 1129,
+          "errors_4xx": 2,
+          "errors_5xx": 321,
+          "options": 0,
+          "requests": 75216
+        },
+        {
+          "client": "other",
+          "ean_lookups": 8253,
+          "errors_4xx": 21,
+          "errors_5xx": 90,
+          "options": 15927,
+          "requests": 53183
+        },
+        {
+          "client": "Googlebot UA",
+          "ean_lookups": 27544,
+          "errors_4xx": 0,
+          "errors_5xx": 2,
+          "options": 19750,
+          "requests": 39403
+        }
+      ]
+    },
+    "gateway_hourly": {
+      "result": [
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-06T14:00:00",
+          "requests": 403
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-06T15:00:00",
+          "requests": 7561
+        },
+        {
+          "chrome155": 3,
+          "errors_5xx": 0,
+          "hour": "2026-12-06T16:00:00",
+          "requests": 13109
+        },
+        {
+          "chrome155": 2,
+          "errors_5xx": 0,
+          "hour": "2026-12-06T17:00:00",
+          "requests": 19931
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 20,
+          "hour": "2026-12-06T18:00:00",
+          "requests": 43388
+        },
+        {
+          "chrome155": 3,
+          "errors_5xx": 0,
+          "hour": "2026-12-06T19:00:00",
+          "requests": 19497
+        },
+        {
+          "chrome155": 71,
+          "errors_5xx": 0,
+          "hour": "2026-12-06T20:00:00",
+          "requests": 17588
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-06T21:00:00",
+          "requests": 20258
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-06T22:00:00",
+          "requests": 9125
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-06T23:00:00",
+          "requests": 5447
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T00:00:00",
+          "requests": 3204
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T01:00:00",
+          "requests": 1466
+        },
+        {
+          "chrome155": 10,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T02:00:00",
+          "requests": 1182
+        },
+        {
+          "chrome155": 21,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T03:00:00",
+          "requests": 1442
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T04:00:00",
+          "requests": 992
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T05:00:00",
+          "requests": 3962
+        },
+        {
+          "chrome155": 0,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T06:00:00",
+          "requests": 5920
+        },
+        {
+          "chrome155": 2,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T07:00:00",
+          "requests": 11617
+        },
+        {
+          "chrome155": 6,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T08:00:00",
+          "requests": 21321
+        },
+        {
+          "chrome155": 3527,
+          "errors_5xx": 1,
+          "hour": "2026-12-07T09:00:00",
+          "requests": 32637
+        },
+        {
+          "chrome155": 50080,
+          "errors_5xx": 1,
+          "hour": "2026-12-07T10:00:00",
+          "requests": 84665
+        },
+        {
+          "chrome155": 73198,
+          "errors_5xx": 0,
+          "hour": "2026-12-07T11:00:00",
+          "requests": 96189
+        },
+        {
+          "chrome155": 79636,
+          "errors_5xx": 24,
+          "hour": "2026-12-07T12:00:00",
+          "requests": 115063
+        },
+        {
+          "chrome155": 85207,
+          "errors_5xx": 32,
+          "hour": "2026-12-07T13:00:00",
+          "requests": 113684
+        },
+        {
+          "chrome155": 87581,
+          "errors_5xx": 904,
+          "hour": "2026-12-07T14:00:00",
+          "requests": 114007
+        }
+      ]
+    },
+    "gateway_prevday": {
+      "result": [
+        {
+          "chrome155": 32782,
+          "errors_5xx": 8,
+          "options": 129094,
+          "requests": 449224
+        }
+      ]
+    },
+    "gateway_prevday2": {
+      "result": [
+        {
+          "chrome155": 103,
+          "errors_5xx": 7,
+          "options": 30200,
+          "requests": 444636
+        }
+      ]
+    },
+    "ean_requests": {
+      "result": [
+        {
+          "chrome155": 1,
+          "distinct_ips": 6858,
+          "ean_requests": 138177,
+          "first_seen": "2026-12-07T09:51:05.484000",
+          "last_seen": "2026-12-07T14:56:54.985000",
+          "method": "OPTIONS"
+        },
+        {
+          "chrome155": 1,
+          "distinct_ips": 6661,
+          "ean_requests": 131356,
+          "first_seen": "2026-12-07T09:51:05.891000",
+          "last_seen": "2026-12-07T14:56:55.339000",
+          "method": "GET"
+        },
+        {
+          "chrome155": 0,
+          "distinct_ips": 338,
+          "ean_requests": 19255,
+          "first_seen": "2026-12-06T15:04:03.750000",
+          "last_seen": "2026-12-07T14:56:04.333000",
+          "method": "GET"
+        },
+        {
+          "chrome155": 0,
+          "distinct_ips": 327,
+          "ean_requests": 17671,
+          "first_seen": "2026-12-06T15:04:03.723000",
+          "last_seen": "2026-12-07T14:56:01.738000",
+          "method": "OPTIONS"
+        }
+      ]
+    },
+    "timeout_shapes": {
+      "result": [
+        {
+          "errors": 138,
+          "shape": "EAN lookup"
+        },
+        {
+          "errors": 51,
+          "shape": "other SELECT"
+        },
+        {
+          "errors": 12,
+          "shape": "assign_web_slugs"
+        },
+        {
+          "errors": 4,
+          "shape": "search RPC"
+        }
+      ]
+    },
+    "timeout_groups": {
+      "result": [
+        {
+          "after_restart": 5,
+          "context": "",
+          "errors": 92,
+          "first_relation": "carrefour_products"
+        },
+        {
+          "after_restart": 1,
+          "context": "",
+          "errors": 11,
+          "first_relation": "ahorramas_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 10,
+          "first_relation": "alcampo_products"
+        },
+        {
+          "after_restart": 1,
+          "context": "",
+          "errors": 10,
+          "first_relation": "gadis_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "PL/pgSQL function assign_web_slugs(text,text,text[]) line 33 at FOR over EXECUTE statement",
+          "errors": 10,
+          "first_relation": "assign_web_slugs"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 9,
+          "first_relation": "eroski_products"
+        },
+        {
+          "after_restart": 2,
+          "context": "",
+          "errors": 8,
+          "first_relation": "bonarea_products"
+        },
+        {
+          "after_restart": 1,
+          "context": "",
+          "errors": 8,
+          "first_relation": "plusfresc_products"
+        },
+        {
+          "after_restart": 1,
+          "context": "",
+          "errors": 4,
+          "first_relation": "hiperber_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 4,
+          "first_relation": "bm_product_locations"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 4,
+          "first_relation": "consum_products"
+        },
+        {
+          "after_restart": 2,
+          "context": "",
+          "errors": 4,
+          "first_relation": "hiperdino_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 4,
+          "first_relation": ""
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 3,
+          "first_relation": "lidl_product_stores"
+        },
+        {
+          "after_restart": 1,
+          "context": "",
+          "errors": 3,
+          "first_relation": "lidl_store_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 3,
+          "first_relation": "caprabo_products"
+        },
+        {
+          "after_restart": 1,
+          "context": "SQL function \"search_lidl_store_products\" statement 1",
+          "errors": 3,
+          "first_relation": "search_lidl_store_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "SQL function \"find_lidl_stores\" statement 1",
+          "errors": 2,
+          "first_relation": "find_lidl_stores"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 2,
+          "first_relation": "bm_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 2,
+          "first_relation": "bonpreu_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 2,
+          "first_relation": "mercadona_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 2,
+          "first_relation": "condis_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 2,
+          "first_relation": "dia_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "",
+          "errors": 1,
+          "first_relation": "froiz_products"
+        },
+        {
+          "after_restart": 0,
+          "context": "SQL function \"search_carrefour_products\" statement 1",
+          "errors": 1,
+          "first_relation": "search_carrefour_products"
+        }
+      ]
+    },
+    "restart_events": {
+      "result": [
+        {
+          "event_message": "starting PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+          "severity": "LOG",
+          "timestamp": "2026-12-07T14:50:52.741000"
+        },
+        {
+          "event_message": "database system was not properly shut down; automatic recovery in progress",
+          "severity": "LOG",
+          "timestamp": "2026-12-07T14:50:52.845000"
+        },
+        {
+          "event_message": "database system is ready to accept connections",
+          "severity": "LOG",
+          "timestamp": "2026-12-07T14:52:10.254000"
+        }
+      ]
+    },
+    "error_groups": {
+      "result": [
+        {
+          "code": "57014",
+          "event_message": "canceling statement due to statement timeout",
+          "events": 205,
+          "severity": "ERROR"
+        },
+        {
+          "code": "57P03",
+          "event_message": "the database system is not accepting connections",
+          "events": 202,
+          "severity": "FATAL"
+        },
+        {
+          "code": "42501",
+          "event_message": "permission denied for function set_list_items_in_cart",
+          "events": 44,
+          "severity": "ERROR"
+        },
+        {
+          "code": "57P03",
+          "event_message": "the database system is starting up",
+          "events": 2,
+          "severity": "FATAL"
+        },
+        {
+          "code": "57014",
+          "event_message": "canceling statement due to user request",
+          "events": 2,
+          "severity": "ERROR"
+        },
+        {
+          "code": "08006",
+          "event_message": "connection to client lost",
+          "events": 2,
+          "severity": "FATAL"
+        },
+        {
+          "code": "42703",
+          "event_message": "column pgrst_call.price_format does not exist",
+          "events": 1,
+          "severity": "ERROR"
+        },
+        {
+          "code": "42501",
+          "event_message": "permission denied for function record_app_activity",
+          "events": 1,
+          "severity": "ERROR"
+        },
+        {
+          "code": "42703",
+          "event_message": "column w.product_id does not exist",
+          "events": 1,
+          "severity": "ERROR"
+        },
+        {
+          "code": "22023",
+          "event_message": "All list items must be collected or deferred",
+          "events": 1,
+          "severity": "ERROR"
+        },
+        {
+          "code": "42703",
+          "event_message": "column h.store_id does not exist",
+          "events": 1,
+          "severity": "ERROR"
+        }
+      ]
+    },
+    "manual_errors": {
+      "result": [
+        {
+          "app": "postgrest",
+          "errors": 44,
+          "event_message": "permission denied for function set_list_items_in_cart",
+          "first_seen": "2026-12-07T10:11:13.867000",
+          "last_seen": "2026-12-07T10:11:13.991000",
+          "role": "authenticator"
+        },
+        {
+          "app": "postgrest",
+          "errors": 1,
+          "event_message": "permission denied for function record_app_activity",
+          "first_seen": "2026-12-07T10:11:13.883000",
+          "last_seen": "2026-12-07T10:11:13.883000",
+          "role": "authenticator"
+        },
+        {
+          "app": "mgmt-api",
+          "errors": 1,
+          "event_message": "column w.product_id does not exist",
+          "first_seen": "2026-12-06T18:11:31.195000",
+          "last_seen": "2026-12-06T18:11:31.195000",
+          "role": "postgres"
+        },
+        {
+          "app": "mgmt-api",
+          "errors": 1,
+          "event_message": "column h.store_id does not exist",
+          "first_seen": "2026-12-07T14:38:15.708000",
+          "last_seen": "2026-12-07T14:38:15.708000",
+          "role": "postgres"
+        },
+        {
+          "app": "postgrest",
+          "errors": 1,
+          "event_message": "column pgrst_call.price_format does not exist",
+          "first_seen": "2026-12-06T21:15:00.750000",
+          "last_seen": "2026-12-06T21:15:00.750000",
+          "role": "authenticator"
+        }
+      ]
+    },
+    "ean_stats": [
+      {
+        "query_shapes": 531,
+        "calls": "34089",
+        "shared_blks_read": "4855484",
+        "ean_blks_read": "4441278",
+        "ean_calls": "6167",
+        "total_ms": "1161058.6",
+        "ean_total_ms": "779507.4",
+        "stats_reset": "2026-12-07 14:50:52.715408+00"
+      }
+    ],
+    "db_heavy": [
+      {
+        "queryid": "5848595908074398022",
+        "calls": 137,
+        "total_ms": "84945.0",
+        "mean_ms": "620.0",
+        "max_ms": "2692.2",
+        "rows": 137,
+        "shared_blks_read": 912833,
+        "shared_blks_hit": 1095254,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"carrefour_products\".\"id\", \"public\".\"carrefour_products\".\"display_name\", \"public\".\"carrefour_products\".\"thumbnail\", \"public\".\"carrefour_products\".\"unit_price\", \"public\".\"carrefour_products\".\"price_per_unit\", \"public\".\"carrefour_products\".\"price_per_unit_unit\", \"public\".\"carrefour_products\".\"price_format\", \"public\".\"carrefour_products\".\"regional_prices\", \"public\".\"carrefour_products\".\"promo_name\", \"public\".\"carrefour_products\".\"promo_text\", \"public\".\"carrefour_products\".\"strikethrough_price\" AS \"promo_base_price\", \"public\".\"carrefour_products\".\"ean\" FROM \"public\".\"carrefour_products\" WHERE  \"public\".\"carrefour_products\".\"ean\" = ANY ($1)  AND  \"public\".\"carrefour_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "8671139517453166590",
+        "calls": 199,
+        "total_ms": "41293.8",
+        "mean_ms": "207.5",
+        "max_ms": "2461.6",
+        "rows": 199,
+        "shared_blks_read": 226919,
+        "shared_blks_hit": 832557,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"consum_products\".\"id\", \"public\".\"consum_products\".\"display_name\", \"public\".\"consum_products\".\"thumbnail\", \"public\".\"consum_products\".\"unit_price\", \"public\".\"consum_products\".\"price_per_unit\", \"public\".\"consum_products\".\"price_per_unit_unit\", \"public\".\"consum_products\".\"price_format\", \"public\".\"consum_products\".\"packaging\", \"public\".\"consum_products\".\"regional_prices\", \"public\".\"consum_products\".\"promo_base_price\", \"public\".\"consum_products\".\"offer_zones\", \"public\".\"consum_products\".\"ean\" FROM \"public\".\"consum_products\" WHERE  \"public\".\"consum_products\".\"ean\" = ANY ($1)  AND  \"public\".\"consum_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "8496428203597020145",
+        "calls": 218,
+        "total_ms": "55252.2",
+        "mean_ms": "253.5",
+        "max_ms": "2250.9",
+        "rows": 218,
+        "shared_blks_read": 216186,
+        "shared_blks_hit": 1070668,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"eroski_products\".\"id\", \"public\".\"eroski_products\".\"display_name\", \"public\".\"eroski_products\".\"thumbnail\", \"public\".\"eroski_products\".\"unit_price\", \"public\".\"eroski_products\".\"price_per_unit\", \"public\".\"eroski_products\".\"price_per_unit_unit\", \"public\".\"eroski_products\".\"price_format\", \"public\".\"eroski_products\".\"promo_name\", \"public\".\"eroski_products\".\"promo_text\", \"public\".\"eroski_products\".\"promo_price\", \"public\".\"eroski_products\".\"promo_base_price\", \"public\".\"eroski_products\".\"ean\" FROM \"public\".\"eroski_products\" WHERE  \"public\".\"eroski_products\".\"ean\" = ANY ($1)  AND  \"public\".\"eroski_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "-4495379699272163636",
+        "calls": 196,
+        "total_ms": "39744.7",
+        "mean_ms": "202.8",
+        "max_ms": "2248.3",
+        "rows": 196,
+        "shared_blks_read": 200665,
+        "shared_blks_hit": 732494,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"bm_products\".\"id\", \"public\".\"bm_products\".\"display_name\", \"public\".\"bm_products\".\"thumbnail\", \"public\".\"bm_products\".\"unit_price\", \"public\".\"bm_products\".\"price_per_unit\", \"public\".\"bm_products\".\"price_per_unit_unit\", \"public\".\"bm_products\".\"price_format\", \"public\".\"bm_products\".\"packaging\", \"public\".\"bm_products\".\"promo_name\", \"public\".\"bm_products\".\"promo_text\", \"public\".\"bm_products\".\"promo_price\", \"public\".\"bm_products\".\"promo_base_price\", \"public\".\"bm_products\".\"ean\" FROM \"public\".\"bm_products\" WHERE  \"public\".\"bm_products\".\"ean\" = ANY ($1)  AND  \"public\".\"bm_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "-4386599088818099616",
+        "calls": 130,
+        "total_ms": "28930.0",
+        "mean_ms": "222.5",
+        "max_ms": "2816.0",
+        "rows": 130,
+        "shared_blks_read": 184726,
+        "shared_blks_hit": 301604,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"hiperdino_products\".\"id\", \"public\".\"hiperdino_products\".\"display_name\", \"public\".\"hiperdino_products\".\"thumbnail\", \"public\".\"hiperdino_products\".\"unit_price\", \"public\".\"hiperdino_products\".\"price_per_unit\", \"public\".\"hiperdino_products\".\"price_per_unit_unit\", \"public\".\"hiperdino_products\".\"price_format\", \"public\".\"hiperdino_products\".\"packaging\", \"public\".\"hiperdino_products\".\"promo_base_price\", \"public\".\"hiperdino_products\".\"ean\" FROM \"public\".\"hiperdino_products\" WHERE  \"public\".\"hiperdino_products\".\"ean\" = ANY ($1)  AND  \"public\".\"hiperdino_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "-5727480234608418647",
+        "calls": 211,
+        "total_ms": "48883.6",
+        "mean_ms": "231.7",
+        "max_ms": "2142.4",
+        "rows": 211,
+        "shared_blks_read": 179632,
+        "shared_blks_hit": 882964,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"alcampo_products\".\"id\", \"public\".\"alcampo_products\".\"display_name\", \"public\".\"alcampo_products\".\"thumbnail\", \"public\".\"alcampo_products\".\"unit_price\", \"public\".\"alcampo_products\".\"price_per_unit\", \"public\".\"alcampo_products\".\"price_per_unit_unit\", \"public\".\"alcampo_products\".\"price_format\", \"public\".\"alcampo_products\".\"packaging\", \"public\".\"alcampo_products\".\"ean\" FROM \"public\".\"alcampo_products\" WHERE  \"public\".\"alcampo_products\".\"ean\" = ANY ($1)  AND  \"public\".\"alcampo_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "-2049404979394119786",
+        "calls": 214,
+        "total_ms": "39443.5",
+        "mean_ms": "184.3",
+        "max_ms": "2124.8",
+        "rows": 214,
+        "shared_blks_read": 149276,
+        "shared_blks_hit": 751664,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"caprabo_products\".\"id\", \"public\".\"caprabo_products\".\"display_name\", \"public\".\"caprabo_products\".\"thumbnail\", \"public\".\"caprabo_products\".\"unit_price\", \"public\".\"caprabo_products\".\"price_per_unit\", \"public\".\"caprabo_products\".\"price_per_unit_unit\", \"public\".\"caprabo_products\".\"price_format\", \"public\".\"caprabo_products\".\"promo_name\", \"public\".\"caprabo_products\".\"promo_text\", \"public\".\"caprabo_products\".\"promo_price\", \"public\".\"caprabo_products\".\"promo_base_price\", \"public\".\"caprabo_products\".\"ean\" FROM \"public\".\"caprabo_products\" WHERE  \"public\".\"caprabo_products\".\"ean\" = ANY ($1)  AND  \"public\".\"caprabo_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "-592819046977197822",
+        "calls": 221,
+        "total_ms": "32571.5",
+        "mean_ms": "147.4",
+        "max_ms": "1912.1",
+        "rows": 221,
+        "shared_blks_read": 120412,
+        "shared_blks_hit": 594302,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"dia_products\".\"id\", \"public\".\"dia_products\".\"display_name\", \"public\".\"dia_products\".\"thumbnail\", \"public\".\"dia_products\".\"unit_price\", \"public\".\"dia_products\".\"price_per_unit\", \"public\".\"dia_products\".\"price_per_unit_unit\", \"public\".\"dia_products\".\"price_format\", \"public\".\"dia_products\".\"promo_name\", \"public\".\"dia_products\".\"promo_text\", \"public\".\"dia_products\".\"promo_base_price\", \"public\".\"dia_products\".\"offer_regions\", \"public\".\"dia_products\".\"regional_offers\", \"public\".\"dia_products\".\"ean\" FROM \"public\".\"dia_products\" WHERE  \"public\".\"dia_products\".\"ean\" = ANY ($1)  AND  \"public\".\"dia_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "7343243723276233108",
+        "calls": 143,
+        "total_ms": "30287.2",
+        "mean_ms": "211.8",
+        "max_ms": "2138.4",
+        "rows": 143,
+        "shared_blks_read": 103849,
+        "shared_blks_hit": 507619,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"condis_products\".\"id\", \"public\".\"condis_products\".\"display_name\", \"public\".\"condis_products\".\"thumbnail\", \"public\".\"condis_products\".\"unit_price\", \"public\".\"condis_products\".\"price_per_unit\", \"public\".\"condis_products\".\"price_per_unit_unit\", \"public\".\"condis_products\".\"display_name_ca\", \"public\".\"condis_products\".\"price_format\", \"public\".\"condis_products\".\"packaging\", \"public\".\"condis_products\".\"promo_name\", \"public\".\"condis_products\".\"promo_text\", \"public\".\"condis_products\".\"promo_price\", \"public\".\"condis_products\".\"promo_base_price\", \"public\".\"condis_products\".\"ean\" FROM \"public\".\"condis_products\" WHERE  \"public\".\"condis_products\".\"ean\" = ANY ($1)  AND  \"public\".\"condis_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "1000043574756374651",
+        "calls": 144,
+        "total_ms": "19344.9",
+        "mean_ms": "134.3",
+        "max_ms": "1937.2",
+        "rows": 144,
+        "shared_blks_read": 84586,
+        "shared_blks_hit": 497174,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"sorli_products\".\"id\", \"public\".\"sorli_products\".\"display_name\", \"public\".\"sorli_products\".\"thumbnail\", \"public\".\"sorli_products\".\"unit_price\", \"public\".\"sorli_products\".\"price_per_unit\", \"public\".\"sorli_products\".\"price_per_unit_unit\", \"public\".\"sorli_products\".\"display_name_ca\", \"public\".\"sorli_products\".\"price_format\", \"public\".\"sorli_products\".\"packaging\", \"public\".\"sorli_products\".\"promo_name\", \"public\".\"sorli_products\".\"promo_name_ca\", \"public\".\"sorli_products\".\"promo_text\", \"public\".\"sorli_products\".\"promo_base_price\", \"public\".\"sorli_products\".\"ean\" FROM \"public\".\"sorli_products\" WHERE  \"public\".\"sorli_products\".\"ean\" = ANY ($1)  AND  \"public\".\"sorli_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "6545693465948322734",
+        "calls": 144,
+        "total_ms": "28979.7",
+        "mean_ms": "201.2",
+        "max_ms": "2164.6",
+        "rows": 144,
+        "shared_blks_read": 84196,
+        "shared_blks_hit": 393740,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"mercadona_products\".\"id\", \"public\".\"mercadona_products\".\"display_name\", \"public\".\"mercadona_products\".\"thumbnail\", \"public\".\"mercadona_products\".\"unit_price\", \"public\".\"mercadona_products\".\"price_per_unit\", \"public\".\"mercadona_products\".\"price_per_unit_unit\", \"public\".\"mercadona_products\".\"display_name_ca\", \"public\".\"mercadona_products\".\"packaging\", \"public\".\"mercadona_products\".\"regional_prices\", \"public\".\"mercadona_products\".\"ean\" FROM \"public\".\"mercadona_products\" WHERE  \"public\".\"mercadona_products\".\"ean\" = ANY ($1)  AND  \"public\".\"mercadona_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      },
+      {
+        "queryid": "-8174531906945704015",
+        "calls": 75,
+        "total_ms": "10104.6",
+        "mean_ms": "134.7",
+        "max_ms": "1356.6",
+        "rows": 75,
+        "shared_blks_read": 62280,
+        "shared_blks_hit": 240720,
+        "temp_blks_written": 0,
+        "query": "WITH pgrst_source AS ( SELECT \"public\".\"sorli_products\".\"id\", \"public\".\"sorli_products\".\"display_name\", \"public\".\"sorli_products\".\"thumbnail\", \"public\".\"sorli_products\".\"unit_price\", \"public\".\"sorli_products\".\"price_per_unit\", \"public\".\"sorli_products\".\"price_per_unit_unit\", \"public\".\"sorli_products\".\"price_format\", \"public\".\"sorli_products\".\"packaging\", \"public\".\"sorli_products\".\"promo_name\", \"public\".\"sorli_products\".\"promo_name_ca\", \"public\".\"sorli_products\".\"promo_text\", \"public\".\"sorli_products\".\"promo_base_price\", \"public\".\"sorli_products\".\"ean\" FROM \"public\".\"sorli_products\" WHERE  \"public\".\"sorli_products\".\"ean\" = ANY ($1)  AND  \"public\".\"sorli_products\".\"published\" = $2   LIMIT $3 OFFSET $4 )  SELECT $5::bigint AS total_result_set, pg_catalog.count(_postgrest_t) AS page_total, coalesce(json_agg(_postgrest_t), $6) AS body, nullif(current_setting($7, $8), $9) AS response_headers, nullif(current_setting($10, $11), $12) AS response_status, $13 AS response_inserted FROM ( SELECT * FROM pgrst_source ) _postgrest_t"
+      }
+    ],
+    "base_ean_indexes": [
+      {
+        "table_name": "alcampo_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "aldi_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "ametller_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "bm_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "bonarea_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "bonpreu_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "caprabo_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "carrefour_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "condis_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "consum_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "dia_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "eljamon_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "eroski_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "hiperber_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "hiperdino_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "lidl_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "mercadona_products",
+        "valid_ean_indexes": 0
+      },
+      {
+        "table_name": "sorli_products",
+        "valid_ean_indexes": 0
+      }
+    ],
+    "plans": [
+      {
+        "QUERY PLAN": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 0,
+              "Total Cost": 15149.61,
+              "Plan Rows": 2,
+              "Plan Width": 154,
+              "Plans": [
+                {
+                  "Node Type": "Seq Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "carrefour_products",
+                  "Alias": "carrefour_products",
+                  "Startup Cost": 0,
+                  "Total Cost": 15149.61,
+                  "Plan Rows": 2,
+                  "Plan Width": 154,
+                  "Filter": "(published AND (ean = ANY ('{8007376054189,08007376054189}'::text[])))"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "database": [
+      {
+        "diagnostics": {
+          "observed_at": "2026-12-07T14:57:25.830545+00:00",
+          "postmaster_start": "2026-12-07T14:50:52.762994+00:00",
+          "size_bytes": 9006599315,
+          "db_stats": {
+            "datid": "5",
+            "datname": "postgres",
+            "numbackends": 47,
+            "xact_commit": 8330,
+            "xact_rollback": 10,
+            "blks_read": 2431300,
+            "blks_hit": 17565870,
+            "tup_returned": 53299045,
+            "tup_fetched": 16919004,
+            "tup_inserted": 30,
+            "tup_updated": 29,
+            "tup_deleted": 35,
+            "conflicts": 0,
+            "temp_files": 3,
+            "temp_bytes": 13590528,
+            "deadlocks": 0,
+            "checksum_failures": 0,
+            "checksum_last_failure": null,
+            "blk_read_time": 0,
+            "blk_write_time": 0,
+            "session_time": 11437923.74,
+            "active_time": 759989.623,
+            "idle_in_transaction_time": 33000.248,
+            "sessions": 98,
+            "sessions_abandoned": 0,
+            "sessions_fatal": 0,
+            "sessions_killed": 0,
+            "stats_reset": null
+          },
+          "sessions": [
+            {
+              "backend_type": "client backend",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "count": 43
+            },
+            {
+              "backend_type": "checkpointer",
+              "state": null,
+              "wait_event_type": "Activity",
+              "wait_event": "CheckpointerMain",
+              "count": 1
+            },
+            {
+              "backend_type": "walsender",
+              "state": "active",
+              "wait_event_type": "Client",
+              "wait_event": "WalSenderWaitForWal",
+              "count": 1
+            },
+            {
+              "backend_type": "archiver",
+              "state": null,
+              "wait_event_type": "Activity",
+              "wait_event": "ArchiverMain",
+              "count": 1
+            },
+            {
+              "backend_type": "pg_cron launcher",
+              "state": null,
+              "wait_event_type": "Extension",
+              "wait_event": "Extension",
+              "count": 1
+            },
+            {
+              "backend_type": "background writer",
+              "state": null,
+              "wait_event_type": "Activity",
+              "wait_event": "BgwriterMain",
+              "count": 1
+            },
+            {
+              "backend_type": "autovacuum launcher",
+              "state": null,
+              "wait_event_type": "Activity",
+              "wait_event": "AutovacuumMain",
+              "count": 1
+            },
+            {
+              "backend_type": "client backend",
+              "state": "active",
+              "wait_event_type": null,
+              "wait_event": null,
+              "count": 1
+            },
+            {
+              "backend_type": "pg_net 0.20.3 worker",
+              "state": "idle",
+              "wait_event_type": "Extension",
+              "wait_event": "Extension",
+              "count": 1
+            },
+            {
+              "backend_type": "walwriter",
+              "state": null,
+              "wait_event_type": "Activity",
+              "wait_event": "WalWriterMain",
+              "count": 1
+            },
+            {
+              "backend_type": "logical replication launcher",
+              "state": null,
+              "wait_event_type": "Activity",
+              "wait_event": "LogicalLauncherMain",
+              "count": 1
+            }
+          ],
+          "settings": [
+            {
+              "name": "effective_cache_size",
+              "setting": "196608",
+              "unit": "8kB"
+            },
+            {
+              "name": "maintenance_work_mem",
+              "setting": "131072",
+              "unit": "kB"
+            },
+            {
+              "name": "max_connections",
+              "setting": "90",
+              "unit": null
+            },
+            {
+              "name": "shared_buffers",
+              "setting": "65536",
+              "unit": "8kB"
+            },
+            {
+              "name": "statement_timeout",
+              "setting": "120000",
+              "unit": "ms"
+            },
+            {
+              "name": "track_io_timing",
+              "setting": "off",
+              "unit": null
+            },
+            {
+              "name": "work_mem",
+              "setting": "5120",
+              "unit": "kB"
+            }
+          ]
+        }
+      }
+    ],
+    "db_final": [
+      {
+        "observed_at": "2026-12-07 15:03:50.919008+00",
+        "client_connections": 44,
+        "waiting_lock": 0,
+        "idle_in_transaction": 0,
+        "databases_with_deadlocks": 0
+      }
+    ],
+    "health_final": {
+      "issues": [],
+      "checks": [
+        {
+          "type": "health",
+          "status": "complete"
+        }
+      ]
+    },
+    "recent_api": {
+      "result": [
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:40:00",
+          "requests": 1771
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:41:00",
+          "requests": 2277
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:42:00",
+          "requests": 1773
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:43:00",
+          "requests": 1954
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:44:00",
+          "requests": 2566
+        },
+        {
+          "errors_5xx": 15,
+          "minute": "2026-12-07T14:45:00",
+          "requests": 2498
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:46:00",
+          "requests": 1969
+        },
+        {
+          "errors_5xx": 8,
+          "minute": "2026-12-07T14:47:00",
+          "requests": 2138
+        },
+        {
+          "errors_5xx": 20,
+          "minute": "2026-12-07T14:48:00",
+          "requests": 2475
+        },
+        {
+          "errors_5xx": 19,
+          "minute": "2026-12-07T14:49:00",
+          "requests": 1912
+        },
+        {
+          "errors_5xx": 54,
+          "minute": "2026-12-07T14:50:00",
+          "requests": 794
+        },
+        {
+          "errors_5xx": 295,
+          "minute": "2026-12-07T14:51:00",
+          "requests": 413
+        },
+        {
+          "errors_5xx": 480,
+          "minute": "2026-12-07T14:52:00",
+          "requests": 1628
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:53:00",
+          "requests": 2501
+        },
+        {
+          "errors_5xx": 1,
+          "minute": "2026-12-07T14:54:00",
+          "requests": 2347
+        },
+        {
+          "errors_5xx": 3,
+          "minute": "2026-12-07T14:55:00",
+          "requests": 2308
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:56:00",
+          "requests": 1860
+        },
+        {
+          "errors_5xx": 1,
+          "minute": "2026-12-07T14:57:00",
+          "requests": 2362
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:58:00",
+          "requests": 2205
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T14:59:00",
+          "requests": 3417
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T15:00:00",
+          "requests": 1807
+        },
+        {
+          "errors_5xx": 0,
+          "minute": "2026-12-07T15:01:00",
+          "requests": 3209
+        }
+      ]
+    },
+    "timeout_details": {
+      "result": [
+        {
+          "errors": 91,
+          "query_shape": "EAN lookup"
+        },
+        {
+          "errors": 2,
+          "query_shape": "other"
+        }
+      ]
+    },
+    "metrics_sample": {
+      "observed_at": "2026-12-07T15:02:59.457Z",
+      "interval_seconds": 79.40460717773438,
+      "ram_available_pct": 19.34346734898493,
+      "swap_used_mib": 583.94921875,
+      "swap_in_pages": 5110,
+      "swap_out_pages": 11633,
+      "oom_kill": 0,
+      "cpu_busy_pct": 38.87646194158624,
+      "cpu_iowait_pct": 15.7985556336678,
+      "disks": [
+        {
+          "device": "nvme0n1",
+          "reads_s": 91.82086857605472,
+          "writes_s": 53.85077959555754,
+          "read_mib_s": 1.0986059638169352,
+          "write_mib_s": 0.5931350575739203,
+          "busy_pct": 4.411582809243172,
+          "queue_depth": 0.1426869347094639,
+          "read_wait_ms": 0.61761075298313,
+          "write_wait_ms": 1.5963517305893378
+        },
+        {
+          "device": "nvme1n1",
+          "reads_s": 967.0219742807486,
+          "writes_s": 9.004515297199168,
+          "read_mib_s": 78.0247350589157,
+          "write_mib_s": 0.28453953495957157,
+          "busy_pct": 35.771224126104215,
+          "queue_depth": 1.4025886401114243,
+          "read_wait_ms": 1.4318625791159802,
+          "write_wait_ms": 1.991608391608361
+        }
+      ]
+    },
+    "initial_health": [
+      {
+        "id": "log_data_api_error_rate_high",
+        "title": "Data API error rate is persistently high",
+        "description": "Data API returned 5xx for at least 10% of requests across two consecutive five minute periods.",
+        "severity": "critical",
+        "category": "health",
+        "source": "lint",
+        "docs_url": "https://supabase.com/docs/guides/platform/troubleshooting",
+        "affected_count": 1,
+        "affected": [
+          {
+            "id": "log_data_api_error_rate_high",
+            "resource": {
+              "type": "project",
+              "name": "Data API",
+              "schema": null
+            },
+            "detail": "Failing: Data API (15.83% of 5131 requests failing). Based on request logs from the last two five minute periods; failures must persist in both, so brief spikes don't trigger this.",
+            "severity": "critical"
+          }
+        ]
+      }
+    ]
+  }
+}

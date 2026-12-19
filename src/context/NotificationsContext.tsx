@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useAuth } from './AuthContext';
@@ -64,71 +64,125 @@ function fromRow(r: {
   };
 }
 
+type InboxEdit = (items: InboxNotification[]) => InboxNotification[];
+
+// Una instancia por sesión, incluso después de salir y volver a entrar en la
+// misma cuenta. Una lectura solo puede publicar en la revisión que la inició.
+function createInbox(userId: string | null, publish: (items: InboxNotification[]) => void) {
+  let active = false;
+  let revision = 0;
+  let reading = false;
+  let refreshPending = false;
+  let confirmed: InboxNotification[] = [];
+  const edits = new Set<InboxEdit>();
+
+  const show = () => {
+    let items = confirmed;
+    for (const edit of edits) items = edit(items);
+    publish(items);
+  };
+
+  const refresh = async () => {
+    if (!active || !userId) return;
+    if (edits.size) { refreshPending = true; return; }
+    const request = ++revision;
+    reading = true;
+    try {
+      const { data, error } = await supabase.from('notifications')
+        .select('id, type, title, body, data, read, created_at')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(MAX_ITEMS);
+      if (error || !data || !active || request !== revision) return;
+      confirmed = data.map(fromRow);
+      show();
+    } catch {
+      // Una desconexión no significa que la bandeja esté vacía.
+    } finally {
+      if (request === revision) reading = false;
+    }
+  };
+
+  const mutate = async (
+    edit: InboxEdit,
+    write: (id: string) => PromiseLike<{ error: unknown }>,
+    onSuccess?: () => void,
+  ) => {
+    if (!active || !userId) return;
+    revision++;
+    refreshPending ||= reading;
+    reading = false;
+    edits.add(edit);
+    show();
+    let saved = false;
+    try {
+      const { error } = await write(userId);
+      saved = !error;
+    } catch {
+      // Reconciliar también si el transporte rechaza la promesa.
+    }
+    if (!active || !edits.delete(edit)) return;
+    if (saved) {
+      confirmed = edit(confirmed);
+      onSuccess?.();
+    } else refreshPending = true;
+    // Revertir únicamente la operación fallida, sin resucitar otras ya guardadas.
+    show();
+    if (!edits.size && refreshPending) {
+      refreshPending = false;
+      void refresh();
+    }
+  };
+
+  return {
+    start() {
+      if (!userId) return;
+      active = true;
+      void refresh();
+      const app = AppState.addEventListener('change', (state) => { if (state === 'active') void refresh(); });
+      const recv = Notifications.addNotificationReceivedListener(() => { void refresh(); });
+      const resp = Notifications.addNotificationResponseReceivedListener(() => { void refresh(); });
+      return () => {
+        active = false;
+        revision++;
+        reading = refreshPending = false;
+        edits.clear();
+        app.remove();
+        recv.remove();
+        resp.remove();
+      };
+    },
+    remove(id: string) {
+      void mutate(items => items.filter(item => item.id !== id),
+        owner => supabase.from('notifications').delete().eq('id', id).eq('user_id', owner));
+    },
+    clearAll() {
+      void mutate(() => [],
+        owner => supabase.from('notifications').delete().eq('user_id', owner),
+        () => { void Notifications.dismissAllNotificationsAsync().catch(() => {}); });
+    },
+    markAllRead() {
+      void mutate(items => items.map(item => item.read ? item : { ...item, read: true }),
+        owner => supabase.from('notifications').update({ read: true }).eq('user_id', owner).eq('read', false));
+    },
+  };
+}
+
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
-
-  const [items, setItems] = useState<InboxNotification[]>([]);
-
-  // Carga la bandeja del usuario desde Supabase. La rellena el servidor
-  // (send-push) por cada destinatario, así que aquí solo se lee/actualiza.
-  const load = useCallback(async () => {
-    if (!userId) { setItems([]); return; }
-    const { data } = await supabase
-      .from('notifications')
-      .select('id, type, title, body, data, read, created_at')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(MAX_ITEMS);
-    setItems((data ?? []).map(fromRow));
+  const [snapshot, setSnapshot] = useState<{ owner: object; items: InboxNotification[] } | null>(null);
+  const inbox = useMemo(() => {
+    const owner = {};
+    return { owner, ...createInbox(userId, items => setSnapshot({ owner, items })) };
   }, [userId]);
+  useLayoutEffect(() => inbox.start(), [inbox]);
 
-  useEffect(() => { load(); }, [load]);
-
-  // Refresca la bandeja cuando la app vuelve a primer plano (capta lo entregado
-  // en SEGUNDO PLANO) y cuando llega/se toca una notificación con la app abierta.
-  // El proyecto no usa realtime de Supabase: refrescamos como el resto (refetch).
-  useEffect(() => {
-    if (!userId) return;
-    const app = AppState.addEventListener('change', (s) => { if (s === 'active') load(); });
-    const recv = Notifications.addNotificationReceivedListener(() => { load(); });
-    const resp = Notifications.addNotificationResponseReceivedListener(() => { load(); });
-    return () => { app.remove(); recv.remove(); resp.remove(); };
-  }, [userId, load]);
-
-  const remove = useCallback((id: string) => {
-    setItems((prev) => prev.filter((p) => p.id !== id));   // optimista
-    if (userId) {
-      supabase.from('notifications').delete().eq('id', id).eq('user_id', userId).then(() => {});
-    }
-  }, [userId]);
-
-  const clearAll = useCallback(() => {
-    setItems([]);   // optimista
-    if (userId) {
-      supabase.from('notifications').delete().eq('user_id', userId).then(() => {});
-    }
-    // Vacía también el centro de notificaciones del SO.
-    Notifications.dismissAllNotificationsAsync().catch(() => {});
-  }, [userId]);
-
-  const markAllRead = useCallback(() => {
-    setItems((prev) => {
-      if (prev.every((p) => p.read)) return prev;
-      return prev.map((p) => (p.read ? p : { ...p, read: true }));
-    });
-    if (userId) {
-      supabase
-        .from('notifications')
-        .update({ read: true })
-        .eq('user_id', userId)
-        .eq('read', false)
-        .then(() => {});
-    }
-  }, [userId]);
-
-  const unreadCount = items.reduce((n, i) => (i.read ? n : n + 1), 0);
-
+  // Ocultar el contenido anterior desde el primer render de la cuenta nueva.
+  const items = snapshot?.owner === inbox.owner ? snapshot.items : [];
+  const unreadCount = items.reduce((n, item) => item.read ? n : n + 1, 0);
+  const { remove, clearAll, markAllRead } = inbox;
   return (
     <NotificationsContext.Provider value={{ items, unreadCount, remove, clearAll, markAllRead }}>
       {children}

@@ -1,3 +1,4 @@
+import { resolveHiperberLocationId } from './hiperberLocation';
 import { cacheCatalogRequest, catalogRequestKey, peekCatalogRequest } from '../lib/catalogRequestCache';
 // Lecturas del espejo del catálogo de Mercadona en Supabase
 // (tabla mercadona_products, rellenada 1×/semana por scripts/sync-catalog.mjs).
@@ -14,15 +15,16 @@ import type { CatalogStore } from '../constants/stores';
 import { REGION_ALL, REGION_MERCADONA_NAME, type RegionValue } from '../constants/regions';
 import { bmReferencePostalCode, consumZoneFromPostalCode, plusfrescCenterFromPostalCode } from '../constants/retailerZones';
 import { fetchNewArrivals, resolveWarehouseForPostalCode } from './mercadona';
-import { compareNameBase, sortByRelevance, sortNames } from '../lib/sort';
+import { sortByRelevance, sortNames } from '../lib/sort';
 // Solo type-only en sentido inverso (productAdapters importa los tipos de este
 // fichero con `import type`), así que este import NO crea un ciclo en runtime.
 import {
   mercadonaToUI, bonpreuToUI, carrefourToUI, bonareaToUI, consumToUI, diaToUI, sorliToUI,
   condisToUI, eroskiToUI, capraboToUI, ametllerToUI, aldiToUI, lidlToUI, gadisToUI, froizToUI, ahorramasToUI, hiperdinoToUI, alcampoToUI, plusfrescToUI,
-  bmToUI, eljamonToUI,
+  bmToUI, hiperberToUI, eljamonToUI,
   type UIProduct,
 } from '../lib/productAdapters';
+export { resolveHiperberLocationId } from './hiperberLocation';
 export { offerTypesForStore } from '../lib/offerTypes';
 export type { OfferType } from '../lib/offerTypes';
 
@@ -38,6 +40,7 @@ const PRICE_CHANGE_TABLE: Record<CatalogStore, string> = {
   ametller: 'ametller_products', aldi: 'aldi_products', hiperdino: 'hiperdino_products',
   lidl: 'lidl_product_stores',
   bm: 'catalog_location_price_changes',
+  hiperber: 'hiperber_products',
   eljamon: 'eljamon_products',
   alcampo: 'alcampo_products', plusfresc: 'plusfresc_products', gadis: 'gadis_products', froiz: 'froiz_products', ahorramas: 'ahorramas_products',
 };
@@ -62,6 +65,7 @@ async function fetchProductPriceChangeUncached(
   store: CatalogStore, productId: string, postalCode: string | null, lidlStoreId: string | null,
 ): Promise<ProductPriceChange | null> {
   if (store === 'lidl' && !lidlStoreId) return null;
+  if (store === 'hiperber') return null;
   if (store === 'bm') {
     const locationId = await resolveBmLocationId(postalCode);
     if (!locationId) return null;
@@ -73,9 +77,11 @@ async function fetchProductPriceChangeUncached(
       .eq('product_id', productId)
       .gte('changed_at', weekAgoISO())
       .order('changed_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (error || !data) return null;
+    if (error) throw error;
+    if (!data) return null;
     const previousPrice = Number(data.prev_unit_price);
     const delta = Number(data.price_delta_pct);
     return Number.isFinite(previousPrice) && previousPrice >= 0 && Number.isFinite(delta) && delta !== 0
@@ -92,9 +98,11 @@ async function fetchProductPriceChangeUncached(
       .eq('product_id', productId)
       .gte('changed_at', weekAgoISO())
       .order('changed_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (error || !data) return null;
+    if (error) throw error;
+    if (!data) return null;
     const previousPrice = Number(data.prev_unit_price);
     const delta = Number(data.price_delta_pct);
     if (!Number.isFinite(previousPrice) || previousPrice < 0 || !Number.isFinite(delta) || delta === 0) {
@@ -109,7 +117,8 @@ async function fetchProductPriceChangeUncached(
     .gte('price_changed_at', weekAgoISO());
   if (store === 'lidl') priceChangeQuery = priceChangeQuery.eq('store_id', lidlStoreId!);
   const { data, error } = await priceChangeQuery.maybeSingle();
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) return null;
   const previousPrice = Number(data.prev_unit_price);
   const delta = Number(data.price_delta_pct);
   if (!Number.isFinite(previousPrice) || previousPrice < 0 || !Number.isFinite(delta) || delta === 0) {
@@ -181,6 +190,7 @@ type CatalogSearchRpc =
   | 'search_aldi_products'
   | 'search_lidl_products'
   | 'search_bm_products'
+  | 'search_hiperber_products'
   | 'search_eljamon_products'
   | 'search_gadis_products'
   | 'search_froiz_products'
@@ -204,6 +214,7 @@ type CatalogFeedSearchRpc =
   | 'search_aldi_feed_products'
   | 'search_lidl_feed_products'
   | 'search_bm_feed_products'
+  | 'search_hiperber_feed_products'
   | 'search_eljamon_feed_products'
   | 'search_gadis_feed_products'
   | 'search_froiz_feed_products'
@@ -227,6 +238,7 @@ const CATALOG_FEED_SEARCH_RPC: Record<CatalogStore, CatalogFeedSearchRpc> = {
   aldi: 'search_aldi_feed_products',
   lidl: 'search_lidl_feed_products',
   bm: 'search_bm_feed_products',
+  hiperber: 'search_hiperber_feed_products',
   eljamon: 'search_eljamon_feed_products',
   gadis: 'search_gadis_feed_products',
   froiz: 'search_froiz_feed_products',
@@ -234,6 +246,11 @@ const CATALOG_FEED_SEARCH_RPC: Record<CatalogStore, CatalogFeedSearchRpc> = {
   hiperdino: 'search_hiperdino_feed_products',
   alcampo: 'search_alcampo_feed_products',
   plusfresc: 'search_plusfresc_feed_products',
+};
+
+const EFFECTIVE_SEARCH_STORES: Partial<Record<CatalogSearchRpc, EffectiveStore>> = {
+  search_bonpreu_products: 'esclat', search_carrefour_products: 'carrefour',
+  search_consum_products: 'consum', search_dia_products: 'dia', search_plusfresc_products: 'plusfresc',
 };
 
 /** Ejecuta una página del motor de búsqueda común. Las RPC comparten firma y
@@ -248,12 +265,18 @@ async function catalogSearchPage(
     signal?: AbortSignal;
     region?: RegionValue | null;
     center?: string | null;
+    postalCode?: string | null;
     order?: CatalogSearchOrder;
     language?: AppLanguage;
   },
 ): Promise<any[]> {
   const q = query.trim();
   if (q.length < 2) return [];
+  const store = EFFECTIVE_SEARCH_STORES[rpc];
+  if (store) {
+    const page = await effectiveBrowsePage(store, options.order, { ...options, filters: { search: q } });
+    if (page) return page.rows;
+  }
   const region = options.region == null || options.region === REGION_ALL
     ? null
     : REGION_MERCADONA_NAME[options.region] ?? null;
@@ -351,6 +374,26 @@ async function catalogFeedSearchPage(
     if (error) throw error;
     return (data ?? []) as any[];
   }
+  if (store === 'hiperber') {
+    const locationId = await resolveHiperberLocationId(options.postalCode ?? null);
+    if (!locationId) return [];
+    const params = {
+      p_query: query.trim(),
+      p_location_id: locationId,
+      p_feed: feed,
+      p_since: weekAgoISO(),
+      p_today: todayLocalISO(),
+      p_categories: options.categories?.length ? options.categories : null,
+      p_price_min: options.priceMin ?? null,
+      p_price_max: options.priceMax ?? null,
+      p_order: options.order ?? 'relevance',
+      p_limit: options.limit,
+      p_offset: options.offset,
+    };
+    const { data, error } = await supabase.rpc('search_hiperber_feed_products', params).select(columns);
+    if (error) throw error;
+    return (data ?? []) as any[];
+  }
   if (store === 'lidl') {
     if (!options.lidlStoreId) return [];
     const params = {
@@ -405,10 +448,95 @@ async function catalogFeedSearchPage(
 // ni saltar filas aunque cambie el catálogo entre páginas.
 
 /** Cursor keyset: valor de orden + id (clave primaria) como desempate. */
-export interface BrowseCursor { name: string | number | null; id: string }
+export interface BrowseCursor { name: string | number | null; id: string; effective?: true }
 export interface BrowsePage<T> { items: T[]; nextCursor: BrowseCursor | null }
 type BrowseOrder = boolean | 'priceAsc' | 'priceDesc' | 'pricePerUnitAsc' | 'pricePerUnitDesc';
 export type CatalogSearchOrder = 'relevance' | Exclude<BrowseOrder, boolean>;
+
+type FeedOrder = CatalogSearchOrder | 'recent' | 'name' | 'up' | 'down';
+interface EffectivePageOptions {
+  limit: number;
+  order: FeedOrder;
+  region?: RegionValue | null;
+  postalCode?: string | null;
+  lidlStoreId?: string | null;
+  language?: AppLanguage;
+  signal?: AbortSignal;
+  offset?: number;
+  cursor?: BrowseCursor | null;
+  facets?: boolean;
+  filters?: Pick<NewProductFilters, 'search' | 'categories' | 'glutenOnly' | 'priceMin' | 'priceMax'>;
+}
+
+interface EffectivePage {
+  rows: any[];
+  nextCursor: BrowseCursor | null;
+  nextOffset: number | null;
+  categories: string[];
+}
+
+// Compatibilidad hasta instalar la migración. Un timeout, un fallo de permisos o
+// un error SQL sí llegan al paginador. Nunca mezclar los dos tipos de cursor.
+let effectiveUnavailableUntil = 0;
+async function effectiveCatalogPage(
+  store: CatalogStore, feed: 'browse' | 'new' | 'offer' | 'up' | 'down',
+  options: EffectivePageOptions,
+): Promise<EffectivePage | null> {
+  const { region, postalCode = null, filters, order, cursor } = options;
+  if (cursor && !cursor.effective) return null;
+  if (!cursor && Date.now() < effectiveUnavailableUntil) return null;
+  const location = store === 'lidl' ? options.lidlStoreId ?? null
+    : store === 'bm' ? await resolveBmLocationId(postalCode)
+    : store === 'hiperber' ? await resolveHiperberLocationId(postalCode)
+    : store === 'plusfresc' && feed === 'offer' ? plusfrescOfferCenter(postalCode)
+    : locationForPriceHistory(store, postalCode);
+  const community = region == null || region === REGION_ALL ? null : REGION_MERCADONA_NAME[region] ?? null;
+  const keyset = order.startsWith('price') && (feed === 'browse' || feed === 'offer');
+  const offset = !keyset && cursor ? Number(cursor.name) : options.offset ?? 0;
+  const limit = Math.max(1, Math.min(options.limit, 200));
+  const { data, error } = await abortable(supabase.rpc('catalog_effective_page_v1', {
+    p_store: store, p_feed: feed, p_region: community, p_location: location,
+    p_lang: options.language ?? getLanguage(), p_today: todayLocalISO(),
+    p_query: filters?.search?.trim() ?? '', p_categories: filters?.categories?.length ? filters.categories : null,
+    p_gluten: !!filters?.glutenOnly, p_min: filters?.priceMin ?? null, p_max: filters?.priceMax ?? null,
+    p_order: order, p_limit: limit, p_offset: offset, p_facets: !!options.facets,
+    p_cursor: keyset && cursor ? { name: cursor.name, id: cursor.id } : null,
+  }), options.signal);
+  if (error) {
+    if (error.code !== 'PGRST202' || cursor) throw error;
+    effectiveUnavailableUntil = Date.now() + 5 * 60_000;
+    return null;
+  }
+  if (!Array.isArray(options.facets ? data?.categories : data?.rows)) {
+    throw new Error('Invalid catalog page');
+  }
+  const raw: any[] = data.rows ?? [];
+  const rows = raw.slice(0, limit);
+  // Restaurar la forma de los adaptadores sin transferir el mapa de todas las zonas.
+  for (const row of rows) {
+    if (!row.regional_price) continue;
+    if (store === 'consum' && location) row.regional_prices = { [location]: row.regional_price };
+    if (store === 'plusfresc' && location) row.center_prices = { [location]: row.regional_price };
+    if (store === 'carrefour' && community) row.regional_prices = { [community]: row.regional_price };
+    if (store === 'dia' && community) row.regional_offers = { [community]: row.regional_price };
+  }
+  const last = rows[rows.length - 1];
+  const nextOffset = raw.length > limit ? offset + limit : null;
+  const nextCursor: BrowseCursor | null = nextOffset == null ? null : {
+    name: keyset ? last.sort_value : nextOffset, id: String(last.id), effective: true,
+  };
+  return { rows, nextCursor, nextOffset, categories: data.categories ?? [] };
+}
+
+type EffectiveStore = 'consum' | 'dia' | 'carrefour' | 'lidl' | 'esclat' | 'plusfresc';
+function effectiveBrowsePage(
+  store: EffectiveStore, order: BrowseOrder | 'relevance' | undefined, options: Omit<EffectivePageOptions, 'order'>,
+) {
+  if (!order || typeof order === 'boolean' || order === 'relevance') return null;
+  if ((store === 'dia' || store === 'carrefour') && (!options.region || options.region === REGION_ALL)) return null;
+  if ((store === 'consum' || store === 'plusfresc') && !locationForPriceHistory(store, options.postalCode ?? null)) return null;
+  return effectiveCatalogPage(store, 'browse', { ...options, order });
+}
 
 // Una página keyset ordenada por (orderCol, id). El desempate por id es
 // imprescindible: `orderCol` (el nombre normalizado) NO es único, así que un
@@ -567,7 +695,7 @@ export function fetchMercadonaGlutenFreeProducts(
 
 /** Navegación alfabética del catálogo de Mercadona (sin búsqueda), paginada por
  *  keyset. Bilingüe: en català ordena/muestra por el nombre catalán. */
-export async function browseProducts(cursor: BrowseCursor | null, region: RegionValue | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<MercadonaProduct>> {
+export async function browseProducts(cursor: BrowseCursor | null, region: RegionValue | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<MercadonaProduct>> {
   const ca = getLanguage() === 'ca';
   const { rows, nextCursor } = await keysetPage(
     'mercadona_products',
@@ -735,9 +863,10 @@ export async function searchBonpreuProducts(query: string, limit = 50, signal?: 
 }
 
 /** Navegación alfabética del catálogo de BonpreuEsclat (sin búsqueda), keyset. */
-export async function browseBonpreuProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<BonpreuProduct>> {
+export async function browseBonpreuProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<BonpreuProduct>> {
   const ca = getLanguage() === 'ca';
-  const { rows, nextCursor } = await keysetPage('bonpreu_products', BONPREU_COLS, ca ? 'display_name_ca_norm' : 'display_name_norm', cursor, limit, undefined, descending, signal);
+  const { rows, nextCursor } = await effectiveBrowsePage('esclat', descending, { cursor, limit, signal })
+    ?? await keysetPage('bonpreu_products', BONPREU_COLS, ca ? 'display_name_ca_norm' : 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapBonpreu), nextCursor };
 }
 
@@ -850,7 +979,7 @@ const mapCarrefour = (r: any, region: RegionValue | null = null): CarrefourProdu
   glutenFreeByTag: r.gluten_free_label === true,
   thumbnail: r.thumbnail ?? null,
   unitPrice: regional?.p != null ? Number(regional.p) : r.unit_price != null ? Number(r.unit_price) : null,
-  priceFormat: regional?.pf ?? r.price_format ?? null,
+  priceFormat: regional?.pf ?? (regional?.p != null ? null : r.price_format ?? null),
   pricePerUnit: regional?.ppu != null ? ppuLabel(regional.ppu, regional.ppuu) : ppuLabel(r.price_per_unit, r.price_per_unit_unit),
   categoryName: r.category_name ?? null,
   ean: r.ean ?? null,
@@ -898,8 +1027,9 @@ export async function searchCarrefourProducts(query: string, region: RegionValue
 }
 
 /** Navegación alfabética del catálogo de Carrefour (sin búsqueda), keyset. */
-export async function browseCarrefourProducts(cursor: BrowseCursor | null, region: RegionValue | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<CarrefourProduct>> {
-  const { rows, nextCursor } = await keysetPage(
+export async function browseCarrefourProducts(cursor: BrowseCursor | null, region: RegionValue | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<CarrefourProduct>> {
+  const { rows, nextCursor } = await effectiveBrowsePage('carrefour', descending, { cursor, limit, signal, region })
+    ?? await keysetPage(
     'carrefour_products', CARREFOUR_COLS, 'display_name_norm', cursor, limit,
     (q) => filterRegionalAvailability(q, region), descending, signal,
   );
@@ -1037,7 +1167,7 @@ export async function searchBonareaProducts(query: string, limit = 50, signal?: 
 }
 
 /** Navegación alfabética del catálogo de bonÀrea (sin búsqueda), keyset. */
-export async function browseBonareaProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<BonareaProduct>> {
+export async function browseBonareaProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<BonareaProduct>> {
   const ca = getLanguage() === 'ca';
   const { rows, nextCursor } = await keysetPage('bonarea_products', BONAREA_COLS, ca ? 'display_name_ca_norm' : 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapBonarea), nextCursor };
@@ -1246,7 +1376,7 @@ const mapConsum = (r: any, postalCode: string | null = null): ConsumProduct => {
   packaging: r.packaging ?? null,
   thumbnail: r.thumbnail ?? null,
   unitPrice: regional?.p != null ? Number(regional.p) : r.unit_price != null ? Number(r.unit_price) : null,
-  priceFormat: regional?.pf ?? r.price_format ?? null,
+  priceFormat: regional?.pf ?? (regional?.p != null ? null : r.price_format ?? null),
   pricePerUnit: regional?.ppu != null ? ppuLabel(regional.ppu, regional.ppuu) : ppuLabel(r.price_per_unit, r.price_per_unit_unit),
   categoryName: r.category_name ?? null,
   ean: r.ean ?? null,
@@ -1272,14 +1402,15 @@ export function fetchConsumGlutenFreeProducts(
 /** Búsqueda por nombre en el catálogo de Consum (server-side). */
 export async function searchConsumProducts(query: string, region: RegionValue | null, postalCode: string | null, limit = 50, signal?: AbortSignal, offset = 0, order: CatalogSearchOrder = 'relevance'): Promise<ConsumProduct[]> {
   const rows = await catalogSearchPage('search_consum_products', CONSUM_COLS, query, {
-    region, limit, offset, signal, order,
+    region, postalCode, limit, offset, signal, order,
   });
   return rows.map((r: any) => mapConsum(r, postalCode));
 }
 
 /** Navegación alfabética del catálogo de Consum (sin búsqueda), keyset. */
-export async function browseConsumProducts(cursor: BrowseCursor | null, region: RegionValue | null, postalCode: string | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<ConsumProduct>> {
-  const { rows, nextCursor } = await keysetPage('consum_products', CONSUM_COLS, 'display_name_norm', cursor, limit, (q) => filterRegionalAvailability(q, region), descending, signal);
+export async function browseConsumProducts(cursor: BrowseCursor | null, region: RegionValue | null, postalCode: string | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<ConsumProduct>> {
+  const { rows, nextCursor } = await effectiveBrowsePage('consum', descending, { cursor, limit, signal, region, postalCode })
+    ?? await keysetPage('consum_products', CONSUM_COLS, 'display_name_norm', cursor, limit, (q) => filterRegionalAvailability(q, region), descending, signal);
   return { items: rows.map((r) => mapConsum(r, postalCode)), nextCursor };
 }
 
@@ -1370,7 +1501,7 @@ const mapDia = (r: any, region: RegionValue | null = null): DiaProduct => {
     ? r.regional_offers
     : {};
   const regionalOffer = community ? regionalOffers[community] : null;
-  const hasRegionalSnapshots = Object.keys(regionalOffers).length > 0;
+  const hasRegionalSnapshots = r.has_regional_offers === true || Object.keys(regionalOffers).length > 0;
   const offerRegions = Array.isArray(r.offer_regions) ? r.offer_regions : null;
   const baseOfferApplies = r.promo_name != null && (
     !community
@@ -1390,7 +1521,7 @@ const mapDia = (r: any, region: RegionValue | null = null): DiaProduct => {
     brand: r.brand ?? null,
     thumbnail: r.thumbnail ?? null,
     unitPrice: regionalOffer?.p != null ? Number(regionalOffer.p) : r.unit_price != null ? Number(r.unit_price) : null,
-    priceFormat: regionalOffer?.pf ?? r.price_format ?? null,
+    priceFormat: regionalOffer?.pf ?? (regionalOffer?.p != null ? null : r.price_format ?? null),
     pricePerUnit: regionalOffer?.ppu != null
       ? ppuLabel(regionalOffer.ppu, regionalOffer.ppuu)
       : ppuLabel(r.price_per_unit, r.price_per_unit_unit),
@@ -1427,8 +1558,9 @@ export async function searchDiaProducts(query: string, region: RegionValue | nul
 }
 
 /** Navegación alfabética del catálogo de Dia (sin búsqueda), keyset. */
-export async function browseDiaProducts(cursor: BrowseCursor | null, region: RegionValue | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<DiaProduct>> {
-  const { rows, nextCursor } = await keysetPage(
+export async function browseDiaProducts(cursor: BrowseCursor | null, region: RegionValue | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<DiaProduct>> {
+  const { rows, nextCursor } = await effectiveBrowsePage('dia', descending, { cursor, limit, signal, region })
+    ?? await keysetPage(
     'dia_products', DIA_COLS, 'display_name_norm', cursor, limit,
     (q) => filterRegionalAvailability(q, region), descending, signal,
   );
@@ -1583,7 +1715,7 @@ export async function searchSorliProducts(query: string, limit = 50, signal?: Ab
 }
 
 /** Navegación alfabética del catálogo de Sorli (sin búsqueda), keyset. */
-export async function browseSorliProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<SorliProduct>> {
+export async function browseSorliProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<SorliProduct>> {
   const ca = getLanguage() === 'ca';
   const { rows, nextCursor } = await keysetPage('sorli_products', SORLI_COLS, ca ? 'display_name_ca_norm' : 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapSorli), nextCursor };
@@ -1688,7 +1820,8 @@ const mapCondis = (r: any): CondisProduct => {
 };
 
 const CONDIS_COLS =
-  'id, display_name, display_name_ca, gluten_free_label, brand, ingredients, nutrition, conservation, manufacturer, thumbnail, unit_price, price_format, category_name, price_per_unit, price_per_unit_unit';
+  'id, display_name, display_name_ca, gluten_free_label, brand, thumbnail, unit_price, price_format, category_name, price_per_unit, price_per_unit_unit';
+const CONDIS_DETAIL_COLS = `${CONDIS_COLS}, ingredients, nutrition, conservation, manufacturer`;
 const CONDIS_OFFER_COLS =
   `${CONDIS_COLS}, promo_name, promo_text, promo_price, promo_base_price, promo_start, promo_end`;
 
@@ -1702,7 +1835,7 @@ export async function searchCondisProducts(query: string, limit = 50, signal?: A
 }
 
 /** Navegación alfabética del catálogo de Condis (sin búsqueda), keyset. */
-export async function browseCondisProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<CondisProduct>> {
+export async function browseCondisProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<CondisProduct>> {
   const ca = getLanguage() === 'ca';
   const { rows, nextCursor } = await keysetPage('condis_products', CONDIS_COLS, ca ? 'display_name_ca_norm' : 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapCondis), nextCursor };
@@ -1712,7 +1845,7 @@ export async function browseCondisProducts(cursor: BrowseCursor | null, limit = 
 export async function fetchCondisProduct(id: string): Promise<CondisProduct | null> {
   const { data, error } = await supabase
     .from('condis_products')
-    .select(CONDIS_COLS)
+    .select(CONDIS_DETAIL_COLS)
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
@@ -1840,7 +1973,7 @@ export async function searchAmetllerProducts(query: string, limit = 50, signal?:
 }
 
 /** Navegación alfabética del catálogo de Ametller (sin búsqueda), keyset. */
-export async function browseAmetllerProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<AmetllerProduct>> {
+export async function browseAmetllerProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<AmetllerProduct>> {
   const ca = getLanguage() === 'ca';
   const { rows, nextCursor } = await keysetPage('ametller_products', AMETLLER_COLS, ca ? 'display_name_ca_norm' : 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapAmetller), nextCursor };
@@ -1947,7 +2080,7 @@ export async function searchAldiProducts(query: string, limit = 50, signal?: Abo
 }
 
 /** Navegación alfabética del catálogo de Aldi (sin búsqueda), keyset. */
-export async function browseAldiProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<AldiProduct>> {
+export async function browseAldiProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<AldiProduct>> {
   const { rows, nextCursor } = await keysetPage('aldi_products', ALDI_COLS, 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapAldi), nextCursor };
 }
@@ -2078,6 +2211,10 @@ const LIDL_COLS = 'store_id, id, display_name, gluten_free_label, brand, packagi
 export async function searchLidlProducts(query: string, limit = 50, signal?: AbortSignal, offset = 0, order: CatalogSearchOrder = 'relevance', storeId: string | null = null): Promise<LidlProduct[]> {
   const normalized = query.trim();
   if (!storeId || normalized.length < 2) return [];
+  const page = await effectiveBrowsePage('lidl', order, {
+    limit, offset, signal, lidlStoreId: storeId, filters: { search: normalized },
+  });
+  if (page) return page.rows.map(mapLidl);
   const params = {
     p_query: normalized,
     p_store_id: storeId,
@@ -2092,7 +2229,8 @@ export async function searchLidlProducts(query: string, limit = 50, signal?: Abo
 
 export async function browseLidlProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false, storeId: string | null = null): Promise<BrowsePage<LidlProduct>> {
   if (!storeId) return { items: [], nextCursor: null };
-  const { rows, nextCursor } = await keysetPage('lidl_product_stores', LIDL_COLS, 'display_name_norm', cursor, limit, (q) => q.eq('store_id', storeId), descending, signal);
+  const { rows, nextCursor } = await effectiveBrowsePage('lidl', descending, { cursor, limit, signal, lidlStoreId: storeId })
+    ?? await keysetPage('lidl_product_stores', LIDL_COLS, 'display_name_norm', cursor, limit, (q) => q.eq('store_id', storeId), descending, signal);
   return { items: rows.map(mapLidl), nextCursor };
 }
 
@@ -2160,7 +2298,7 @@ export async function searchGadisProducts(query: string, limit = 50, signal?: Ab
   const rows = await catalogSearchPage('search_gadis_products', GADIS_COLS, query, { limit, offset, signal, order });
   return rows.map(mapGadis);
 }
-export async function browseGadisProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<GadisProduct>> {
+export async function browseGadisProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<GadisProduct>> {
   const { rows, nextCursor } = await keysetPage('gadis_products', GADIS_COLS, 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapGadis), nextCursor };
 }
@@ -2203,7 +2341,7 @@ export async function searchFroizProducts(query: string, limit = 50, signal?: Ab
   const rows = await catalogSearchPage('search_froiz_products', FROIZ_COLS, query, { limit, offset, signal, order });
   return rows.map(mapFroiz);
 }
-export async function browseFroizProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<FroizProduct>> {
+export async function browseFroizProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<FroizProduct>> {
   const { rows, nextCursor } = await keysetPage('froiz_products', FROIZ_COLS, 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapFroiz), nextCursor };
 }
@@ -2253,7 +2391,7 @@ export async function searchAhorramasProducts(query: string, limit = 50, signal?
   const rows = await catalogSearchPage('search_ahorramas_products', AHORRAMAS_COLS, query, { limit, offset, signal, order });
   return rows.map(mapAhorramas);
 }
-export async function browseAhorramasProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<AhorramasProduct>> {
+export async function browseAhorramasProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<AhorramasProduct>> {
   const { rows, nextCursor } = await keysetPage('ahorramas_products', AHORRAMAS_COLS, 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapAhorramas), nextCursor };
 }
@@ -2316,7 +2454,7 @@ export async function searchHiperdinoProducts(query: string, limit = 50, signal?
 }
 
 /** Navegación alfabética del catálogo de HiperDino (sin búsqueda), keyset. */
-export async function browseHiperdinoProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<HiperdinoProduct>> {
+export async function browseHiperdinoProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<HiperdinoProduct>> {
   const { rows, nextCursor } = await keysetPage('hiperdino_products', HIPERDINO_COLS, 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapHiperdino), nextCursor };
 }
@@ -2451,7 +2589,7 @@ export async function searchAlcampoProducts(query: string, limit = 50, signal?: 
 }
 
 /** Navegación alfabética del catálogo de Alcampo (sin búsqueda), keyset. */
-export async function browseAlcampoProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<AlcampoProduct>> {
+export async function browseAlcampoProducts(cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<AlcampoProduct>> {
   const { rows, nextCursor } = await keysetPage('alcampo_products', ALCAMPO_COLS, 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapAlcampo), nextCursor };
 }
@@ -2565,7 +2703,7 @@ async function searchTapestry(table: 'eroski_products' | 'caprabo_products', que
   return rows.map(mapTapestry);
 }
 
-async function browseTapestry(table: string, cursor: BrowseCursor | null, limit: number, signal?: AbortSignal, descending = false): Promise<BrowsePage<TapestryProduct>> {
+async function browseTapestry(table: string, cursor: BrowseCursor | null, limit: number, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<TapestryProduct>> {
   const { rows, nextCursor } = await keysetPage(table, TAPESTRY_COLS, 'display_name_norm', cursor, limit, undefined, descending, signal);
   return { items: rows.map(mapTapestry), nextCursor };
 }
@@ -2612,13 +2750,13 @@ async function fetchTapestryByCategory(table: string, categoryId: string, limit:
 
 // Exports por tienda (solo fijan la tabla; misma forma TapestryProduct).
 export const searchEroskiProducts = (q: string, limit = 50, signal?: AbortSignal, offset = 0, order: CatalogSearchOrder = 'relevance') => searchTapestry('eroski_products', q, limit, signal, offset, order);
-export const browseEroskiProducts = (cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false) => browseTapestry('eroski_products', cursor, limit, signal, descending);
+export const browseEroskiProducts = (cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false) => browseTapestry('eroski_products', cursor, limit, signal, descending);
 export const fetchEroskiProduct = (id: string) => fetchTapestryProduct('eroski_products', id);
 export const fetchEroskiCategoryTree = (signal?: AbortSignal) => fetchTapestryTree('eroski_categories', signal);
 export const fetchEroskiProductsByCategory = (categoryId: string, limit = 600) => fetchTapestryByCategory('eroski_products', categoryId, limit);
 
 export const searchCapraboProducts = (q: string, limit = 50, signal?: AbortSignal, offset = 0, order: CatalogSearchOrder = 'relevance') => searchTapestry('caprabo_products', q, limit, signal, offset, order);
-export const browseCapraboProducts = (cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending = false) => browseTapestry('caprabo_products', cursor, limit, signal, descending);
+export const browseCapraboProducts = (cursor: BrowseCursor | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false) => browseTapestry('caprabo_products', cursor, limit, signal, descending);
 export const fetchCapraboProduct = (id: string) => fetchTapestryProduct('caprabo_products', id);
 export const fetchCapraboCategoryTree = (signal?: AbortSignal) => fetchTapestryTree('caprabo_categories', signal);
 export const fetchCapraboProductsByCategory = (categoryId: string, limit = 600) => fetchTapestryByCategory('caprabo_products', categoryId, limit);
@@ -2662,7 +2800,7 @@ const mapPlusfresc = (r: any, postalCode: string | null = null): PlusfrescProduc
     brand: r.brand ?? null,
     thumbnail: r.thumbnail ?? null,
     unitPrice: regional?.p != null ? Number(regional.p) : r.unit_price != null ? Number(r.unit_price) : null,
-    priceFormat: regional?.pf ?? r.price_format ?? null,
+    priceFormat: regional?.pf ?? (regional?.p != null ? null : r.price_format ?? null),
     pricePerUnit: regional?.ppu != null ? ppuLabel(regional.ppu, regional.ppuu) : ppuLabel(r.price_per_unit, r.price_per_unit_unit),
     categoryName: r.category_name ?? null,
     glutenFreeByTag: r.gluten_free_label === true,
@@ -2700,15 +2838,16 @@ const PLUSFRESC_DETAIL_COLS =
  *  busca/muestra por la columna catalana (display_name_ca[_norm]). */
 export async function searchPlusfrescProducts(query: string, postalCode: string | null, limit = 50, signal?: AbortSignal, offset = 0, order: CatalogSearchOrder = 'relevance', language?: AppLanguage): Promise<PlusfrescProduct[]> {
   const rows = await catalogSearchPage('search_plusfresc_products', PLUSFRESC_COLS, query, {
-    center: plusfrescCenterFromPostalCode(postalCode), limit, offset, signal, order, language,
+    center: plusfrescCenterFromPostalCode(postalCode), postalCode, limit, offset, signal, order, language,
   });
   return rows.map((r: any) => mapPlusfresc(r, postalCode));
 }
 
 /** Navegación alfabética del catálogo de Plusfresc (sin búsqueda), keyset. */
-export async function browsePlusfrescProducts(cursor: BrowseCursor | null, postalCode: string | null, limit = 50, signal?: AbortSignal, descending = false): Promise<BrowsePage<PlusfrescProduct>> {
+export async function browsePlusfrescProducts(cursor: BrowseCursor | null, postalCode: string | null, limit = 50, signal?: AbortSignal, descending: BrowseOrder = false): Promise<BrowsePage<PlusfrescProduct>> {
   const ca = getLanguage() === 'ca';
-  const { rows, nextCursor } = await keysetPage('plusfresc_products', PLUSFRESC_COLS, ca ? 'display_name_ca_norm' : 'display_name_norm', cursor, limit, (q) => filterCenterAvailability(q, plusfrescCenterFromPostalCode(postalCode)), descending, signal);
+  const { rows, nextCursor } = await effectiveBrowsePage('plusfresc', descending, { cursor, limit, signal, postalCode })
+    ?? await keysetPage('plusfresc_products', PLUSFRESC_COLS, ca ? 'display_name_ca_norm' : 'display_name_norm', cursor, limit, (q) => filterCenterAvailability(q, plusfrescCenterFromPostalCode(postalCode)), descending, signal);
   return { items: rows.map((r) => mapPlusfresc(r, postalCode)), nextCursor };
 }
 
@@ -2966,6 +3105,178 @@ export async function fetchBmProductsByCategory(
   return (data ?? []).map(mapBm);
 }
 
+// Hiperber: every read is restricted to the center for the exact postal code.
+export interface HiperberProduct {
+  description?: string | null;
+  ingredients?: string | null;
+  allergens?: string | null;
+  nutrition?: string | null;
+  conservation?: string | null;
+  id: string;
+  displayName: string;
+  glutenFreeByTag?: boolean;
+  brand: string | null;
+  packaging: string | null;
+  thumbnail: string | null;
+  unitPrice: number | null;
+  priceFormat: string | null;
+  pricePerUnit: string | null;
+  categoryName: string | null;
+  promoName: string | null;
+  promoText: string | null;
+  promoStart: string | null;
+  promoEnd: string | null;
+  promoBasePrice: number | null;
+}
+
+const HIPERBER_COLS = 'location_id, id, display_name, gluten_free_label, brand, packaging, thumbnail, unit_price, price_format, category_name, cart_category_name, price_per_unit, price_per_unit_unit, promo_type, promo_name, promo_text, promo_price, promo_base_price, promo_start, promo_end, available, is_new, first_seen_at';
+
+const mapHiperber = (row: any): HiperberProduct => ({
+  description: row.description ?? null,
+  ingredients: row.ingredients ?? null,
+  allergens: row.allergens ?? null,
+  nutrition: row.nutrition ?? null,
+  conservation: row.conservation ?? null,
+  id: row.id,
+  displayName: row.display_name,
+  glutenFreeByTag: row.gluten_free_label === true,
+  brand: row.brand ?? null,
+  packaging: row.packaging ?? null,
+  thumbnail: row.thumbnail ?? null,
+  unitPrice: row.unit_price != null ? Number(row.unit_price) : null,
+  priceFormat: row.price_format ?? null,
+  pricePerUnit: ppuLabel(row.price_per_unit, row.price_per_unit_unit),
+  // HIPERBER guarda el nombre de la subcategoría en category_name; la ruta para la
+  // cesta añade el N1 (p. ej. Congelados › Verduras y hortalizas).
+  categoryName: row.cart_category_name ?? row.category_name ?? null,
+  promoName: row.promo_name ?? null,
+  promoText: row.promo_text ?? null,
+  promoStart: row.promo_start ?? null,
+  promoEnd: row.promo_end ?? null,
+  promoBasePrice: row.promo_base_price != null ? Number(row.promo_base_price) : null,
+});
+
+export async function fetchHiperberGlutenFreeProducts(
+  postalCode: string | null, signal?: AbortSignal,
+  onPage?: (page: HiperberProduct[]) => void,
+  order: Exclude<BrowseOrder, boolean> = 'priceAsc',
+): Promise<HiperberProduct[]> {
+  const locationId = await resolveHiperberLocationId(postalCode);
+  signal?.throwIfAborted();
+  if (!locationId) return [];
+  return fetchGlutenFreeLabelProducts(
+    'hiperber_products', HIPERBER_COLS, mapHiperber, signal, onPage, order,
+    (query) => query.eq('location_id', locationId).eq('available', true),
+  );
+}
+
+export async function searchHiperberProducts(
+  query: string,
+  postalCode: string | null,
+  limit = 50,
+  signal?: AbortSignal,
+  offset = 0,
+  order: CatalogSearchOrder = 'relevance',
+): Promise<HiperberProduct[]> {
+  const locationId = await resolveHiperberLocationId(postalCode);
+  const normalized = query.trim();
+  if (!locationId || normalized.length < 2) return [];
+  const params = {
+    p_query: normalized,
+    p_location_id: locationId,
+    p_order: order,
+    p_limit: limit,
+    p_offset: offset,
+  };
+  const { data, error } = await abortable(supabase.rpc('search_hiperber_products', params).select(HIPERBER_COLS), signal);
+  if (error) throw error;
+  return ((data ?? []) as any[]).map(mapHiperber);
+}
+
+export async function browseHiperberProducts(
+  cursor: BrowseCursor | null,
+  postalCode: string | null,
+  limit = 50,
+  signal?: AbortSignal,
+  order: BrowseOrder = false,
+): Promise<BrowsePage<HiperberProduct>> {
+  const locationId = await resolveHiperberLocationId(postalCode);
+  if (!locationId) return { items: [], nextCursor: null };
+  const { rows, nextCursor } = await keysetPage(
+    'hiperber_products',
+    HIPERBER_COLS,
+    'display_name_norm',
+    cursor,
+    limit,
+    (query) => query.eq('location_id', locationId).eq('published', true).eq('available', true),
+    order,
+    signal,
+  );
+  return { items: rows.map(mapHiperber), nextCursor };
+}
+
+export async function fetchHiperberProduct(id: string, postalCode: string | null): Promise<HiperberProduct | null> {
+  const locationId = await resolveHiperberLocationId(postalCode);
+  if (!locationId) return null;
+  const { data, error } = await supabase
+    .from('hiperber_products')
+    .select(`${HIPERBER_COLS}, ingredients, allergens, nutrition, conservation`)
+    .eq('location_id', locationId)
+    .eq('id', id)
+    .eq('published', true)
+    .eq('available', true)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapHiperber(data) : null;
+}
+
+export interface HiperberCategory {
+  id: string;
+  name: string;
+  children: { id: string; name: string }[];
+}
+
+export async function fetchHiperberCategoryTree(signal?: AbortSignal, postalCode: string | null = null): Promise<HiperberCategory[]> {
+  const locationId = await resolveHiperberLocationId(postalCode);
+  if (!locationId) return [];
+  const { data, error } = await abortable(supabase
+    .from('hiperber_categories')
+    .select('id, name, parent_id, product_count')
+    .eq('location_id', locationId)
+    .eq('published', true)
+    .order('name'), signal);
+  if (error) throw error;
+  const rows = data ?? [];
+  return rows
+    .filter((row: any) => row.parent_id == null)
+    .map((root: any) => ({
+      id: root.id,
+      name: root.name,
+      children: rows
+        .filter((child: any) => child.parent_id === root.id && (child.product_count ?? 0) > 0)
+        .map((child: any) => ({ id: child.id, name: child.name })),
+    }))
+    .filter((root) => root.children.length > 0);
+}
+
+export async function fetchHiperberProductsByCategory(
+  categoryId: string, postalCode: string | null,
+): Promise<HiperberProduct[]> {
+  const locationId = await resolveHiperberLocationId(postalCode);
+  if (!locationId) return [];
+  const products: HiperberProduct[] = [];
+  for (let offset = 0; ; offset += 200) {
+    const { data, error } = await supabase.from('hiperber_products').select(HIPERBER_COLS)
+      .eq('location_id', locationId).eq('published', true).eq('available', true)
+      .contains('category_ids', [categoryId]).order('display_name_norm').order('id')
+      .range(offset, offset + 199);
+    if (error) throw error;
+    const rows = data ?? [];
+    products.push(...rows.map(mapHiperber));
+    if (rows.length < 200) return products;
+  }
+}
+
 // ─── Supermercados El Jamón (catálogo común para Andalucía) ────────────────
 export interface EljamonProduct {
   id: string;
@@ -3167,7 +3478,8 @@ export async function fetchSimilarProducts(
   sourceProductId: string,
   stores: CatalogStore[],
 ): Promise<SimilarProductsSearch> {
-  if (!sourceProductId?.trim() || stores.length === 0) {
+  stores = stores.filter(store => store !== 'hiperber');
+  if (sourceStore === 'hiperber' || !sourceProductId?.trim() || stores.length === 0) {
     return { allowed: true, remainingUses: null, products: [] };
   }
   const { data, error } = await supabase.rpc('catalog_cheaper_products_v7', {
@@ -3242,9 +3554,7 @@ export async function reportSimilarProduct(
 const MIRROR_QUERY: Record<CatalogStore, { table: string; cols: string; toUI: (r: any) => UIProduct }> = {
   mercadona: {
     table: 'mercadona_products',
-    // unit_price se añade a las columnas de búsqueda para que fetchPriceChanges
-    // tenga el precio nuevo como columna (el resto de súpers ya lo llevan).
-    cols: 'id, raw, display_name_ca, gluten_free_label, category_name, category_id, unit_price',
+    cols: MERCADONA_LIST_COLS,
     toUI: (r) => mercadonaToUI(mirrorMercadonaProduct(r, getLanguage() === 'ca')),
   },
   esclat:    { table: 'bonpreu_products',   cols: BONPREU_COLS,   toUI: (r) => bonpreuToUI(mapBonpreu(r)) },
@@ -3259,6 +3569,7 @@ const MIRROR_QUERY: Record<CatalogStore, { table: string; cols: string; toUI: (r
   ametller:  { table: 'ametller_products',  cols: AMETLLER_COLS,  toUI: (r) => ametllerToUI(mapAmetller(r)) },
   aldi:      { table: 'aldi_products',       cols: ALDI_COLS,      toUI: (r) => aldiToUI(mapAldi(r)) },
   lidl:      { table: 'lidl_product_stores', cols: LIDL_COLS,      toUI: (r) => lidlToUI(mapLidl(r)) },
+  hiperber:  { table: 'hiperber_products', cols: HIPERBER_COLS, toUI: (r) => hiperberToUI(mapHiperber(r)) },
   bm:        { table: 'bm_product_locations', cols: BM_COLS,        toUI: (r) => bmToUI(mapBm(r)) },
   eljamon:   { table: 'eljamon_products',      cols: ELJAMON_COLS,  toUI: (r) => eljamonToUI(mapEljamon(r)) },
   hiperdino: { table: 'hiperdino_products',  cols: HIPERDINO_COLS, toUI: (r) => hiperdinoToUI(mapHiperdino(r)) },
@@ -3285,7 +3596,7 @@ function filterMirrorLocation(
   }
   if (store === 'plusfresc') return filterCenterAvailability(query, plusfrescCenterFromPostalCode(postalCode));
   if (store === 'lidl') return lidlStoreId ? query.eq('store_id', lidlStoreId) : query.eq('store_id', '__missing__');
-  if (store === 'bm') return bmLocationId ? query.eq('location_id', bmLocationId).eq('available', true) : query.eq('location_id', '__missing__');
+  if (store === 'bm' || store === 'hiperber') return bmLocationId ? query.eq('location_id', bmLocationId).eq('available', true) : query.eq('location_id', '__missing__');
   return query;
 }
 
@@ -3298,6 +3609,39 @@ export function mirrorToUIAtLocation(store: CatalogStore, row: any, region: Regi
   if (store === 'plusfresc') return plusfrescToUI(mapPlusfresc(row, postalCode));
   if (store === 'bm') return bmToUI(mapBm(row));
   return MIRROR_QUERY[store].toUI(row);
+}
+
+// El catálogo móvil consume una página por gesto también con «Sin gluten».
+// Se filtra por la etiqueta verificada del espejo, nunca por el texto de la ficha.
+export function fetchGlutenFreePage(
+  store: CatalogStore, cursor: BrowseCursor | null, region: RegionValue | null,
+  postalCode: string | null, lidlStoreId: string | null, search: string, order: CatalogSearchOrder, limit = 50,
+): Promise<BrowsePage<UIProduct>> {
+  const key = catalogRequestKey('glutenPage', [
+    getLanguage(), store, cursor, region, postalCode, lidlStoreId, search, order, limit,
+  ]);
+  return cacheCatalogRequest(key, async () => {
+    const page = await effectiveCatalogPage(store, 'browse', {
+      region, postalCode, lidlStoreId, limit, cursor, order, filters: { search, glutenOnly: true },
+    });
+    const mirror = MIRROR_QUERY[store];
+    const location = !page && store === 'bm' ? await resolveBmLocationId(postalCode)
+      : !page && store === 'hiperber' ? await resolveHiperberLocationId(postalCode) : null;
+    const columns = mirror.cols;
+    const nameColumn = getLanguage() === 'ca' && columns.includes('display_name_ca')
+      ? 'display_name_ca_norm' : 'display_name_norm';
+    const { rows, nextCursor } = page ?? await keysetPage(
+      mirror.table, columns, nameColumn, cursor, limit, (request) => {
+        const scoped = filterMirrorLocation(request.eq('gluten_free_label', true),
+          store, region, postalCode, lidlStoreId, location);
+        return search.length >= 2 ? filterByNameWords(scoped, search, nameColumn) : scoped;
+      }, order === 'relevance' ? false : order,
+    );
+    return {
+      items: rows.map((row) => mirrorToUIAtLocation(store, row, region, postalCode)),
+      nextCursor,
+    };
+  });
 }
 
 // Ventana de "esta semana": los syncs son semanales (lunes); 8 días cubren el
@@ -3318,6 +3662,7 @@ export interface WeeklyNewProductsPage {
 }
 
 export interface NewProductFilters {
+  glutenOnly?: boolean;
   search?: string;
   categories?: string[];
   priceMin?: number | null;
@@ -3397,6 +3742,42 @@ export function peekWeeklyNewProducts(
   return peekCatalogRequest(catalogRequestKey("fetchWeeklyNewProducts", [getLanguage(), store, region, postalCode, limit, offset, filters ?? {}, lidlStoreId]));
 }
 
+// El endpoint de Mercadona entrega todo el escaparate. Compartir la descarga
+// y sus etiquetas entre páginas, búsquedas, filtros y selector de categorías.
+async function mercadonaArrivals(postalCode: string | null, requireLabels = true): Promise<UIProduct[]> {
+  const language = getLanguage();
+  const warehouse = await cacheCatalogRequest(catalogRequestKey('mercadonaWarehouse', postalCode),
+    () => resolveWarehouseForPostalCode(postalCode));
+  const context = [language, warehouse];
+  const items = await cacheCatalogRequest(catalogRequestKey('mercadonaArrivals', context), async () => {
+    const products = await fetchNewArrivals(warehouse ?? undefined);
+    return products.map((product) => mercadonaToUI(product));
+  });
+  const key = catalogRequestKey('mercadonaArrivalLabels', [context, items.map((item) => item.id)]);
+  return cacheCatalogRequest(key, async () => {
+    const labels = new Map<string, { category_name: string | null; gluten_free_label: boolean }>();
+    for (let start = 0; start < items.length; start += 150) {
+      const ids = items.slice(start, start + 150).map((product) => product.id);
+      const { data, error } = await supabase.from('mercadona_products')
+        .select('id, gluten_free_label, category_name').in('id', ids);
+      if (error) throw error;
+      for (const row of data ?? []) labels.set(String(row.id), row);
+    }
+    return items.map((product) => {
+      const label = labels.get(String(product.id));
+      return {
+        ...product,
+        categoryName: label?.category_name ?? product.categoryName,
+        glutenFreeByTag: label?.gluten_free_label === true,
+      };
+    });
+  }).catch((error: unknown) => {
+    // Una etiqueta desconocida no acredita que el producto sea apto.
+    if (requireLabels) throw error;
+    return items.map((product) => ({ ...product, glutenFreeByTag: false }));
+  });
+}
+
 async function fetchWeeklyNewProductsUncached(
   store: CatalogStore,
   region: RegionValue | null,
@@ -3408,17 +3789,8 @@ async function fetchWeeklyNewProductsUncached(
 ): Promise<WeeklyNewProductsPage> {
   const search = filters?.search?.trim() ?? '';
   if (store === 'mercadona') {
-    // El raw de new-arrivals no trae `categories` → categoryName null y el
-    // producto cae en la zona "Otros" al añadirlo (igual que los favoritos).
-    const warehouse = await resolveWarehouseForPostalCode(postalCode);
-    let items = (await fetchNewArrivals(warehouse ?? undefined)).map((p) => mercadonaToUI(p));
-    if (items.length) {
-      const { data, error } = await supabase.from('mercadona_products')
-        .select('id, gluten_free_label').in('id', items.map((product) => product.id));
-      if (error) throw error;
-      const glutenIds = new Set((data ?? []).filter((row: any) => row.gluten_free_label === true).map((row: any) => String(row.id)));
-      items = items.map((product) => ({ ...product, glutenFreeByTag: glutenIds.has(product.id) }));
-    }
+    let items = await mercadonaArrivals(postalCode, !!filters?.glutenOnly || !!filters?.categories?.length);
+    if (filters?.glutenOnly) items = items.filter((product) => product.glutenFreeByTag);
     if (search.length >= 2) {
       items = sortByRelevance(
         items.filter((product) => matchesFeedSearch(product.name, search)),
@@ -3444,7 +3816,7 @@ async function fetchWeeklyNewProductsUncached(
         if (priceA == null && priceB != null) return 1;
         if (priceA != null && priceB == null) return -1;
         const difference = (priceA ?? 0) - (priceB ?? 0);
-        return activeSort === 'asc' ? difference : -difference;
+        return (activeSort === 'asc' ? difference : -difference) || compareIds(a.id, b.id);
       });
     }
     return {
@@ -3452,9 +3824,21 @@ async function fetchWeeklyNewProductsUncached(
       nextOffset: items.length > offset + limit ? offset + limit : null,
     };
   }
+  const order = newProductSearchOrder(filters);
+  const page = await effectiveCatalogPage(store, 'new', {
+    region, postalCode, lidlStoreId, limit, offset, filters,
+    order: order === 'relevance' && search.length < 2 ? 'recent' : order,
+  });
+  if (page) return {
+    items: page.rows.map((row) => mirrorToUIAtLocation(store, row, region, postalCode)),
+    nextOffset: page.nextOffset,
+  };
+
+  // Compatibilidad con el esquema anterior a catalog_effective_page_v1.
   const m = MIRROR_QUERY[store];
-  const bmLocationId = store === 'bm' ? await resolveBmLocationId(postalCode) : null;
-  if (store === 'bm' && !bmLocationId) return { items: [], nextOffset: null };
+  const bmLocationId = store === 'bm' ? await resolveBmLocationId(postalCode)
+    : store === 'hiperber' ? await resolveHiperberLocationId(postalCode) : null;
+  if ((store === 'bm' || store === 'hiperber') && !bmLocationId) return { items: [], nextOffset: null };
   if (search.length >= 2) {
     const rows = await catalogFeedSearchPage(store, 'new', m.cols, search, {
       limit,
@@ -3468,80 +3852,55 @@ async function fetchWeeklyNewProductsUncached(
       lidlStoreId,
     });
     return {
-      items: rows.map((row) => mirrorToUIAtLocation(store, row, region, postalCode)),
+      items: rows.filter((row) => !filters?.glutenOnly || row.gluten_free_label === true)
+        .map((row) => mirrorToUIAtLocation(store, row, region, postalCode)),
       nextOffset: rows.length === limit ? offset + limit : null,
     };
   }
-  let newProductsQuery = filterMirrorLocation(supabase
+  // Medir el llenado inicial sin filtros una sola vez por contexto. Contar la
+  // selección filtrada confundiría las coincidencias con las altas reales.
+  const scope = (columns: string, count = false) => filterMirrorLocation(supabase
     .from(m.table)
-    .select(m.cols, { count: 'exact' })
+    .select(columns, count ? { count: 'exact', head: true } : {})
     .eq('published', true), store, region, postalCode, lidlStoreId, bmLocationId);
-  // Gadisline y Froiz publican una propiedad explícita «Nuevo». La usamos
-  // además de la fecha de primera aparición, así el primer sync no oculta
-  // novedades reales.
-  newProductsQuery = store === 'eljamon'
-    ? newProductsQuery.eq('is_new', true)
-    : store === 'gadis' || store === 'froiz'
-    ? newProductsQuery.or(`first_seen_at.gte.${weekAgoISO()},is_new.eq.true`)
-    : newProductsQuery.gte('first_seen_at', weekAgoISO());
-  let { data, error, count } = await newProductsQuery
-    .order('first_seen_at', { ascending: false })
-    .order('display_name', { ascending: true })
-    .range(offset, offset + limit - 1);
+  const window = await cacheCatalogRequest(catalogRequestKey('newWindow', [
+    store, region, postalCode, lidlStoreId, bmLocationId,
+  ]), async () => {
+    const since = weekAgoISO();
+    if (store === 'eljamon' || store === 'gadis') return { since, initial: false };
+    const recent = await scope('id', true).gte('first_seen_at', since);
+    if (recent.error) throw recent.error;
+    if (store !== 'froiz' && recent.count <= NEW_INITIAL_FILL_CAP) return { since, initial: false };
+    const published = await scope('id', true);
+    if (published.error) throw published.error;
+    return { since, initial: published.count > 0 && recent.count >= NEW_INITIAL_FILL_CATALOG_RATIO * published.count };
+  });
+  if (window.initial && store !== 'froiz' && store !== 'bm' && store !== 'hiperber') return { items: [], nextOffset: null };
+  let query = scope(m.cols);
+  if (store === 'eljamon' || window.initial) query = query.eq('is_new', true);
+  else if (store === 'gadis' || store === 'froiz' || store === 'bm' || store === 'hiperber') query = query.or(`first_seen_at.gte.${window.since},is_new.eq.true`);
+  else query = query.gte('first_seen_at', window.since);
+  if (filters?.glutenOnly) query = query.eq('gluten_free_label', true);
+  if (filters?.categories?.length) query = query.in(
+    store === 'bm' || store === 'hiperber' ? 'cart_category_name' : 'category_name', filters.categories,
+  );
+  if (filters?.priceMin != null) query = query.gt('unit_price', filters.priceMin);
+  if (filters?.priceMax != null) query = query.lte('unit_price', filters.priceMax);
+  const column = filters?.pricePerUnitSort ? 'price_per_unit' : filters?.sort ? 'unit_price' : 'first_seen_at';
+  const { data, error } = await query
+    .order(column, { ascending: (filters?.pricePerUnitSort ?? filters?.sort) === 'asc', nullsFirst: false })
+    .order('id', { ascending: true })
+    .range(offset, offset + limit);
   if (error) throw error;
-
-  // El primer sync de Froiz fechó todo el catálogo a la vez. Mientras ese lote
-  // siga dentro de la ventana semanal, first_seen_at no distingue novedades;
-  // su API sí publica is_new, así que usamos exclusivamente esa señal.
-  if (store === 'froiz') {
-    const [{ count: recentCount, error: recentCountError }, { count: publishedCount, error: publishedCountError }] = await Promise.all([
-      filterMirrorLocation(
-        supabase.from(m.table).select('id', { count: 'exact', head: true })
-          .eq('published', true).gte('first_seen_at', weekAgoISO()),
-        store, region, postalCode, lidlStoreId, bmLocationId,
-      ),
-      filterMirrorLocation(
-        supabase.from(m.table).select('id', { count: 'exact', head: true }).eq('published', true),
-        store, region, postalCode, lidlStoreId, bmLocationId,
-      ),
-    ]);
-    if (recentCountError) throw recentCountError;
-    if (publishedCountError) throw publishedCountError;
-    if (publishedCount != null && ((recentCount ?? 0) / publishedCount) >= NEW_INITIAL_FILL_CATALOG_RATIO) {
-      ({ data, error, count } = await filterMirrorLocation(
-        supabase.from(m.table).select(m.cols, { count: 'exact' }).eq('published', true).eq('is_new', true),
-        store, region, postalCode, lidlStoreId, bmLocationId,
-      )
-        .order('first_seen_at', { ascending: false })
-        .order('display_name', { ascending: true })
-        .range(offset, offset + limit - 1));
-      if (error) throw error;
-    }
-  }
-
-  if (store !== 'gadis' && (count ?? 0) > NEW_INITIAL_FILL_CAP) {
-    const { count: publishedCount, error: publishedCountError } = await filterMirrorLocation(
-      supabase.from(m.table).select('id', { count: 'exact', head: true }).eq('published', true),
-      store,
-      region,
-      postalCode,
-      lidlStoreId,
-      bmLocationId,
-    );
-    if (publishedCountError) throw publishedCountError;
-    if (publishedCount != null && ((count ?? 0) / publishedCount) >= NEW_INITIAL_FILL_CATALOG_RATIO) {
-      return { items: [], nextOffset: null };
-    }
-  }
   return {
-    items: (data ?? []).map((r: any) => mirrorToUIAtLocation(store, r, region, postalCode)),
-    nextOffset: (count ?? 0) > offset + limit ? offset + limit : null,
+    items: (data ?? []).slice(0, limit).map((row: any) => mirrorToUIAtLocation(store, row, region, postalCode)),
+    nextOffset: (data ?? []).length > limit ? offset + limit : null,
   };
 }
 
 /** Un cambio de precio detectado por el trigger del espejo (catalog_price_changes.sql). */
 export interface PriceChangeProduct {
-  product: UIProduct;      // con el precio NUEVO (el actual del espejo)
+  product: UIProduct;      // El precio actual puede haber cambiado después del evento.
   prevPrice: number;
   newPrice: number;
   /** Variación en % (negativa = bajada), redondeada a 1 decimal en la BD. */
@@ -3562,8 +3921,31 @@ function locationForPriceHistory(
   return null;
 }
 
-/** Price changes in the normalized location history. Product data is read from
- * the catalog mirror afterwards so modals, cart and favorites keep working. */
+export interface PriceChangeFilters {
+  search?: string;
+  categories?: string[];
+  glutenOnly?: boolean;
+  range?: { min: number; max: number | null };
+}
+
+interface LocationChange {
+  product_id: string;
+  prev_unit_price: number;
+  new_unit_price: number;
+  price_delta_pct: number;
+}
+
+function changeWithProduct(product: UIProduct, row: Omit<LocationChange, 'product_id'>): PriceChangeProduct {
+  return {
+    product,
+    prevPrice: Number(row.prev_unit_price),
+    newPrice: Number(row.new_unit_price),
+    deltaPct: Number(row.price_delta_pct),
+  };
+}
+
+// Servidores sin la nueva RPC. La ventana se comparte entre páginas, órdenes y
+// filtros. Los bloques de fichas se piden a demanda en el orden de variación.
 async function fetchLocationPriceChanges(
   store: 'consum' | 'plusfresc' | 'bm',
   locationId: string,
@@ -3573,128 +3955,79 @@ async function fetchLocationPriceChanges(
   limit: number,
   offset: number,
   pricePerUnitSort: 'asc' | 'desc' | null,
+  filters: PriceChangeFilters,
 ): Promise<PriceChangesPage> {
-  const down = direction === 'down';
-  if (pricePerUnitSort) {
-    const allChanges: any[] = [];
-    const batchSize = 1000;
-    for (let batchOffset = 0; ; batchOffset += batchSize) {
-      let allChangesQuery = supabase
-        .from('catalog_location_price_changes')
-        .select('product_id, prev_unit_price, new_unit_price, price_delta_pct, changed_at')
-        .eq('store', store)
-        .eq('location_id', locationId)
-        .gte('changed_at', weekAgoISO());
-      allChangesQuery = down
-        ? allChangesQuery.lt('price_delta_pct', 0)
-        : allChangesQuery.gt('price_delta_pct', 0);
-      const { data, error } = await allChangesQuery
+  const context = [getLanguage(), store, locationId, direction, region, postalCode];
+  const events = await cacheCatalogRequest(catalogRequestKey('weeklyLocationEvents', context), async () => {
+    const strongest = new Map<string, LocationChange>();
+    const since = weekAgoISO();
+    const down = direction === 'down';
+    const batch = 1000;
+    for (let start = 0; ; start += batch) {
+      let query = supabase.from('catalog_location_price_changes')
+        .select('product_id, prev_unit_price, new_unit_price, price_delta_pct')
+        .eq('store', store).eq('location_id', locationId).gte('changed_at', since);
+      query = down ? query.lt('price_delta_pct', 0) : query.gt('price_delta_pct', 0);
+      const { data, error } = await query
         .order('price_delta_pct', { ascending: down })
         .order('changed_at', { ascending: false })
-        .order('product_id', { ascending: true })
-        .range(batchOffset, batchOffset + batchSize - 1);
+        .order('id', { ascending: false })
+        .range(start, start + batch - 1);
       if (error) throw error;
-      allChanges.push(...(data ?? []));
-      if ((data ?? []).length < batchSize) break;
+      for (const row of data ?? []) {
+        if (!strongest.has(row.product_id)) strongest.set(row.product_id, row);
+      }
+      if ((data ?? []).length < batch) break;
     }
-
-    const latestByProduct = new Map<string, any>();
-    for (const change of allChanges) {
-      if (!latestByProduct.has(change.product_id)) latestByProduct.set(change.product_id, change);
-    }
-    const productIds = [...latestByProduct.keys()];
-    if (productIds.length === 0) return { items: [], nextOffset: null };
-
-    const m = MIRROR_QUERY[store];
-    const productRows: any[] = [];
-    const productBatchSize = 150;
-    for (let index = 0; index < productIds.length; index += productBatchSize) {
-      const ids = productIds.slice(index, index + productBatchSize);
-      const { data, error } = await filterMirrorLocation(supabase
-        .from(m.table)
-        .select(m.cols)
-        .in('id', ids)
-        .eq('published', true), store, region, postalCode, null, store === 'bm' ? locationId : null);
-      if (error) throw error;
-      productRows.push(...(data ?? []));
-    }
-    const productById = new Map(productRows.map((product: any) => [
-      product.id,
-      mirrorToUIAtLocation(store, product, region, postalCode),
-    ]));
-    const sortedItems = [...latestByProduct.values()]
-      .flatMap((change: any) => {
-        const product = productById.get(change.product_id);
-        if (!product) return [];
-        return [{
-          product,
-          prevPrice: Number(change.prev_unit_price),
-          newPrice: Number(change.new_unit_price),
-          deltaPct: Number(change.price_delta_pct),
-        }];
-      })
-      .sort((a, b) => {
-        const priceA = a.product.pricePerUnit;
-        const priceB = b.product.pricePerUnit;
-        if (priceA == null && priceB != null) return 1;
-        if (priceA != null && priceB == null) return -1;
-        const priceDiff = (priceA ?? 0) - (priceB ?? 0);
-        if (priceDiff !== 0) return pricePerUnitSort === 'asc' ? priceDiff : -priceDiff;
-        return compareNameBase(a.product.name, b.product.name);
-      });
-    return {
-      items: sortedItems.slice(offset, offset + limit),
-      nextOffset: sortedItems.length > offset + limit ? offset + limit : null,
-    };
-  }
-
-  let changesQuery = supabase
-    .from('catalog_location_price_changes')
-    .select('product_id, prev_unit_price, new_unit_price, price_delta_pct, changed_at')
-    .eq('store', store)
-    .eq('location_id', locationId)
-    .gte('changed_at', weekAgoISO());
-  changesQuery = down ? changesQuery.lt('price_delta_pct', 0) : changesQuery.gt('price_delta_pct', 0);
-  const { data: changes, error: changesError } = await changesQuery
-    .order('price_delta_pct', { ascending: down })
-    .order('changed_at', { ascending: false })
-    .order('product_id', { ascending: true })
-    .range(offset, offset + limit - 1);
-  if (changesError) throw changesError;
-
-  // A product can change twice in one week. Preserve the current behavior of
-  // one card per product, using the most relevant change from the ordered feed.
-  const latestByProduct = new Map<string, any>();
-  for (const change of changes ?? []) {
-    if (!latestByProduct.has(change.product_id)) latestByProduct.set(change.product_id, change);
-  }
-  const productIds = [...latestByProduct.keys()];
-  if (productIds.length === 0) {
-    return { items: [], nextOffset: (changes ?? []).length === limit ? offset + limit : null };
-  }
-
-  const m = MIRROR_QUERY[store];
-  const { data: products, error: productsError } = await filterMirrorLocation(supabase
-    .from(m.table)
-    .select(m.cols)
-    .in('id', productIds)
-    .eq('published', true), store, region, postalCode, null, store === 'bm' ? locationId : null);
-  if (productsError) throw productsError;
-  const productById = new Map((products ?? []).map((product: any) => [product.id, product]));
-
-  const items = [...latestByProduct.values()].flatMap((change: any) => {
-    const product = productById.get(change.product_id);
-    if (!product) return [];
-    return [{
-      product: mirrorToUIAtLocation(store, product, region, postalCode),
-      prevPrice: Number(change.prev_unit_price),
-      newPrice: Number(change.new_unit_price),
-      deltaPct: Number(change.price_delta_pct),
-    }];
+    return [...strongest.values()];
   });
+  // El orden por unidad exige conocer todos los precios antes de paginar.
+  // Se comparte también la unión ya ordenada, no solo las lecturas de red.
+  const buildItems = async () => {
+    const m = MIRROR_QUERY[store];
+    const categories = new Set(filters.categories);
+    const search = stripAccents(filters.search ?? '').trim();
+    const tokens = search.split(/\s+/).filter((word) => word.length >= 2);
+    const { range } = filters;
+    const matching = range ? events.filter((event) => {
+      const pct = Math.abs(event.price_delta_pct);
+      return pct > range.min && (range.max == null || pct <= range.max);
+    }) : events;
+    const items: PriceChangeProduct[] = [];
+    for (let start = 0; start < matching.length; start += 150) {
+      const block = matching.slice(start, start + 150);
+      const ids = block.map((event) => event.product_id);
+      const products = await cacheCatalogRequest(catalogRequestKey('weeklyLocationCards', [context, ids]), async () => {
+        const { data, error } = await filterMirrorLocation(supabase.from(m.table)
+          .select(m.cols).in('id', ids).eq('published', true), store, region, postalCode, null, locationId);
+        if (error) throw error;
+        return new Map<string, UIProduct>((data ?? []).map((row: any) => [
+          row.id, mirrorToUIAtLocation(store, row, region, postalCode),
+        ]));
+      });
+      for (const event of block) {
+        const product = products.get(event.product_id);
+        if (!product || (filters.glutenOnly && !product.glutenFreeByTag)) continue;
+        if (categories.size && !categories.has(product.categoryName ?? '')) continue;
+        if (tokens.length && !tokens.every((token) => stripAccents(product.name).includes(token))) continue;
+        items.push(changeWithProduct(product, event));
+      }
+      if (!pricePerUnitSort && items.length > offset + limit) break;
+    }
+    if (pricePerUnitSort) items.sort((a, b) => {
+      const left = a.product.pricePerUnit;
+      const right = b.product.pricePerUnit;
+      if (left == null || right == null) return Number(left == null) - Number(right == null);
+      return (pricePerUnitSort === 'asc' ? left - right : right - left) || compareIds(a.product.id, b.product.id);
+    });
+    return items;
+  };
+  const items = pricePerUnitSort
+    ? await cacheCatalogRequest(catalogRequestKey('weeklyLocationOrder', [context, filters, pricePerUnitSort]), buildItems)
+    : await buildItems();
   return {
-    items: items.slice(0, limit),
-    nextOffset: (changes ?? []).length === limit ? offset + limit : null,
+    items: items.slice(offset, offset + limit),
+    nextOffset: items.length > offset + limit ? offset + limit : null,
   };
 }
 
@@ -3710,8 +4043,9 @@ export async function fetchPriceChanges(
   offset = 0,
   pricePerUnitSort: 'asc' | 'desc' | null = null,
   lidlStoreId: string | null = null,
+  filters: PriceChangeFilters = {},
 ): Promise<PriceChangesPage> {
-  return cacheCatalogRequest(catalogRequestKey("fetchPriceChanges", [getLanguage(), store, direction, region, postalCode, limit, offset, pricePerUnitSort, lidlStoreId]), () => fetchPriceChangesUncached(store, direction, region, postalCode, limit, offset, pricePerUnitSort, lidlStoreId));
+  return cacheCatalogRequest(catalogRequestKey("fetchPriceChanges", [getLanguage(), store, direction, region, postalCode, limit, offset, pricePerUnitSort, lidlStoreId, filters]), () => fetchPriceChangesUncached(store, direction, region, postalCode, limit, offset, pricePerUnitSort, lidlStoreId, filters));
 }
 
 export function peekPriceChanges(
@@ -3723,8 +4057,9 @@ export function peekPriceChanges(
   offset = 0,
   pricePerUnitSort: 'asc' | 'desc' | null = null,
   lidlStoreId: string | null = null,
+  filters: PriceChangeFilters = {},
 ): PriceChangesPage | undefined {
-  return peekCatalogRequest(catalogRequestKey("fetchPriceChanges", [getLanguage(), store, direction, region, postalCode, limit, offset, pricePerUnitSort, lidlStoreId]));
+  return peekCatalogRequest(catalogRequestKey("fetchPriceChanges", [getLanguage(), store, direction, region, postalCode, limit, offset, pricePerUnitSort, lidlStoreId, filters]));
 }
 
 async function fetchPriceChangesUncached(
@@ -3736,13 +4071,24 @@ async function fetchPriceChangesUncached(
   offset = 0,
   pricePerUnitSort: 'asc' | 'desc' | null = null,
   lidlStoreId: string | null = null,
+  filters: PriceChangeFilters = {},
 ): Promise<PriceChangesPage> {
+  if (store === 'hiperber') return { items: [], nextOffset: null };
+  const page = await effectiveCatalogPage(store, direction, {
+    region, postalCode, lidlStoreId, limit, offset,
+    order: pricePerUnitSort === 'asc' ? 'pricePerUnitAsc' : pricePerUnitSort === 'desc' ? 'pricePerUnitDesc' : direction,
+    filters: { ...filters, priceMin: filters.range?.min, priceMax: filters.range?.max },
+  });
+  if (page) return {
+    items: page.rows.map((row) => changeWithProduct(mirrorToUIAtLocation(store, row, region, postalCode), row)),
+    nextOffset: page.nextOffset,
+  };
   const locationId = store === 'bm'
     ? await resolveBmLocationId(postalCode)
     : locationForPriceHistory(store, postalCode);
   if (locationId && (store === 'consum' || store === 'plusfresc' || store === 'bm')) {
     return fetchLocationPriceChanges(
-      store, locationId, direction, region, postalCode, limit, offset, pricePerUnitSort,
+      store, locationId, direction, region, postalCode, limit, offset, pricePerUnitSort, filters,
     );
   }
   if (store === 'bm') return { items: [], nextOffset: null };
@@ -3753,7 +4099,16 @@ async function fetchPriceChangesUncached(
     .select(`${m.cols}, prev_unit_price, price_delta_pct`)
     .eq('published', true)
     .gte('price_changed_at', weekAgoISO()), store, region, postalCode, lidlStoreId);
-  q = down ? q.lt('price_delta_pct', 0) : q.gt('price_delta_pct', 0);
+  q = q.not('unit_price', 'is', null).not('prev_unit_price', 'is', null);
+  const { min = 0, max } = filters.range ?? {};
+  q = down ? q.lt('price_delta_pct', -min) : q.gt('price_delta_pct', min);
+  if (max != null) q = down ? q.gte('price_delta_pct', -max) : q.lte('price_delta_pct', max);
+  if (filters.glutenOnly) q = q.eq('gluten_free_label', true);
+  if (filters.categories?.length) q = q.in('category_name', filters.categories);
+  if (filters.search && filters.search.trim().length >= 2) {
+    const ca = getLanguage() === 'ca' && m.cols.includes('display_name_ca');
+    q = filterByNameWords(q, filters.search, ca ? 'display_name_ca_norm' : 'display_name_norm');
+  }
   const orderedQuery = pricePerUnitSort
     ? q.order('price_per_unit', { ascending: pricePerUnitSort === 'asc', nullsFirst: false })
     // Bajadas: el % más negativo primero (asc); subidas: el más positivo (desc).
@@ -3761,7 +4116,7 @@ async function fetchPriceChangesUncached(
   const { data, error } = await orderedQuery
     .order('display_name', { ascending: true })
     .order('id', { ascending: true })
-    .range(offset, offset + limit - 1);
+    .range(offset, offset + limit);
   if (error) throw error;
   const items = (data ?? [])
     .filter((r: any) => r.unit_price != null && r.prev_unit_price != null && r.price_delta_pct != null)
@@ -3773,8 +4128,41 @@ async function fetchPriceChangesUncached(
     }));
   return {
     items: items.slice(0, limit),
-    nextOffset: (data ?? []).length === limit ? offset + limit : null,
+    nextOffset: (data ?? []).length > limit ? offset + limit : null,
   };
+}
+
+export function fetchFeedCategories(
+  feed: 'new' | 'offer' | 'up' | 'down', store: CatalogStore, region: RegionValue | null,
+  postalCode: string | null, lidlStoreId: string | null,
+): Promise<string[]> {
+  const key = catalogRequestKey('feedCategories', [getLanguage(), feed, store, region, postalCode, lidlStoreId]);
+  return cacheCatalogRequest(key, async () => {
+    if (feed === 'offer') return fetchOfferCategories(store, region, postalCode, lidlStoreId);
+    if (store === 'mercadona' && feed === 'new') {
+      const arrivals = await mercadonaArrivals(postalCode);
+      return sortNames(new Set(arrivals.flatMap((item) => item.categoryName ? [item.categoryName] : [])));
+    }
+    const result = await effectiveCatalogPage(store, feed, {
+      region, postalCode, lidlStoreId, facets: true, limit: 1, order: feed === 'new' ? 'recent' : feed,
+    });
+    if (result) return sortNames(result.categories.filter(Boolean));
+
+    // Solo al abrir filtros en versiones de servidor anteriores.
+    const names = new Set<string>();
+    let offset: number | null = 0;
+    do {
+      const page: PriceChangesPage | WeeklyNewProductsPage = feed === 'new'
+        ? await fetchWeeklyNewProducts(store, region, postalCode, 200, offset, undefined, lidlStoreId)
+        : await fetchPriceChanges(store, feed, region, postalCode, 200, offset, null, lidlStoreId);
+      for (const item of page.items) {
+        const name = ('product' in item ? item.product : item).categoryName;
+        if (name) names.add(name);
+      }
+      offset = page.nextOffset;
+    } while (offset != null);
+    return sortNames(names);
+  });
 }
 
 /** Desempate estable por id sin localeCompare (lento en Hermes/Android). */
@@ -3788,7 +4176,7 @@ const compareIds = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  *  esta lista, así que añadir un súper aquí + su fetch lo estrena en la UI. */
 export const OFFER_STORES: CatalogStore[] = [
   'carrefour', 'esclat', 'bonarea', 'consum', 'dia', 'sorli', 'eroski', 'caprabo',
-  'condis', 'ametller', 'aldi', 'lidl', 'bm', 'eljamon', 'hiperdino', 'alcampo', 'plusfresc', 'gadis', 'ahorramas',
+  'condis', 'ametller', 'aldi', 'lidl', 'bm', 'hiperber', 'eljamon', 'hiperdino', 'alcampo', 'plusfresc', 'gadis', 'ahorramas',
 ];
 
 type NormalizedOfferStore = 'eroski' | 'caprabo' | 'condis' | 'ametller' | 'alcampo' | 'gadis' | 'ahorramas' | 'eljamon';
@@ -3924,150 +4312,162 @@ const plusfrescOfferCenter = (postalCode: string | null) =>
 const carrefourOfferCandidates =
   'promo_name.not.is.null,strikethrough_price.not.is.null,raw->quefalta_offers.not.is.null,regional_prices.not.is.null';
 
-/** Categorías con ofertas vivas del súper (para la hoja de filtros).
- * PostgREST tiene los agregados deshabilitados en producción (PGRST123), así
- * que se leen solo id+categoría en páginas de 1.000 y se deduplican en cliente.
- * Carrefour reutiliza el resolvedor regional y recorre todas sus ofertas.
- * El resultado se cachea por súper/ubicación en OffersScreen. */
+// Carrefour mantiene su RPC propia, que resuelve varias promociones por producto.
+const EFFECTIVE_OFFERS = new Set<CatalogStore>(OFFER_STORES.filter((store) => store !== 'carrefour'));
+
+/** Categorías de ofertas vigentes. En servidores antiguos se leen id y categoría
+ * por lotes porque PostgREST tiene deshabilitados los agregados. */
 export async function fetchOfferCategories(
   store: CatalogStore,
   region: RegionValue | null,
   postalCode: string | null,
   lidlStoreId: string | null = null,
 ): Promise<string[]> {
-  try {
-    if (store === 'carrefour') {
-      const result = await carrefourOfferPageRPC(null, region, 50, undefined, true);
-      if (result) return sortNames(result.categories);
-      const categories = new Set<string>();
-      let cursor: BrowseCursor | null = null;
-      do {
-        const page = await fetchCarrefourOffersLegacy(cursor, region, 200);
-        for (const offer of page.items) {
-          if (offer.product.categoryName) categories.add(offer.product.categoryName);
-        }
-        cursor = page.nextCursor;
-      } while (cursor);
-      return sortNames(categories);
-    }
-    const bmLocationId = store === 'bm' ? await resolveBmLocationId(postalCode) : null;
-    const buildQuery = () => {
-      let q: any;
-      if (store === 'esclat') {
-        q = supabase.from('bonpreu_products').select('id, category_name')
-          .eq('published', true).not('promo_name', 'is', null).not('category_name', 'is', null);
-      } else if (store === 'bonarea') {
-        q = supabase.from('bonarea_products').select('id, category_name')
-          .eq('published', true).contains('raw', BONAREA_OFFER_SIGNAL)
-          .not('category_name', 'is', null);
-      } else if (store === 'consum') {
-        const zone = consumZoneFromPostalCode(postalCode);
-        if (!zone) return null;
-        q = filterRegionalAvailability(
-          supabase.from('consum_products').select('id, category_name')
-            .eq('published', true)
-            .not('category_name', 'is', null)
-            .contains('offer_zones', [zone]),
-          region,
-        );
-      } else if (store === 'dia') {
-        q = filterRegionalAvailability(
-          supabase.from('dia_products').select('id, category_name')
-            .eq('published', true)
-            .not('promo_name', 'is', null)
-            .not('category_name', 'is', null),
-          region,
-        );
-        if (region != null && region !== REGION_ALL) {
-          const community = REGION_MERCADONA_NAME[region];
-          if (community) {
-            const pgArray = `{${JSON.stringify(community)}}`;
-            q = q.or(`offer_regions.is.null,offer_regions.cs.${pgArray}`);
-          }
-        }
-      } else if (store === 'sorli') {
-        q = supabase.from('sorli_products').select('id, category_name')
-          .eq('published', true)
-          .not('promo_name', 'is', null)
-          .not('category_name', 'is', null)
-          .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
-      } else if (store === 'plusfresc') {
-        const center = plusfrescOfferCenter(postalCode);
-        q = filterCenterAvailability(
-          supabase.from('plusfresc_products').select('id, category_name')
-            .eq('published', true)
-            .not('category_name', 'is', null)
-            .contains('offer_centers', [center])
-            .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`),
-          center,
-        );
-      } else if (store === 'hiperdino') {
-        q = supabase.from('hiperdino_products').select('id, category_name')
-          .eq('published', true)
-          .not('category_name', 'is', null)
-          .not('promo_base_price', 'is', null);
-      } else if (store === 'aldi') {
-        q = supabase.from('aldi_products').select('id, category_name')
-          .eq('published', true)
-          .not('category_name', 'is', null)
-          .not('promo_base_price', 'is', null)
-          .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
-      } else if (store === 'lidl') {
-        if (!lidlStoreId) return null;
-        q = supabase.from('lidl_product_stores').select('id, category_name')
-          .eq('store_id', lidlStoreId)
-          .eq('published', true)
-          .not('category_name', 'is', null)
-          .not('promo_name', 'is', null)
-          .or(`promo_start.is.null,promo_start.lte.${todayLocalISO()}`)
-          .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
-      } else if (store === 'bm') {
-        if (!bmLocationId) return null;
-        q = supabase.from('bm_product_locations').select('id, category_name')
-          .eq('location_id', bmLocationId)
-          .eq('published', true)
-          .eq('available', true)
-          .not('category_name', 'is', null)
-          .not('promo_type', 'is', null)
-          .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
-      } else if (store === 'gadis') {
-        q = supabase.from('gadis_products').select('id, category_name')
-          .eq('published', true).not('category_name', 'is', null)
-          .not('promo_name', 'is', null).eq('promo_is_coupon', false)
-          .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
-      } else if (store === 'ahorramas') {
-        q = supabase.from('ahorramas_products').select('id, category_name')
-          .eq('published', true).not('category_name', 'is', null)
-          .not('promo_name', 'is', null)
-          .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
-      } else if (isNormalizedOfferStore(store)) {
-        const config = NORMALIZED_OFFER_CONFIG[store];
-        q = supabase.from(config.table).select('id, category_name')
-          .eq('published', true)
-          .not('category_name', 'is', null)
-          .not('promo_name', 'is', null)
-          .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
-      } else return null;
-      return q;
-    };
-
-    const categories = new Set<string>();
-    const pageSize = 1000;
-    for (let offset = 0; ; offset += pageSize) {
-      const query = buildQuery();
-      if (!query) return [];
-      const { data, error } = await query.order('id').range(offset, offset + pageSize - 1);
-      if (error) throw error;
-      const rows = (data ?? []) as any[];
-      for (const row of rows) {
-        if (row.category_name) categories.add(String(row.category_name));
-      }
-      if (rows.length < pageSize) break;
-    }
-    return sortNames(categories);
-  } catch {
-    return [];
+  if (EFFECTIVE_OFFERS.has(store)) {
+    const page = await effectiveCatalogPage(store, 'offer', {
+      region, postalCode, lidlStoreId, limit: 1, facets: true, order: 'name',
+    });
+    if (page) return sortNames(page.categories.filter(Boolean));
   }
+  if (store === 'carrefour') {
+    const result = await carrefourOfferPageRPC(null, region, 50, undefined, true);
+    if (result) return sortNames(result.categories);
+    const categories = new Set<string>();
+    let cursor: BrowseCursor | null = null;
+    do {
+      const page = await fetchCarrefourOffersLegacy(cursor, region, 200);
+      for (const offer of page.items) {
+        if (offer.product.categoryName) categories.add(offer.product.categoryName);
+      }
+      cursor = page.nextCursor;
+    } while (cursor);
+    return sortNames(categories);
+  }
+  const bmLocationId = store === 'bm' ? await resolveBmLocationId(postalCode)
+  : store === 'hiperber' ? await resolveHiperberLocationId(postalCode) : null;
+  const buildQuery = () => {
+    let q: any;
+    if (store === 'esclat') {
+      q = supabase.from('bonpreu_products').select('id, category_name')
+        .eq('published', true).not('promo_name', 'is', null).not('category_name', 'is', null);
+    } else if (store === 'bonarea') {
+      q = supabase.from('bonarea_products').select('id, category_name')
+        .eq('published', true).contains('raw', BONAREA_OFFER_SIGNAL)
+        .not('category_name', 'is', null);
+    } else if (store === 'consum') {
+      const zone = consumZoneFromPostalCode(postalCode);
+      if (!zone) return null;
+      q = filterRegionalAvailability(
+        supabase.from('consum_products').select('id, category_name')
+          .eq('published', true)
+          .not('category_name', 'is', null)
+          .contains('offer_zones', [zone]),
+        region,
+      );
+    } else if (store === 'dia') {
+      q = filterRegionalAvailability(
+        supabase.from('dia_products').select('id, category_name')
+          .eq('published', true)
+          .not('promo_name', 'is', null)
+          .not('category_name', 'is', null),
+        region,
+      );
+      if (region != null && region !== REGION_ALL) {
+        const community = REGION_MERCADONA_NAME[region];
+        if (community) {
+          const pgArray = `{${JSON.stringify(community)}}`;
+          q = q.or(`offer_regions.is.null,offer_regions.cs.${pgArray}`);
+        }
+      }
+    } else if (store === 'sorli') {
+      q = supabase.from('sorli_products').select('id, category_name')
+        .eq('published', true)
+        .not('promo_name', 'is', null)
+        .not('category_name', 'is', null)
+        .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
+    } else if (store === 'plusfresc') {
+      const center = plusfrescOfferCenter(postalCode);
+      q = filterCenterAvailability(
+        supabase.from('plusfresc_products').select('id, category_name')
+          .eq('published', true)
+          .not('category_name', 'is', null)
+          .contains('offer_centers', [center])
+          .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`),
+        center,
+      );
+    } else if (store === 'hiperdino') {
+      q = supabase.from('hiperdino_products').select('id, category_name')
+        .eq('published', true)
+        .not('category_name', 'is', null)
+        .not('promo_base_price', 'is', null);
+    } else if (store === 'aldi') {
+      q = supabase.from('aldi_products').select('id, category_name')
+        .eq('published', true)
+        .not('category_name', 'is', null)
+        .not('promo_base_price', 'is', null)
+        .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
+    } else if (store === 'lidl') {
+      if (!lidlStoreId) return null;
+      q = supabase.from('lidl_product_stores').select('id, category_name')
+        .eq('store_id', lidlStoreId)
+        .eq('published', true)
+        .not('category_name', 'is', null)
+        .not('promo_name', 'is', null)
+        .or(`promo_start.is.null,promo_start.lte.${todayLocalISO()}`)
+        .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
+    } else if (store === 'bm') {
+      if (!bmLocationId) return null;
+      q = supabase.from('bm_product_locations').select('id, category_name')
+        .eq('location_id', bmLocationId)
+        .eq('published', true)
+        .eq('available', true)
+        .not('category_name', 'is', null)
+        .not('promo_type', 'is', null)
+        .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
+    } else if (store === 'hiperber') {
+      if (!bmLocationId) return null;
+      q = supabase.from('hiperber_products').select('id, category_name')
+        .eq('location_id', bmLocationId)
+        .eq('published', true)
+        .eq('available', true)
+        .not('category_name', 'is', null)
+        .not('promo_type', 'is', null)
+        .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
+    } else if (store === 'gadis') {
+      q = supabase.from('gadis_products').select('id, category_name')
+        .eq('published', true).not('category_name', 'is', null)
+        .not('promo_name', 'is', null).eq('promo_is_coupon', false)
+        .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
+    } else if (store === 'ahorramas') {
+      q = supabase.from('ahorramas_products').select('id, category_name')
+        .eq('published', true).not('category_name', 'is', null)
+        .not('promo_name', 'is', null)
+        .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
+    } else if (isNormalizedOfferStore(store)) {
+      const config = NORMALIZED_OFFER_CONFIG[store];
+      q = supabase.from(config.table).select('id, category_name')
+        .eq('published', true)
+        .not('category_name', 'is', null)
+        .not('promo_name', 'is', null)
+        .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`);
+    } else return null;
+    return q;
+  };
+
+  const categories = new Set<string>();
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const query = buildQuery();
+    if (!query) return [];
+    const { data, error } = await query.order('id').range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as any[];
+    for (const row of rows) {
+      if (row.category_name) categories.add(String(row.category_name));
+    }
+    if (rows.length < pageSize) break;
+  }
+  return sortNames(categories);
 }
 
 /** El servidor resuelve vigencia y precio regional antes de ordenar/paginar.
@@ -4598,6 +4998,47 @@ function plusfrescOfferAt(row: any, postalCode: string | null) {
   };
 }
 
+export async function fetchHiperberOffers(
+  cursor: BrowseCursor | null,
+  postalCode: string | null,
+  limit = 50,
+  filters?: OfferFilters,
+): Promise<{ items: StoreOffer[]; nextCursor: BrowseCursor | null }> {
+  const locationId = await resolveHiperberLocationId(postalCode);
+  if (!locationId) return { items: [], nextCursor: null };
+  const { rows, nextCursor } = await keysetPage(
+    'hiperber_products',
+    HIPERBER_COLS,
+    offerOrderColumn(filters, 'display_name_norm'),
+    cursor,
+    limit,
+    (query) => applyOfferFilters(
+      query.eq('location_id', locationId)
+        .eq('published', true)
+        .eq('available', true)
+        .not('promo_type', 'is', null)
+        .or(`promo_end.is.null,promo_end.gte.${todayLocalISO()}`),
+      filters,
+      'display_name_norm',
+    ),
+    offerBrowseOrder(filters),
+  );
+  const items = rows.map((row: any) => {
+    const product = mapHiperber(row);
+    return {
+      product: hiperberToUI(product),
+      promoName: product.promoName ?? product.promoText,
+      promoEnd: product.promoEnd,
+      prevPrice: product.promoBasePrice != null
+        && product.unitPrice != null
+        && product.promoBasePrice > product.unitPrice
+        ? product.promoBasePrice
+        : null,
+    };
+  });
+  return { items, nextCursor };
+}
+
 export async function fetchPlusfrescOffers(
   cursor: BrowseCursor | null,
   postalCode: string | null,
@@ -4666,6 +5107,7 @@ const offerSearchColumns = (store: CatalogStore): string => {
   if (store === 'aldi') return ALDI_OFFER_COLS;
   if (store === 'lidl') return LIDL_COLS;
   if (store === 'bm') return BM_COLS;
+  if (store === 'hiperber') return HIPERBER_COLS;
   if (store === 'plusfresc') return PLUSFRESC_OFFER_COLS;
   if (isNormalizedOfferStore(store)) return NORMALIZED_OFFER_CONFIG[store].columns;
   return MIRROR_QUERY[store].cols;
@@ -4794,6 +5236,19 @@ function mapOfferSearchRows(
         : null,
     };
   });
+  if (store === 'hiperber') return rows.map((row) => {
+    const product = mapHiperber(row);
+    return {
+      product: hiperberToUI(product),
+      promoName: product.promoName ?? product.promoText,
+      promoEnd: product.promoEnd,
+      prevPrice: product.promoBasePrice != null
+        && product.unitPrice != null
+        && product.promoBasePrice > product.unitPrice
+        ? product.promoBasePrice
+        : null,
+    };
+  });
   if (store === 'plusfresc') {
     const ca = getLanguage() === 'ca';
     return rows.flatMap((row) => {
@@ -4905,6 +5360,7 @@ function fetchStoreOfferPage(
   if (store === 'aldi') return fetchAldiOffers(cursor, limit, filters);
   if (store === 'lidl') return fetchLidlOffers(cursor, limit, filters, lidlStoreId);
   if (store === 'bm') return fetchBmOffers(cursor, postalCode, limit, filters);
+  if (store === 'hiperber') return fetchHiperberOffers(cursor, postalCode, limit, filters);
   if (isNormalizedOfferStore(store)) return fetchNormalizedRetailerOffers(store, cursor, limit, filters);
   return fetchCarrefourOffers(cursor, region, limit, filters);
 }
@@ -4946,6 +5402,21 @@ async function fetchStoreOffersUncached(
   filters?: OfferFilters,
   lidlStoreId: string | null = null,
 ): Promise<{ items: StoreOffer[]; nextCursor: BrowseCursor | null }> {
+  if (EFFECTIVE_OFFERS.has(store)) {
+    const order = newProductSearchOrder(filters);
+    const page = await effectiveCatalogPage(store, 'offer', {
+      cursor, limit, filters, region, postalCode, lidlStoreId,
+      order: order === 'relevance' && (filters?.search?.trim().length ?? 0) < 2 ? 'name' : order,
+    });
+    if (page) {
+      const offers = mapOfferSearchRows(store, page.rows, region, postalCode);
+      const types = filters?.offerTypes?.length ? new Set(filters.offerTypes) : null;
+      return {
+        items: types ? offers.filter((offer) => offerTypesOf(offer).some((type) => types.has(type))) : offers,
+        nextCursor: page.nextCursor,
+      };
+    }
+  }
   if (filters?.glutenOnly) {
     const unfiltered = { ...filters, glutenOnly: false };
     const items: StoreOffer[] = [];

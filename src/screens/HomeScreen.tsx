@@ -251,15 +251,19 @@ export default function HomeScreen() {
         toast.show(t('history.noDetail'), 'error');
         return;
       }
-      await loadItemsIntoGroupCart(
+      const result = await loadItemsIntoGroupCart(
         lastPurchase.groupId,
         lastPurchase.groupName ?? t('history.groupFallback'),
         items,
         lastPurchase.groupIcon,
       );
+      if (!result.added) {
+        toast.show(t('history.onlyLidlSkipped'), 'error');
+        return;
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show(t('history.loaded', {
-        n: items.length,
+      toast.show(t(result.skippedLidl ? 'history.loadedWithoutLidl' : 'history.loaded', {
+        n: result.added,
         group: lastPurchase.groupName ?? t('history.theGroupFallback'),
       }));
       navigation.navigate('List');

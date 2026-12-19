@@ -5,7 +5,7 @@ import { Image as ExpoImage } from 'expo-image';
 // Fuente ÚNICA del switcher del catálogo, de la preferencia de perfil
 // "Supermercados" y del agrupado de Lista/Cesta por tienda (de aquí salen los
 // nombres e iconos). Para añadir una tienda: súmala aquí, al tipo y a storeOfItem.
-export type CatalogStore = 'mercadona' | 'esclat' | 'carrefour' | 'bonarea' | 'consum' | 'dia' | 'sorli' | 'eroski' | 'caprabo' | 'condis' | 'ametller' | 'aldi' | 'lidl' | 'bm' | 'eljamon' | 'hiperdino' | 'alcampo' | 'plusfresc' | 'gadis' | 'froiz' | 'ahorramas';
+export type CatalogStore = 'mercadona' | 'esclat' | 'carrefour' | 'bonarea' | 'consum' | 'dia' | 'sorli' | 'eroski' | 'caprabo' | 'condis' | 'ametller' | 'aldi' | 'lidl' | 'bm' | 'hiperber' | 'eljamon' | 'hiperdino' | 'alcampo' | 'plusfresc' | 'gadis' | 'froiz' | 'ahorramas';
 
 /** Metadatos (nombre + icono) en orden de aparición. */
 export const CATALOG_STORES: { key: CatalogStore; name: string; icon: number | null }[] = [
@@ -22,6 +22,7 @@ export const CATALOG_STORES: { key: CatalogStore; name: string; icon: number | n
   { key: 'ametller',  name: 'Ametller Origen', icon: require('../../assets/stores/ametller.png') },
   { key: 'aldi',      name: 'Aldi',          icon: require('../../assets/stores/aldi.png') },
   { key: 'lidl',      name: 'Lidl',          icon: require('../../assets/stores/lidl.png') },
+  { key: 'hiperber', name: 'Hiperber', icon: require('../../assets/stores/hiperber.png') },
   { key: 'bm',        name: 'BM',            icon: require('../../assets/stores/bm.png') },
   { key: 'eljamon',   name: 'El Jamón',      icon: require('../../assets/stores/eljamon.png') },
   { key: 'hiperdino', name: 'HiperDino',     icon: require('../../assets/stores/hiperdino.jpg') },
@@ -111,6 +112,7 @@ export function storeOfItem(it: StoreClue): Store {
   if (url.includes('ametllerorigen')) return 'ametller';
   if (url.includes('scene7.com/is/image/aldinord')) return 'aldi';
   if (url.includes('lidl')) return 'lidl';
+  if (url.includes('cdn-hiperber.aktiosdigitalservices.com') || url.includes('tienda.hiperber.com')) return 'hiperber';
   if (url.includes('cdn-bm.aktiosdigitalservices.com') || url.includes('bmsupermercados')) return 'bm';
   if (url.includes('supermercadoseljamon.com')) return 'eljamon';
   if (url.includes('cdn.hiperdino')) return 'hiperdino';

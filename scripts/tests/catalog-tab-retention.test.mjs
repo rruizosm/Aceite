@@ -7,10 +7,10 @@ import { createMultiStorePager } from '../../src/lib/multiStorePager.ts';
 const source = readFileSync(new URL('../../src/screens/CatalogScreen.tsx', import.meta.url), 'utf8');
 // Run the screen's actual browse state/effect/pagination, with a deterministic
 // transport and React hook lifecycle; unrelated auth/UI hooks are excluded.
-const state = source.slice(source.indexOf('  const [browse, setBrowse]'), source.indexOf('  const [storeSearchExtra'));
+const state = source.slice(source.indexOf('  const [browse, setBrowse]'), source.indexOf('  const visibleProductQuery ='));
 const lifecycle = source.slice(source.indexOf('  const allBrowsePager ='), source.indexOf('  useEffect(() => { setCategories([])'));
 const enabled = source.slice(source.indexOf('  const browseEnabled ='), source.indexOf('  const productSortField:'));
-const body = ts.transpileModule(`${state}\n${enabled}\n${lifecycle}\nreturn { browse, browseCursor, browseLoading, browseMore, browseError, loadMoreBrowse };`, {
+const body = ts.transpileModule(`${state}\n${enabled}\n${lifecycle}\nreturn { browse, browseCursor, browseLoading, browseMore, browseError, browseFailed, loadMoreBrowse };`, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
 }).outputText;
 
@@ -89,8 +89,12 @@ test('tab changes preserve an in-flight page; repeated end events start only one
 });
 
 test('all individual supermarkets retain their products on category visits', async () => {
-  const stores = source.match(/case '[^']+': return renderProductsTab/g).map(s => s.split("'")[1]).filter(s => s !== 'all');
-  assert.equal(stores.length, 21);
+  const browse = readFileSync(new URL('../../src/api/catalogBrowse.ts', import.meta.url), 'utf8');
+  const stores = browse.match(/case '[^']+':/g).map(s => s.split("'")[1]);
+  const definitions = readFileSync(new URL('../../src/constants/stores.ts', import.meta.url), 'utf8');
+  const keys = [...definitions.matchAll(/\{ key: '([^']+)',\s+name:/g)].map((match) => match[1]);
+  assert.ok(keys.includes('hiperber'));
+  assert.deepEqual(stores.toSorted(), keys.toSorted());
   for (const store of stores) {
     const h = harness(store);
     h.render();
@@ -117,6 +121,26 @@ test('store/location/language/order/account changes still invalidate the browse 
   }
 });
 
+test('un fin de lista antiguo no bloquea la tienda ni vuelve a pedir una página ya consumida', async () => {
+  const h = harness();
+  h.render();
+  const first = await h.resolve(0, [product(1)], { name: 1, id: '1' });
+  first.loadMoreBrowse();
+  const second = await h.resolve(1, [product(2)], { name: 2, id: '2' });
+  first.loadMoreBrowse();
+  assert.equal(h.requests.length, 2);
+  h.render({ store: 'mercadona' });
+  const nextStore = await h.resolve(2, [product(3)], { name: 3, id: '3' });
+  second.loadMoreBrowse();
+  assert.equal(h.requests.length, 3);
+  assert.equal(h.render().browseMore, false);
+  nextStore.loadMoreBrowse();
+  assert.equal(h.requests[3].store, 'mercadona');
+  assert.equal(h.requests[3].pageCursor.id, '3');
+  const result = await h.resolve(3, [product(3),product(4)]);
+  assert.deepEqual(result.browse.map(item => item.id), ['3','4']);
+});
+
 test('Todos retains its multi-store pager and buffered results across tab changes', async () => {
   const h = harness('all');
   h.render();
@@ -139,4 +163,41 @@ test('the product pane is always mounted, with hidden content excluded from touc
   assert.match(pane, /accessibilityElementsHidden=\{tab !== 'productos'\}/);
   assert.match(pane, /<React.Fragment key=\{store\}>\{renderCurrentProducts\(\)\}<\/React.Fragment>/);
   assert.doesNotMatch(source, /tab === 'productos' && renderProductsTab/);
+});
+
+test('Todos conserva las tiendas disponibles y permite recuperar solo la que falló', async () => {
+  const h = harness('all');
+  h.render();
+  await h.resolve(0, [product(5)]);
+  h.requests[1].reject(new Error('timeout'));
+  await new Promise(resolve => setImmediate(resolve));
+  let view = h.render();
+  assert.deepEqual(view.browseFailed, ['mercadona']);
+  assert.deepEqual(view.browse.map(p => p.id), ['5']);
+  view.loadMoreBrowse();
+  assert.equal(h.requests.length, 2);
+  view.loadMoreBrowse(true);
+  view.loadMoreBrowse(true);
+  assert.equal(h.requests.length, 3);
+  assert.equal(h.requests[2].store, 'mercadona');
+  view = await h.resolve(2, [{ ...product(3), store: 'mercadona' }]);
+  assert.deepEqual(view.browse.map(p => p.id), ['3', '5']);
+  assert.deepEqual(view.browseFailed, []);
+});
+
+test('la siguiente página fallida de una tienda no se vuelve a pedir en bucle', async () => {
+  const h = harness();
+  h.render();
+  const cursor = { name: 1, id: '1' };
+  const page = await h.resolve(0, [product(1)], cursor);
+  page.loadMoreBrowse();
+  h.requests[1].reject(new Error('timeout'));
+  await new Promise(resolve => setImmediate(resolve));
+  for (let i = 0; i < 4; i++) h.render().loadMoreBrowse();
+  assert.equal(h.requests.length, 2);
+  h.render().loadMoreBrowse(true);
+  assert.equal(h.requests[2].pageCursor, cursor);
+  const retry = await h.resolve(2, [product(2)]);
+  assert.deepEqual(retry.browseFailed, []);
+  assert.deepEqual(retry.browse.map(p => p.id), ['1','2']);
 });

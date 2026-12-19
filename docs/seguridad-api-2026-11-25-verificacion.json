@@ -1,0 +1,462 @@
+{
+  "checked_at_utc": "2026-11-25T11:55:26Z",
+  "project": "gkffvigcnsesbaihycay",
+  "scope": "Read-only review of live schema, grants, policies, triggers and function definitions; role-based read checks. No production inserts, updates, deletes or account impersonation with real IDs.",
+  "anonymous_read_check": [
+    {
+      "anonymous_read_check": {
+        "groups_visible": 0,
+        "profiles_visible": 0,
+        "list_items_visible": 0,
+        "push_tokens_visible": 0,
+        "group_members_visible": 0,
+        "notifications_visible": 0,
+        "shopping_lists_visible": 0,
+        "price_alert_rules_visible": 0
+      }
+    }
+  ],
+  "unrelated_synthetic_actor_read_check": [
+    {
+      "unrelated_actor_read_check": {
+        "groups_visible": 0,
+        "list_items_visible": 0,
+        "push_tokens_visible": 0,
+        "notifications_visible": 0,
+        "shopping_lists_visible": 0,
+        "price_alert_rules_visible": 0
+      }
+    }
+  ],
+  "public_tables_without_rls": [],
+  "public_views": [
+    {
+      "name": "bm_product_locations",
+      "options": [
+        "security_invoker=true"
+      ],
+      "anon_select": true,
+      "authenticated_select": true
+    },
+    {
+      "name": "bm_comparator_products",
+      "options": [
+        "security_invoker=true"
+      ],
+      "anon_select": false,
+      "authenticated_select": false
+    },
+    {
+      "name": "eljamon_comparator_products",
+      "options": [
+        "security_invoker=true"
+      ],
+      "anon_select": false,
+      "authenticated_select": false
+    },
+    {
+      "name": "sponsor_banner_daily_stats",
+      "options": [
+        "security_invoker=true"
+      ],
+      "anon_select": false,
+      "authenticated_select": false
+    },
+    {
+      "name": "lidl_store_category_catalog",
+      "options": [
+        "security_invoker=true"
+      ],
+      "anon_select": true,
+      "authenticated_select": true
+    },
+    {
+      "name": "lidl_comparator_products",
+      "options": [
+        "security_invoker=true"
+      ],
+      "anon_select": false,
+      "authenticated_select": false
+    },
+    {
+      "name": "lidl_product_stores",
+      "options": [
+        "security_invoker=true"
+      ],
+      "anon_select": true,
+      "authenticated_select": true
+    },
+    {
+      "name": "hipercor_center_category_catalog",
+      "options": [
+        "security_invoker=true"
+      ],
+      "anon_select": true,
+      "authenticated_select": true
+    },
+    {
+      "name": "hipercor_product_centers",
+      "options": [
+        "security_invoker=true"
+      ],
+      "anon_select": true,
+      "authenticated_select": true
+    }
+  ],
+  "friendship_controls": {
+    "defaults": [
+      {
+        "column": "id",
+        "default": "gen_random_uuid()"
+      },
+      {
+        "column": "requester_id",
+        "default": null
+      },
+      {
+        "column": "addressee_id",
+        "default": null
+      },
+      {
+        "column": "status",
+        "default": "'pending'::text"
+      },
+      {
+        "column": "created_at",
+        "default": "now()"
+      }
+    ],
+    "triggers": [
+      {
+        "name": "friendships_rate_limit",
+        "enabled": "O",
+        "trigger": "CREATE TRIGGER friendships_rate_limit BEFORE INSERT ON public.friendships FOR EACH ROW EXECUTE FUNCTION friendships_rate_limit()",
+        "function": "CREATE OR REPLACE FUNCTION public.friendships_rate_limit()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\r\ndeclare\r\n  recent int;\r\nbegin\r\n  select count(*) into recent\r\n  from public.friendships\r\n  where requester_id = new.requester_id\r\n    and created_at > now() - interval '1 hour';\r\n\r\n  if recent >= 20 then\r\n    raise exception 'friend_request_rate_limit'\r\n      using hint = 'Demasiadas solicitudes de amistad en poco tiempo. Inténtalo más tarde.';\r\n  end if;\r\n\r\n  return new;\r\nend;\r\n$function$\n"
+      }
+    ],
+    "constraints": [
+      {
+        "name": "friendships_addressee_id_fkey",
+        "definition": "FOREIGN KEY (addressee_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "friendships_check",
+        "definition": "CHECK ((requester_id <> addressee_id))"
+      },
+      {
+        "name": "friendships_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "friendships_requester_id_addressee_id_key",
+        "definition": "UNIQUE (requester_id, addressee_id)"
+      },
+      {
+        "name": "friendships_requester_id_fkey",
+        "definition": "FOREIGN KEY (requester_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "friendships_status_valid",
+        "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text])))"
+      }
+    ],
+    "column_permissions": [
+      {
+        "column": "id",
+        "authenticated_insert": true,
+        "authenticated_select": true,
+        "authenticated_update": true
+      },
+      {
+        "column": "requester_id",
+        "authenticated_insert": true,
+        "authenticated_select": true,
+        "authenticated_update": true
+      },
+      {
+        "column": "addressee_id",
+        "authenticated_insert": true,
+        "authenticated_select": true,
+        "authenticated_update": true
+      },
+      {
+        "column": "status",
+        "authenticated_insert": true,
+        "authenticated_select": true,
+        "authenticated_update": true
+      },
+      {
+        "column": "created_at",
+        "authenticated_insert": true,
+        "authenticated_select": true,
+        "authenticated_update": true
+      }
+    ]
+  },
+  "friendship_policies": [
+    {
+      "cmd": "DELETE",
+      "name": "friendships delete: either",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "using": "((requester_id = ( SELECT auth.uid() AS uid)) OR (addressee_id = ( SELECT auth.uid() AS uid)))"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "friendships insert: requester",
+      "check": "(requester_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "using": null
+    },
+    {
+      "cmd": "SELECT",
+      "name": "friendships select: mine",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "using": "((requester_id = ( SELECT auth.uid() AS uid)) OR (addressee_id = ( SELECT auth.uid() AS uid)))"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "friendships update: addressee",
+      "check": "(addressee_id = ( SELECT auth.uid() AS uid))",
+      "roles": [
+        "authenticated"
+      ],
+      "using": "(addressee_id = ( SELECT auth.uid() AS uid))"
+    }
+  ],
+  "profile_policy": [
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "profiles select: visible",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "((id = ( SELECT auth.uid() AS uid)) OR (discoverable = true) OR shares_group_with(id) OR has_friendship(id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "profiles: actualizar propio",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(( SELECT auth.uid() AS uid) = id)",
+      "with_check": "(( SELECT auth.uid() AS uid) = id)"
+    }
+  ],
+  "profile_column_permissions": [
+    {
+      "column_name": "id",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "name",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "initials",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "color",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "created_at",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "username",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "avatar_url",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "discoverable",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "catalog_stores",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "premium_until",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "onboarded_at",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "verified",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "region",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "postal_code",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "onboarding_step",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "legacy_all_stores_access",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "lidl_store_id",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "avatar_friends_only",
+      "authenticated_select": true
+    },
+    {
+      "column_name": "word_game_blocked_until",
+      "authenticated_select": true
+    }
+  ],
+  "functions": [
+    {
+      "function": "get_price_alert_notification_products(uuid)",
+      "security_definer": true,
+      "settings": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "definition": "CREATE OR REPLACE FUNCTION public.get_price_alert_notification_products(p_notification_id uuid)\n RETURNS TABLE(store text, product_id text, display_name text, thumbnail text, category_name text, previous_price numeric, current_price numeric, price_delta_pct numeric, promo_name text, promo_price numeric, event_type text, detected_at timestamp with time zone)\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  caller uuid := (select auth.uid());\nbegin\n  if caller is null then\n    raise exception 'authentication_required';\n  end if;\n\n  -- Devuelve vacío también para ids ajenos: no revela si la notificación existe.\n  if not exists (\n    select 1\n    from public.notifications n\n    where n.id = p_notification_id\n      and n.user_id = caller\n      and n.type = 'price_alert'\n  ) then\n    return;\n  end if;\n\n  return query\n  with ranked as (\n    select\n      e.store,\n      e.product_id,\n      e.display_name,\n      e.thumbnail,\n      e.category_name,\n      e.previous_price,\n      e.current_price,\n      e.price_delta_pct,\n      e.promo_name,\n      e.promo_price,\n      e.event_type,\n      e.detected_at,\n      row_number() over (\n        partition by e.store, e.product_id\n        order by\n          case e.event_type\n            when 'new_arrival' then 3\n            when 'new_offer' then 2\n            else 1\n          end desc,\n          e.detected_at desc,\n          e.id desc\n      ) as event_rank\n    from public.price_alert_deliveries d\n    join price_alerts_internal.catalog_events e on e.id = d.event_id\n    where d.notification_id = p_notification_id\n      and d.user_id = caller\n  )\n  select\n    r.store,\n    r.product_id,\n    r.display_name,\n    r.thumbnail,\n    r.category_name,\n    r.previous_price,\n    r.current_price,\n    r.price_delta_pct,\n    r.promo_name,\n    r.promo_price,\n    r.event_type,\n    r.detected_at\n  from ranked r\n  where r.event_rank = 1\n  order by\n    case r.event_type\n      when 'new_arrival' then 3\n      when 'new_offer' then 2\n      else 1\n    end desc,\n    r.store,\n    r.display_name,\n    r.product_id;\nend\n$function$\n"
+    },
+    {
+      "function": "has_friendship(uuid)",
+      "security_definer": true,
+      "settings": [
+        "search_path=pg_catalog, public"
+      ],
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "definition": "CREATE OR REPLACE FUNCTION public.has_friendship(other uuid)\n RETURNS boolean\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\r\n  select exists (\r\n    select 1 from friendships f\r\n    where (f.requester_id = auth.uid() and f.addressee_id = other)\r\n       or (f.addressee_id = auth.uid() and f.requester_id = other)\r\n  );\r\n$function$\n"
+    },
+    {
+      "function": "is_discoverable(uuid)",
+      "security_definer": true,
+      "settings": [
+        "search_path=pg_catalog, public"
+      ],
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "definition": "CREATE OR REPLACE FUNCTION public.is_discoverable(uid uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\r\n  select coalesce((select discoverable from public.profiles where id = uid), false);\r\n$function$\n"
+    },
+    {
+      "function": "is_group_member(uuid)",
+      "security_definer": true,
+      "settings": [
+        "search_path=pg_catalog, public"
+      ],
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "definition": "CREATE OR REPLACE FUNCTION public.is_group_member(gid uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\r\n  select exists (\r\n    select 1 from public.group_members\r\n    where group_id = gid and user_id = auth.uid()\r\n  );\r\n$function$\n"
+    },
+    {
+      "function": "is_premium(uuid)",
+      "security_definer": true,
+      "settings": [
+        "search_path=pg_catalog, public"
+      ],
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "definition": "CREATE OR REPLACE FUNCTION public.is_premium(uid uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\r\n  select coalesce(\r\n    (select premium_until > now() from public.profiles where id = uid),\r\n    false\r\n  );\r\n$function$\n"
+    },
+    {
+      "function": "preview_price_alert(text,text,text[],text,text,text,jsonb,integer)",
+      "security_definer": true,
+      "settings": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "definition": "CREATE OR REPLACE FUNCTION public.preview_price_alert(p_kind text, p_query text DEFAULT NULL::text, p_stores text[] DEFAULT '{}'::text[], p_exact_store text DEFAULT NULL::text, p_exact_product_id text DEFAULT NULL::text, p_region text DEFAULT NULL::text, p_location_ids jsonb DEFAULT '{}'::jsonb, p_limit integer DEFAULT 12)\n RETURNS TABLE(store text, product_id text, display_name text, thumbnail text, category_name text, unit_price numeric, promo_name text, total_count bigint)\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  caller uuid := (select auth.uid());\n  needle text := lower(public.f_unaccent(regexp_replace(btrim(coalesce(p_query,'')), '\\s+', ' ', 'g')));\n  community text := price_alerts_internal.region_name(p_region);\nbegin\n  if caller is null then raise exception 'authentication_required'; end if;\n  if p_kind not in ('exact','keyword') then raise exception 'invalid_alert_kind'; end if;\n  if p_kind = 'keyword' and char_length(needle) < 2 then raise exception 'query_too_short'; end if;\n\n  return query\n  select p.store, p.product_id, p.display_name, p.thumbnail, p.category_name,\n         p.unit_price, p.promo_name, count(*) over()\n  from price_alerts_internal.catalog_products p\n  where p.published\n    and (\n      (p_kind = 'exact' and p.store = p_exact_store and p.product_id = p_exact_product_id)\n      or\n      (p_kind = 'keyword' and p.store = any(coalesce(p_stores, '{}'::text[]))\n        and not exists (\n          select 1 from unnest(string_to_array(needle, ' ')) token\n          where token <> '' and p.display_name_norm not like '%' || token || '%'\n        ))\n    )\n    and (community is null or p.regions is null or cardinality(p.regions) = 0 or community = any(p.regions))\n    and (\n      nullif(coalesce(p_location_ids, '{}'::jsonb) ->> p.store, '') is null\n      or p.centers is null or cardinality(p.centers) = 0\n      or (coalesce(p_location_ids, '{}'::jsonb) ->> p.store) = any(p.centers)\n    )\n  order by p.store, p.display_name_norm, p.product_id\n  limit greatest(1, least(coalesce(p_limit, 12), 24));\nend\n$function$\n"
+    },
+    {
+      "function": "shares_group_with(uuid)",
+      "security_definer": true,
+      "settings": [
+        "search_path=pg_catalog, public"
+      ],
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "definition": "CREATE OR REPLACE FUNCTION public.shares_group_with(other uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.group_members a\r\n    join public.group_members b on a.group_id = b.group_id\r\n    where a.user_id = auth.uid()\r\n      and b.user_id = other\r\n  );\r\n$function$\n"
+    },
+    {
+      "function": "username_available(text)",
+      "security_definer": true,
+      "settings": [
+        "search_path=pg_catalog, public"
+      ],
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "definition": "CREATE OR REPLACE FUNCTION public.username_available(uname text)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\r\n  select not exists (\r\n    select 1 from public.profiles\r\n    where lower(username) = lower(btrim(uname))\r\n      and id <> auth.uid()\r\n  );\r\n$function$\n"
+    }
+  ],
+  "avatar_access_helper": [
+    {
+      "function": "can_view_private_avatar(text)",
+      "definition": "CREATE OR REPLACE FUNCTION public.can_view_private_avatar(object_name text)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\ndeclare\n  viewer_id uuid := auth.uid();\n  owner_id uuid;\nbegin\n  if viewer_id is null or object_name !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/avatar[.]jpg$' then\n    return false;\n  end if;\n  owner_id := split_part(object_name, '/', 1)::uuid;\n  if owner_id = viewer_id then return true; end if;\n  return exists (\n    select 1 from public.friendships f\n    where f.status = 'accepted'\n      and ((f.requester_id = viewer_id and f.addressee_id = owner_id)\n        or (f.addressee_id = viewer_id and f.requester_id = owner_id))\n  );\nend;\n$function$\n"
+    }
+  ],
+  "public_schema_creation_privileges": [
+    {
+      "role": "authenticated",
+      "can_create": false
+    },
+    {
+      "role": "anon",
+      "can_create": false
+    }
+  ],
+  "security_advisor_summary": [
+    {
+      "name": "rls_enabled_no_policy",
+      "level": "INFO",
+      "count": 30,
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy"
+    },
+    {
+      "name": "extension_in_public",
+      "level": "WARN",
+      "count": 1,
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public"
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "count": 8,
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable"
+    },
+    {
+      "name": "auth_leaked_password_protection",
+      "level": "WARN",
+      "count": 1,
+      "remediation": "https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection"
+    }
+  ],
+  "limitations": [
+    "No exploit was attempted against production accounts or avatars.",
+    "No historical abuse investigation was performed.",
+    "Read checks use SQL roles and synthetic claims, not an end-to-end HTTP JWT authentication test.",
+    "Presence of password hashes does not by itself establish how accounts were created or which login method is currently used."
+  ]
+}

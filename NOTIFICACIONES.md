@@ -1,6 +1,6 @@
 # Notificaciones — Estado y hoja de ruta
 
-> Última actualización: 2026-11-18
+> Última actualización: 2026-11-24
 > SDK actual: **Expo SDK 57** · Push real requiere **dev/prod build** (no Expo Go)
 
 Documento de seguimiento para las notificaciones de la app. Resume qué está
@@ -13,8 +13,9 @@ hecho, qué funciona hoy y qué falta para tener notificaciones push completas.
 > **Alertas personalizadas: entrega general activa.** Añade un
 > cuarto tipo `price_alert`, generado exclusivamente por el procesador servidor
 > `process-price-alerts`; nunca por contenido enviado desde el cliente. Free
-> dispone de una regla y Plus de reglas ilimitadas. Desde el 28-08-2026 el
-> procesador cubre todas las cuentas mediante un cron permanente cada 15 minutos.
+> dispone de una regla y Plus de reglas ilimitadas. El procesador cubre todas
+> las cuentas y, desde el 24-11-2026, se activa al publicar el catálogo de un
+> supermercado. El cron solo recupera trabajos o entregas pendientes.
 
 ---
 
@@ -31,8 +32,28 @@ Hay **dos tipos** de notificaciones, no confundir:
 > (`getExpoPushTokenAsync`). Para push reales hace falta un *development build*
 > (EAS Build + `expo-dev-client`).
 
+### Bandeja por sesión · cambio local del 14/12/2026
+
+Al cambiar de cuenta se oculta la bandeja anterior desde el primer render. Solo
+la última consulta vigente puede actualizarla. Si falla la red, se conserva la
+última lectura válida. Marcar como leído, eliminar y vaciar se reflejan al
+instante. Cuando falla una de estas operaciones, se deshace su efecto y se
+vuelve a consultar la bandeja al terminar las escrituras pendientes. Los avisos
+del sistema se descartan tras confirmar el vaciado.
+
+[Pruebas de regresión](scripts/tests/notifications-inbox.test.mjs). Este cambio
+se limita al cliente y conserva las reglas de envío de las alertas.
+
 ### Alertas personalizadas de precio/oferta
 
+- Evaluación por publicación, desplegada el 24-11-2026:
+  `20261124213431_evaluate_price_alerts_on_catalog_publication.sql` y worker v7.
+  El marcador explícito `catalog_sync_status` encola el supermercado; cada lote
+  completo se evalúa una sola vez y sus eventos quedan marcados. Se conservan
+  los filtros, límites Free/Plus, agrupación y deduplicación. `claim` solo reserva
+  entregas y reintentos. El cron `recover-price-alert-work` consulta cada minuto
+  la cola mediante índices; no recorre el catálogo ni invoca Edge si no hay trabajo.
+  [Diseño, pruebas y verificación](docs/alertas-por-publicacion-2026-11-24.md).
 - Optimización productiva del 18-11-2026:
   `20261118135601_split_price_alert_candidate_queries.sql` separa las ramas por
   regla/evento y evita comparar tokens mediante una función por producto.
@@ -65,10 +86,10 @@ Hay **dos tipos** de notificaciones, no confundir:
   duradera de entregas y eventos. La RPC valida que la fila `notifications`
   pertenece a `auth.uid()` y aplica prioridad novedad → oferta → bajada por
   producto.
-- La consulta de resultados y `process-price-alerts` están desplegados. El cron
-  permanente llama al procesador cada 15 minutos para todas las cuentas. La RPC
-  espera la finalización registrada del sync y omite lotes de más de 400 altas
-  para no convertir un llenado inicial en una notificación masiva.
+- La consulta de resultados y `process-price-alerts` están desplegados. La
+  publicación registrada del sync activa el procesador; el cron queda como
+  recuperación condicional de cola. Se omiten lotes de más de 400 altas para no
+  convertir un llenado inicial en una notificación masiva.
 - La primera cola real expuso una comprobación obsoleta de la claim
   `service_role`. Quedó corregida con
   `20260824194005_fix_price_alert_service_role_claim.sql` y la v3 del
@@ -83,10 +104,11 @@ Hay **dos tipos** de notificaciones, no confundir:
   de `@rruizosma` y una sexta prueba con 🍫 confirmó el flujo completo. Las 500
   entregas agotadas restantes no se reabrieron para evitar una ráfaga.
 - `process-price-alerts` v6 retiró el usuario fijo de evaluación y usa la RPC
-  general. El cron `process-price-alerts-every-15-minutes` está activo desde el
+  general. El cron `process-price-alerts-every-15-minutes` estuvo activo desde el
   28-08-2026; la migración
   `20260828164258_generalize_price_alert_processor.sql` incorpora las guardas de
   sync terminado y lote masivo.
+  Ese cron se retiró el 24-11-2026 al desplegar v7 y la cola por publicación.
 - Primera ejecución general verificada el 28-08 a las 17:00 UTC: función HTTP
   200, cero grupos atascados y cero entregas para las 1.568 falsas novedades de
   Esclat. Las 10 novedades de Mercadona aplicables a `@rruizosma` quedaron

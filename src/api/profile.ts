@@ -115,7 +115,7 @@ function normalizeCatalogStores(value: unknown): CatalogStore[] {
   const valid = Array.isArray(value)
     ? CATALOG_STORE_KEYS.filter((k) => (value as unknown[]).includes(k))
     : [];
-  const historicalStores = CATALOG_STORE_KEYS.filter((key) => key !== 'lidl' && key !== 'bm' && key !== 'eljamon');
+  const historicalStores = CATALOG_STORE_KEYS.filter((key) => key !== 'hiperber' && key !== 'lidl' && key !== 'bm' && key !== 'eljamon');
   return valid.length ? valid : historicalStores;
 }
 

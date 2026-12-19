@@ -1,0 +1,639 @@
+{
+  "checkedAt": "2026-12-04T18:10:38.292719+00:00",
+  "scope": "Public read-only shipping center inventory; no catalog download, authentication or database access.",
+  "responseOmissions": [
+    "zone.contact omitted: not relevant to the center count"
+  ],
+  "summary": {
+    "uniqueCenters": 6,
+    "enabledDeliveryAreas": 6,
+    "areasIncludingDisabled": 9,
+    "disabledPickupAreas": 3,
+    "additionalUniqueCentersWhenIncludingDisabled": 0,
+    "centerIds": [
+      16,
+      46,
+      62,
+      81,
+      95,
+      102
+    ]
+  },
+  "globalQueries": [
+    {
+      "url": "https://tienda.hiperber.com/api/rest/V1.0/shipping/area?shippingMethod=D,X,T,L&showDisableStore=false",
+      "httpStatus": 200,
+      "response": [
+        {
+          "groupId": "region",
+          "groupName": "Alicante/Alacant",
+          "shippingAreas": [
+            {
+              "shippingZoneId": "16D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega Domicilio H16",
+              "zone": {
+                "id": 16,
+                "storeCode": "16",
+                "name": "Elche Crevillente Central",
+                "address": {
+                  "streetType": "Carretera",
+                  "street": "Elche crevillente",
+                  "streetAnnex": "Tienda central",
+                  "number": "km3",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03293",
+                  "city": "Elche/Elx",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "46D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega domicilio H46",
+              "zone": {
+                "id": 46,
+                "storeCode": "46",
+                "name": "Mutxamel",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Villajoyosa",
+                  "streetAnnex": "",
+                  "number": "6",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03110",
+                  "city": "Mutxamel",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "62D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega domicilio H62",
+              "zone": {
+                "id": 62,
+                "storeCode": "62",
+                "name": "Alfaz del Pi",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Xiprers",
+                  "streetAnnex": "",
+                  "number": "S/N",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03580",
+                  "city": "ALFÀS DEL PI (L')",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "81-D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega domicilio H81",
+              "zone": {
+                "id": 81,
+                "storeCode": "81",
+                "name": "Novelda 3",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "María Cristina",
+                  "streetAnnex": "",
+                  "number": "115",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03660",
+                  "city": "Novelda",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "95D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega domicilio H95",
+              "zone": {
+                "id": 95,
+                "storeCode": "95",
+                "name": "Alcoy II",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Cami",
+                  "streetAnnex": "",
+                  "number": "72",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03801",
+                  "city": "Alcoy/Alcoi",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "groupId": "region",
+          "groupName": "Valencia/València",
+          "shippingAreas": [
+            {
+              "shippingZoneId": "102",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "D",
+              "zone": {
+                "id": 102,
+                "storeCode": "102",
+                "name": "Paiporta",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Valencia",
+                  "streetAnnex": "",
+                  "number": "4",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "46200",
+                  "city": "Paiporta",
+                  "region": "Valencia/València"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://tienda.hiperber.com/api/rest/V1.0/shipping/area?shippingMethod=D,X,T,L&showDisableStore=true",
+      "httpStatus": 200,
+      "response": [
+        {
+          "groupId": "region",
+          "groupName": "Alicante/Alacant",
+          "shippingAreas": [
+            {
+              "shippingZoneId": "16",
+              "deliveryTypeId": "T",
+              "enabled": false,
+              "description": "Recogida H16",
+              "zone": {
+                "id": 16,
+                "storeCode": "16",
+                "name": "Elche Crevillente Central",
+                "address": {
+                  "streetType": "Carretera",
+                  "street": "Elche crevillente",
+                  "streetAnnex": "Tienda central",
+                  "number": "km3",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03293",
+                  "city": "Elche/Elx",
+                  "region": "Alicante/Alacant"
+                }
+              },
+              "pickupPoint": {
+                "name": "Recogida H16",
+                "latitude": 0.0,
+                "longitude": 0.0,
+                "email": "",
+                "phone": "686314307",
+                "schedule": "De lunes a sábado de 9:00 a 21:45",
+                "address": {
+                  "streetType": "Carretera",
+                  "street": "Elche-Crevillente",
+                  "streetAnnex": "Vía de servicio",
+                  "number": "Km. 3",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03293",
+                  "city": "Elche/Elx",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "16D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega Domicilio H16",
+              "zone": {
+                "id": 16,
+                "storeCode": "16",
+                "name": "Elche Crevillente Central",
+                "address": {
+                  "streetType": "Carretera",
+                  "street": "Elche crevillente",
+                  "streetAnnex": "Tienda central",
+                  "number": "km3",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03293",
+                  "city": "Elche/Elx",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "46D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega domicilio H46",
+              "zone": {
+                "id": 46,
+                "storeCode": "46",
+                "name": "Mutxamel",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Villajoyosa",
+                  "streetAnnex": "",
+                  "number": "6",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03110",
+                  "city": "Mutxamel",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "62D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega domicilio H62",
+              "zone": {
+                "id": 62,
+                "storeCode": "62",
+                "name": "Alfaz del Pi",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Xiprers",
+                  "streetAnnex": "",
+                  "number": "S/N",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03580",
+                  "city": "ALFÀS DEL PI (L')",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "62T",
+              "deliveryTypeId": "T",
+              "enabled": false,
+              "description": "Recogida H62",
+              "zone": {
+                "id": 62,
+                "storeCode": "62",
+                "name": "Alfaz del Pi",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Xiprers",
+                  "streetAnnex": "",
+                  "number": "S/N",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03580",
+                  "city": "ALFÀS DEL PI (L')",
+                  "region": "Alicante/Alacant"
+                }
+              },
+              "pickupPoint": {
+                "name": "Recogida H62",
+                "latitude": 0.0,
+                "longitude": 0.0,
+                "email": "halfaz@hiperber.es",
+                "phone": "600945524",
+                "schedule": "Lunes a sábado de 09:00 a 21:45",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Xiprers",
+                  "streetAnnex": "",
+                  "number": "S/N",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03580",
+                  "city": "Alfàs del Pi, l'",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "81-D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega domicilio H81",
+              "zone": {
+                "id": 81,
+                "storeCode": "81",
+                "name": "Novelda 3",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "María Cristina",
+                  "streetAnnex": "",
+                  "number": "115",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03660",
+                  "city": "Novelda",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "81T",
+              "deliveryTypeId": "T",
+              "enabled": false,
+              "description": "Recogida H81",
+              "zone": {
+                "id": 81,
+                "storeCode": "81",
+                "name": "Novelda 3",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "María Cristina",
+                  "streetAnnex": "",
+                  "number": "115",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03660",
+                  "city": "Novelda",
+                  "region": "Alicante/Alacant"
+                }
+              },
+              "pickupPoint": {
+                "name": "Recogida H81",
+                "latitude": 0.0,
+                "longitude": 0.0,
+                "email": "halfaz@hiperber.es",
+                "phone": "",
+                "schedule": "Lunes a sábado de 09:00 a 21:45",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "María Cristina",
+                  "streetAnnex": "",
+                  "number": "115",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03660",
+                  "city": "Novelda",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            },
+            {
+              "shippingZoneId": "95D",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "Entrega domicilio H95",
+              "zone": {
+                "id": 95,
+                "storeCode": "95",
+                "name": "Alcoy II",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Cami",
+                  "streetAnnex": "",
+                  "number": "72",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "03801",
+                  "city": "Alcoy/Alcoi",
+                  "region": "Alicante/Alacant"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "groupId": "region",
+          "groupName": "Valencia/València",
+          "shippingAreas": [
+            {
+              "shippingZoneId": "102",
+              "deliveryTypeId": "D",
+              "enabled": true,
+              "description": "D",
+              "zone": {
+                "id": 102,
+                "storeCode": "102",
+                "name": "Paiporta",
+                "address": {
+                  "streetType": "Calle",
+                  "street": "Valencia",
+                  "streetAnnex": "",
+                  "number": "4",
+                  "stair": "",
+                  "floor": "",
+                  "letter": "",
+                  "zipCode": "46200",
+                  "city": "Paiporta",
+                  "region": "Valencia/València"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "centers": [
+    {
+      "id": 16,
+      "storeCode": "16",
+      "name": "Elche Crevillente Central",
+      "city": "Elche/Elx",
+      "province": "Alicante/Alacant",
+      "storePostalCode": "03293",
+      "shippingZoneId": "16D",
+      "enabled": true,
+      "deliveryTypeId": "D"
+    },
+    {
+      "id": 46,
+      "storeCode": "46",
+      "name": "Mutxamel",
+      "city": "Mutxamel",
+      "province": "Alicante/Alacant",
+      "storePostalCode": "03110",
+      "shippingZoneId": "46D",
+      "enabled": true,
+      "deliveryTypeId": "D"
+    },
+    {
+      "id": 62,
+      "storeCode": "62",
+      "name": "Alfaz del Pi",
+      "city": "ALFÀS DEL PI (L')",
+      "province": "Alicante/Alacant",
+      "storePostalCode": "03580",
+      "shippingZoneId": "62D",
+      "enabled": true,
+      "deliveryTypeId": "D"
+    },
+    {
+      "id": 81,
+      "storeCode": "81",
+      "name": "Novelda 3",
+      "city": "Novelda",
+      "province": "Alicante/Alacant",
+      "storePostalCode": "03660",
+      "shippingZoneId": "81-D",
+      "enabled": true,
+      "deliveryTypeId": "D"
+    },
+    {
+      "id": 95,
+      "storeCode": "95",
+      "name": "Alcoy II",
+      "city": "Alcoy/Alcoi",
+      "province": "Alicante/Alacant",
+      "storePostalCode": "03801",
+      "shippingZoneId": "95D",
+      "enabled": true,
+      "deliveryTypeId": "D"
+    },
+    {
+      "id": 102,
+      "storeCode": "102",
+      "name": "Paiporta",
+      "city": "Paiporta",
+      "province": "Valencia/València",
+      "storePostalCode": "46200",
+      "shippingZoneId": "102",
+      "enabled": true,
+      "deliveryTypeId": "D"
+    }
+  ],
+  "postalChecks": [
+    {
+      "postalCode": "03293",
+      "url": "https://tienda.hiperber.com/api/rest/V1.0/shipping/area?shippingMethod=D,X,T,L&showDisableStore=false&zipCode=03293",
+      "httpStatus": 200,
+      "centers": [
+        {
+          "id": 16,
+          "name": "Elche Crevillente Central",
+          "shippingZoneId": "16D",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "postalCode": "03001",
+      "url": "https://tienda.hiperber.com/api/rest/V1.0/shipping/area?shippingMethod=D,X,T,L&showDisableStore=false&zipCode=03001",
+      "httpStatus": 200,
+      "centers": [
+        {
+          "id": 46,
+          "name": "Mutxamel",
+          "shippingZoneId": "46D",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "postalCode": "03501",
+      "url": "https://tienda.hiperber.com/api/rest/V1.0/shipping/area?shippingMethod=D,X,T,L&showDisableStore=false&zipCode=03501",
+      "httpStatus": 200,
+      "centers": [
+        {
+          "id": 62,
+          "name": "Alfaz del Pi",
+          "shippingZoneId": "62D",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "postalCode": "03600",
+      "url": "https://tienda.hiperber.com/api/rest/V1.0/shipping/area?shippingMethod=D,X,T,L&showDisableStore=false&zipCode=03600",
+      "httpStatus": 200,
+      "centers": [
+        {
+          "id": 81,
+          "name": "Novelda 3",
+          "shippingZoneId": "81-D",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "postalCode": "03801",
+      "url": "https://tienda.hiperber.com/api/rest/V1.0/shipping/area?shippingMethod=D,X,T,L&showDisableStore=false&zipCode=03801",
+      "httpStatus": 200,
+      "centers": [
+        {
+          "id": 95,
+          "name": "Alcoy II",
+          "shippingZoneId": "95D",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "postalCode": "46001",
+      "url": "https://tienda.hiperber.com/api/rest/V1.0/shipping/area?shippingMethod=D,X,T,L&showDisableStore=false&zipCode=46001",
+      "httpStatus": 200,
+      "centers": [
+        {
+          "id": 102,
+          "name": "Paiporta",
+          "shippingZoneId": "102",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "comparedWithOctober": {
+    "previousObservedCenterIds": [
+      16,
+      62,
+      81
+    ],
+    "additionalCenterIds": [
+      46,
+      95,
+      102
+    ],
+    "postalCode03801": {
+      "previousCenterId": 81,
+      "currentCenterId": 95
+    }
+  },
+  "bareEndpointProbe": {
+    "url": "https://tienda.hiperber.com/api/rest/V1.0/shipping/area",
+    "httpStatus": 500,
+    "note": "No parameters returned an error; successful global queries explicitly specify shipping methods and showDisableStore."
+  },
+  "limits": [
+    "Count of distinct centers exposed by this public shipping endpoint for D,X,T,L at the observation time; not a count of physical stores, hidden internal centers, or guaranteed future availability.",
+    "Each enabled center confirmed with one postal code. Complete postal coverage was not enumerated.",
+    "Catalogs and prices were not re-audited."
+  ]
+}

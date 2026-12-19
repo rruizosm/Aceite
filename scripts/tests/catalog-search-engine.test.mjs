@@ -93,12 +93,13 @@ test('el servidor ordena antes de paginar por relevancia, precio o precio unitar
 
 test('el catálogo ofrece relevancia y carga páginas adicionales', () => {
   assert.match(catalogScreen, /useState<ProductSearchOrder>\('relevance'\)/);
-  assert.match(catalogScreen, /relevanceScore/);
-  assert.match(catalogScreen, /loadMoreStoreSearch/);
-  assert.match(catalogScreen, /allSearchExhausted/);
-  assert.match(catalogScreen, /createMultiStorePager<UIProduct, CatalogStore, number>/);
+  const searchHook = readFileSync(new URL('../../src/hooks/useCatalogProductSearch.ts', import.meta.url), 'utf8');
+  assert.match(searchHook, /relevanceScore/);
+  assert.match(catalogScreen, /onEndReached=\{search\.loadMore\}/);
+  assert.match(searchHook, /ALL_SEARCH_MAX_RESULTS = 200/);
+  assert.match(searchHook, /useStoreFeed\(feed, language\)/);
   assert.match(catalogScreen, /pageSize: 12/);
-  assert.match(catalogScreen, /searchFroizProducts/);
+  assert.match(catalogSearch, /case 'froiz': return \(await searchFroizProducts/);
   assert.match(catalogScreen, /sortRelevance/);
 });
 
@@ -121,10 +122,12 @@ test('Novedades y Ofertas reutilizan el motor antes de paginar', () => {
   assert.match(catalogApi, /catalogFeedSearchPage\([\s\S]+?'offer'/);
   assert.match(lidlOffersMigration, /p\.promo_start is null or p\.promo_start <= p_today/);
   assert.match(lidlOffersMigration, /coalesce\(p\.promo_price, p\.unit_price\)/);
-  assert.match(catalogApi, /'aldi', 'lidl', 'bm', 'eljamon', 'hiperdino'/);
+  assert.match(catalogApi, /'aldi', 'lidl', 'bm', 'hiperber', 'eljamon', 'hiperdino'/);
   assert.match(catalogApi, /if \(store === 'lidl'\) return fetchLidlOffers/);
   assert.match(newArrivalsScreen, /debouncedQuery/);
-  assert.match(newArrivalsScreen, /searchCache/);
-  assert.match(newArrivalsScreen, /sortByRelevance/);
+  assert.match(newArrivalsScreen, /useStoreFeed\(feed, lang\)/);
+  assert.match(newArrivalsScreen, /relevanceScore/);
+  assert.match(catalogApi, /effectiveCatalogPage\(store, 'new'/);
+  assert.match(catalogApi, /effectiveCatalogPage\(store, 'offer'/);
   assert.match(offersScreen, /relevanceScore/);
 });

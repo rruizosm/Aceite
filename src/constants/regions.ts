@@ -57,6 +57,7 @@ export const STORE_REGIONS: Record<CatalogStore, RegionCode[] | null> = {
   dia:       null,
   aldi:      null,
   lidl:      null,
+  hiperber:  ['ES-VC', 'ES-CM'], // Coverage is resolved for the exact CP, never inferred from this region gate.
   bm:        ['ES-PV', 'ES-CB', 'ES-NC', 'ES-RI', 'ES-MD'],
   eljamon:   ['ES-AN'],
   alcampo:   null,
@@ -146,6 +147,7 @@ export function storeInRegion(
   region: RegionValue | null,
   postalCode: string | null = null,
 ): boolean {
+  if (store === 'hiperber' && (!postalCode || !/^\d{5}$/.test(postalCode))) return false;
   if (store === 'bm' && !bmAvailableForPostalCode(postalCode)) return false;
   if (region == null || region === REGION_ALL) return true;
   const regions = STORE_REGIONS[store];

@@ -1,5 +1,8 @@
+import FeedRetry from '../components/FeedRetry';
+import { useFeedCategories } from '../hooks/useFeedCategories';
+import { useHiperberAvailability } from '../hooks/useHiperberAvailability';
 import { peekStoreOffers } from '../api/catalog';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated, Easing, LayoutAnimation, Platform, StatusBar, StyleSheet, Text,
   TextInput, TouchableOpacity, UIManager, View,
@@ -12,10 +15,10 @@ import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 import { useProfile } from '../context/ProfileContext';
 import { useHeaderTopPadding } from '../hooks/useHeaderTopPadding';
-import { createMultiStorePager, type MultiStorePager } from '../lib/multiStorePager';
+import { useStoreFeed, type StoreFeed } from '../hooks/useStoreFeed';
 import { compareNameBase, relevanceScore } from '../lib/sort';
 import {
-  fetchStoreOffers, fetchOfferCategories, offerTypesForStore, OFFER_STORES,
+  fetchStoreOffers, offerTypesForStore, OFFER_STORES,
   type BrowseCursor, type StoreOffer, type OfferFilters, type OfferType,
 } from '../api/catalog';
 import type { UIProduct } from '../lib/productAdapters';
@@ -118,11 +121,12 @@ export default function OffersScreen() {
   const postalCode = profile?.postalCode ?? null;
   const lidlStoreId = profile?.lidlStoreId ?? null;
 
+  const hiperberAvailable = useHiperberAvailability(postalCode, storeInRegion('hiperber', region, postalCode));
   const preferredStores = profile?.catalogStores ?? CATALOG_STORE_KEYS;
   const allowedStores = useMemo(() => {
-    const enabledInRegion = preferredStores.filter((store) => storeInRegion(store, region, postalCode));
-    return enabledInRegion.length > 0 ? enabledInRegion : storesForRegion(region, postalCode);
-  }, [preferredStores, region, postalCode]);
+    const enabledInRegion = preferredStores.filter((store) => storeInRegion(store, region, postalCode) && (store !== 'hiperber' || hiperberAvailable));
+    return enabledInRegion.length > 0 ? enabledInRegion : storesForRegion(region, postalCode).filter(store => store !== 'hiperber' || hiperberAvailable);
+  }, [preferredStores, region, postalCode, hiperberAvailable]);
   const storeOptions = useMemo(
     () => storesWithLidlSecond(CATALOG_STORES.filter((s) => allowedStores.includes(s.key)
       && (s.key !== 'lidl' || lidlStoreId != null))),
@@ -133,15 +137,6 @@ export default function OffersScreen() {
     [isPremium, storeOptions],
   );
   const { store, setStore, glutenOnly, setGlutenOnly } = useCatalogStore();
-
-  const [items, setItems] = useState<StoreOffer[]>([]);
-  const [cursor, setCursor] = useState<BrowseCursor | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState(false);
-  // Descarta respuestas de una carga anterior (cambio de súper/filtros o desmontaje).
-  const loadSeq = useRef(0);
-  const allOffersPager = useRef<MultiStorePager<StoreOffer> | null>(null);
 
   // Búsqueda FTS/trigram y filtros server-side (ver OfferFilters). La búsqueda
   // se debouncea para no lanzar una query por tecla.
@@ -250,12 +245,12 @@ export default function OffersScreen() {
 
   // Categorías y tipos disponibles dependen de cada súper → se limpian al cambiar.
   useEffect(() => {
-    setCategory([]);
-    setSelectedOfferTypes([]);
+    setCategory((active) => active.length ? [] : active);
+    setSelectedOfferTypes((active) => active.length ? [] : active);
   }, [store]);
 
   const filters: OfferFilters = useMemo(() => ({
-    glutenOnly,
+    glutenOnly: glutenOnly || undefined,
     search: debouncedQuery,
     categories: store === 'all' ? [] : category,
     offerTypes: store === 'all' ? [] : selectedOfferTypes as OfferType[],
@@ -312,52 +307,7 @@ export default function OffersScreen() {
       : offerTypesForStore(store).map((value) => ({ value, label: offerTypeLabels[value] }));
   }, [store, offerTypeLabels]);
 
-  // Categorías con oferta viva del súper activo (para la hoja de filtros),
-  // cacheadas por súper para no repetir el agregado al alternar en el selector.
-  const [categoriesCache, setCategoriesCache] = useState<Record<string, string[]>>({});
-  const [categoriesLoading, setCategoriesLoading] = useState<Record<string, boolean>>({});
-  const categoriesKeyForStore = useCallback(
-    (selectedStore: CatalogStore) =>
-      `${selectedStore}:${region ?? 'none'}:${postalCode ?? 'none'}:${lidlStoreId ?? 'no-lidl'}`,
-    [region, postalCode, lidlStoreId],
-  );
-  const categoriesKey = store === 'all' || !OFFER_STORES.includes(store)
-    ? null
-    : categoriesKeyForStore(store);
-  useEffect(() => {
-    if (store === 'all' || categoriesKey == null || categoriesCache[categoriesKey]) return;
-    const selectedStore: CatalogStore = store;
-    let cancelled = false;
-    fetchOfferCategories(selectedStore, region, postalCode, lidlStoreId)
-      .then((cats) => { if (!cancelled) setCategoriesCache((c) => ({ ...c, [categoriesKey]: cats })); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-    // cache a propósito fuera de deps: solo dispara al cambiar de súper.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store, region, postalCode, lidlStoreId, categoriesKey]);
-
-  const ensureOfferCategories = useCallback((selectedStore: CatalogStore) => {
-    const key = categoriesKeyForStore(selectedStore);
-    if (categoriesCache[key] || categoriesLoading[key]) return;
-    setCategoriesLoading((current) => ({ ...current, [key]: true }));
-    fetchOfferCategories(selectedStore, region, postalCode, lidlStoreId)
-      .then((cats) => setCategoriesCache((current) => ({ ...current, [key]: cats })))
-      .catch(() => setCategoriesCache((current) => ({ ...current, [key]: [] })))
-      .finally(() => setCategoriesLoading((current) => ({ ...current, [key]: false })));
-  }, [categoriesCache, categoriesLoading, categoriesKeyForStore, region, postalCode, lidlStoreId]);
-
-  const categoryGroups = useMemo<FilterGroup[]>(() => offerStores.map((option) => {
-    const key = categoriesKeyForStore(option.key);
-    return {
-      key: option.key,
-      label: option.name,
-      loading: !!categoriesLoading[key] || categoriesCache[key] == null,
-      options: (categoriesCache[key] ?? []).map((categoryName) => ({
-        value: facetValue(option.key, categoryName),
-        label: categoryName,
-      })),
-    };
-  }), [offerStores, categoriesCache, categoriesLoading, categoriesKeyForStore]);
+  const facets = useFeedCategories('offer', store, offerStores, region, postalCode, lidlStoreId, filterOpen, category);
 
   const offerTypeGroups = useMemo<FilterGroup[]>(() => offerStores.map((option) => ({
     key: option.key,
@@ -373,104 +323,17 @@ export default function OffersScreen() {
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [chromeH, setChromeH] = useState(0);
 
-  // Primera página: recarga al cambiar de súper Y al cambiar cualquier filtro
-  // (el keyset arranca de cero con las nuevas condiciones).
-  useLayoutEffect(() => {
-    const seq = ++loadSeq.current;
-    setItems([]);
-    setCursor(null);
-    setLoading(true);
-    setError(false);
-    if (store === 'all') {
-      const pager = createMultiStorePager({
-        stores: filteredOfferStores,
-        loadPage: (selectedStore, pageCursor, limit) =>
-          fetchStoreOffers(
-            selectedStore,
-            pageCursor,
-            region,
-            postalCode,
-            limit,
-            filtersForStore(selectedStore),
-            lidlStoreId,
-          ),
-        compare: compareOffers(sort, pricePerUnitSort, debouncedQuery),
-      });
-      allOffersPager.current = pager;
-      pager.nextPage(50)
-        .then((pageItems) => {
-          if (loadSeq.current !== seq) return;
-          setItems(pageItems);
-          setCursor(pager.hasMore() ? { name: 0, id: 'all' } : null);
-        })
-        .catch(() => { if (loadSeq.current === seq) setError(true); })
-        .finally(() => { if (loadSeq.current === seq) setLoading(false); });
-      return;
-    }
-
-    allOffersPager.current = null;
-    if (!OFFER_STORES.includes(store)) {
-      setLoading(false);
-      return;
-    }
-    const cached = peekStoreOffers(store, null, region, postalCode, 50, filtersForStore(store), lidlStoreId);
-    if (cached) {
-      setItems(cached.items);
-      setCursor(cached.nextCursor);
-      setLoading(false);
-      return;
-    }
-    fetchStoreOffers(store, null, region, postalCode, 50, filtersForStore(store), lidlStoreId)
-      .then((page) => {
-        if (loadSeq.current !== seq) return;
-        setItems(page.items);
-        setCursor(page.nextCursor);
-      })
-      .catch(() => { if (loadSeq.current === seq) setError(true); })
-      .finally(() => { if (loadSeq.current === seq) setLoading(false); });
-  }, [
-    store,
-    filtersForStore,
-    lang,
-    region,
-    postalCode,
-    lidlStoreId,
-    sort,
-    pricePerUnitSort,
-    debouncedQuery,
-    filteredOfferStores,
-  ]);
-
-  // Páginas siguientes al llegar al final (cursor null = no hay más).
-  const loadMore = useCallback(() => {
-    if (!cursor || loading || loadingMore) return;
-    const seq = loadSeq.current;
-    setLoadingMore(true);
-    if (store === 'all') {
-      const pager = allOffersPager.current;
-      if (!pager) {
-        setLoadingMore(false);
-        return;
-      }
-      pager.nextPage(50)
-        .then((pageItems) => {
-          if (loadSeq.current !== seq) return;
-          setItems((prev) => [...prev, ...pageItems]);
-          setCursor(pager.hasMore() ? { name: 0, id: 'all' } : null);
-        })
-        .catch(() => {})
-        .finally(() => { if (loadSeq.current === seq) setLoadingMore(false); });
-      return;
-    }
-    fetchStoreOffers(store, cursor, region, postalCode, 50, filtersForStore(store), lidlStoreId)
-      .then((page) => {
-        if (loadSeq.current !== seq) return;
-        setItems((prev) => [...prev, ...page.items]);
-        setCursor(page.nextCursor);
-      })
-      .catch(() => {}) // fallo de red al paginar: se reintenta al volver a llegar al final
-      .finally(() => { if (loadSeq.current === seq) setLoadingMore(false); });
-  }, [store, filtersForStore, region, postalCode, lidlStoreId, cursor, loading, loadingMore]);
+  const feed = useMemo<StoreFeed<StoreOffer, BrowseCursor>>(() => ({
+    stores: store === 'all' ? filteredOfferStores : offerStoreKeys.filter((key) => key === store),
+    compare: compareOffers(sort, pricePerUnitSort, debouncedQuery),
+    key: ({ product }) => `${product.store}:${product.id}`,
+    peek: (key, limit) => peekStoreOffers(key, null, region, postalCode, limit, filtersForStore(key), lidlStoreId),
+    load: (key, cursor, limit) => fetchStoreOffers(
+      key, cursor, region, postalCode, limit, filtersForStore(key), lidlStoreId,
+    ),
+  }), [store, filteredOfferStores, offerStoreKeys, sort, pricePerUnitSort, debouncedQuery,
+    region, postalCode, filtersForStore, lidlStoreId]);
+  const { items, loading, loadingMore, error, loadMore, retry, failedStores } = useStoreFeed(feed, lang);
 
   // El TIPO de oferta ("3x2", "2ª ud. -70%"…) se resalta en rojo ARRIBA del
   // nombre. La línea secundaria conserva formato y precio unitario como en
@@ -710,6 +573,7 @@ export default function OffersScreen() {
           <Text style={styles.prodSearchQuery} numberOfLines={1}>{query.trim()}</Text>
         </Animated.View>
       </View>
+      <FeedRetry stores={failedStores} busy={loading || loadingMore} onRetry={retry} />
     </>
   );
 
@@ -744,11 +608,9 @@ export default function OffersScreen() {
         glutenOnly={glutenOnly}
         onGlutenOnlyChange={setGlutenOnly}
         onClose={() => setFilterOpen(false)}
-        categories={categoriesKey ? categoriesCache[categoriesKey] ?? [] : []}
+        {...facets}
         category={category}
         onCategory={setCategory}
-        categoryGroups={store === 'all' ? categoryGroups : []}
-        onCategoryGroupOpen={(key) => ensureOfferCategories(key as CatalogStore)}
         offerTypes={offerTypeOptions}
         offerTypeGroups={store === 'all' ? offerTypeGroups : []}
         selectedOfferTypes={selectedOfferTypes}

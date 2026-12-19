@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-12-04T18:33:17.940Z",
+  "role": "anon",
+  "checks": [
+    {
+      "postalCode": "03293",
+      "locationId": "16D",
+      "page": 50,
+      "categories": 70,
+      "search": 20,
+      "offerSearch": 10
+    },
+    {
+      "postalCode": "03001",
+      "locationId": "46D",
+      "page": 50,
+      "categories": 70,
+      "search": 20,
+      "offerSearch": 10
+    },
+    {
+      "postalCode": "03501",
+      "locationId": "62D",
+      "page": 50,
+      "categories": 70,
+      "search": 20,
+      "offerSearch": 10
+    },
+    {
+      "postalCode": "03600",
+      "locationId": "81-D",
+      "page": 50,
+      "categories": 70,
+      "search": 20,
+      "offerSearch": 10
+    },
+    {
+      "postalCode": "03801",
+      "locationId": "95D",
+      "page": 50,
+      "categories": 70,
+      "search": 20,
+      "offerSearch": 10
+    },
+    {
+      "postalCode": "46001",
+      "locationId": "102",
+      "page": 50,
+      "categories": 70,
+      "search": 20,
+      "offerSearch": 10
+    }
+  ],
+  "unsupportedPostalCode": "28001",
+  "unsupportedHasNoFallback": true,
+  "unknownLocationSearchReturnsEmpty": true
+}

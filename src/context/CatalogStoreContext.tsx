@@ -3,7 +3,6 @@ import { useProfile } from './ProfileContext';
 import { useTranslation } from './LanguageContext';
 import { catalogStoreRequiresPlus } from '../constants/limits';
 import { storeInRegion } from '../constants/regions';
-import { clearCatalogRequests } from '../lib/catalogRequestCache';
 import { loadBrowsePage } from '../api/catalogBrowse';
 import { fetchWeeklyNewProducts, fetchPriceChanges, fetchStoreOffers, OFFER_STORES } from '../api/catalog';
 import React, {
@@ -51,7 +50,6 @@ export function CatalogStoreProvider({ children }: { children: React.ReactNode }
   // cada arranque, siempre bajo una clave propia de la cuenta del dispositivo.
   useEffect(() => {
     const revision = ++favoriteLoadRevision.current;
-    clearCatalogRequests();
     setStore('mercadona');
     setGlutenOnly(false);
     favoriteStoreRef.current = null;
@@ -106,7 +104,9 @@ export function CatalogStoreProvider({ children }: { children: React.ReactNode }
   }, [userId]);
 
   useEffect(() => {
-    if (!userId || !profile || store === 'all' || catalogStoreRequiresPlus(store, isPremium)
+    // Con el filtro activo, las pantallas piden solo su página al abrirse.
+    // Evita descargar además los cuatro listados sin filtrar al cambiar de tienda.
+    if (!userId || profile?.id !== userId || glutenOnly || store === 'all' || catalogStoreRequiresPlus(store, isPremium)
       || !storeInRegion(store, region, postalCode) || (enabledStores && !enabledStores.includes(store))
       || (store === 'lidl' && !lidlStoreId)) return;
     let cancelled = false;
@@ -116,7 +116,7 @@ export function CatalogStoreProvider({ children }: { children: React.ReactNode }
         loadBrowsePage(store, null, region, postalCode, lidlStoreId).then((page) => {
           if (!cancelled) stopImages = prefetchProductImages(page.items.map((p) => p.imageUrl));
         }),
-        fetchWeeklyNewProducts(store, region, postalCode, 50, 0, undefined, lidlStoreId),
+        fetchWeeklyNewProducts(store, region, postalCode, 50, 0, { sort: 'asc' }, lidlStoreId),
       ]);
       if (cancelled) return;
       await Promise.allSettled([
@@ -127,7 +127,7 @@ export function CatalogStoreProvider({ children }: { children: React.ReactNode }
       ]);
     }, 800);
     return () => { cancelled = true; clearTimeout(timer); stopImages(); };
-  }, [userId, profile, store, isPremium, lang, region, postalCode, lidlStoreId, enabledStores]);
+  }, [userId, profile?.id, glutenOnly, store, isPremium, lang, region, postalCode, lidlStoreId, enabledStores]);
 
   const value = useMemo(() => ({
     store, setStore, glutenOnly, setGlutenOnly, favoriteStore, toggleFavoriteStore,

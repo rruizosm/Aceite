@@ -1,17 +1,561 @@
-## Alertas: causa de la recaída acotada, corrección pendiente (2026-11-24)
+<!-- carrefour-current-work-20261211 -->
+## Carrefour: continuación del 11–12/12/2026 en curso
 
-- Plan actual: 17.785 coincidencias frente a 39 estimadas, anti-join de entregas
-  con **176,7 M de combinaciones descartadas**; SELECT **33,71 s**, cero nuevas.
-  El índice único está válido. Ventana 23-11 15:00 → 24-11 15:00 Madrid: 70
-  timeouts RPC/HTTP 500 y 24 HTTP 200 visibles. Recaída el 23 a las 20:45.
-- **Solo variante SELECT experimental**, sin despliegue: materializar candidatos
-  antes del NOT EXISTS permite usar el índice, **5,70 s**. Falta probar casos no
-  vacíos, permisos/límites, triggers y concurrencia, reducir costes restantes y
-  medir RPC completa/p95 con margen frente a 8 s. No subir timeout global.
-- No ejecutada la RPC manualmente ni el INSERT; EXPLAIN ANALYZE solo de SELECT.
-  Sin pending/processing en la muestra; 825 entregas/32 grupos del ciclo que sí
-  terminó, con 52–109 min desde detección al estado sent (incluye catálogo).
-- [Diagnóstico, SELECT y planes](docs/incidencia-alertas-timeouts-2026-11-24.md).
+- Base: **3018 publicados**, **3133 ilustraciones** y **5376 miniaturas** protegidas. Lote anterior cerrado: pipeline-state-20261208.json; sus 168 nuevas publicaciones son del 8/12 y su cierre se verificó hoy.
+- **376 fuentes preparadas** (120 iniciales y 256 nuevas del 12/12) en inputs-20261211.json, con SHA y ficha viva vacante/elegible revalidados. Fotos originales ya revisadas; source-review-initial120-20261211.json.
+- Estado en vuelo: assets/product-cutouts/carrefour-lista-20261124/pipeline-active-20261211.json. ImageGen integrado, grupos de 24 y cuatro peticiones simultáneas. Recuperación del 12/12: nueve recortes rescatados; ya publicados 240 nuevos en esta continuación (3258 acumulados). Sin correcciones pendientes. Próxima publicación: 105. Grupo 11 (24 imágenes) en generación el 13/12; cuota anterior histórica, reinicio ya pasado. Typecheck correcto 13/12. No repetir IDs con recibo o ya publicados.
+- Revisar identidad, etiquetas, cantidades, alfa y márgenes en el PNG guardado; GET público/SHA y SELECT independiente antes de asignar solo filas vacantes. Conservar nativos, miniaturas e ilustraciones previas. Mantener exclusiones y bloqueos anteriores.
+
+<!-- /carrefour-current-work-20261211 -->
+
+## Carrefour: 168 nuevos del 8/12; cierre verificado el 11/12/2026
+
+- **168 recortes nuevos publicados el 8 de diciembre**, acumulado **3018**, con ImageGen integrado desde las fotos originales y transparencia real. Publicaciones 75–86. Cierre recuperado y verificado el 11/12; no son publicaciones nuevas de hoy.
+- PNG guardados revisados sobre cuadros: identidad, etiquetas, cantidades, alfa y márgenes. Archivos públicos verificados por GET/SHA-256 y SELECT independiente. Ocho variantes incorrectas apartadas, corregidas y publicadas; sin correcciones pendientes.
+- Conservadas **2965/2965 ilustraciones previas** y **5142/5142 miniaturas iniciales**. Verificación estricta de todos los 3018 recortes: database-verification-20261208.json.
+- Historial vivo el 11/12: **5248 fichas, 3032 ilustradas y 2216 pendientes**; 42 excluidas por nombre de categoría, ID principal y category_ids: **2174 elegibles pendientes**. Catálogo completo: 3133 ilustradas.
+- Interrupción recuperada con cero peticiones activas y ningún nativo sin reconciliar. El límite observado del 8/12 a las 13:09:01 Madrid es histórico; se generó después de su reinicio. Estado canónico: pipeline-state-20261208.json.
+- **120 fuentes listas** en resume-ready-20261208.json, con SHA y ficha viva vacante/elegible verificados; revalidar antes de generar.
+- Eliminados solo los 168 JPEG publicados tras verificar la cadena fuente/nativo/PNG/publicación/BD. Nativos, PNG, recibos y fuentes pendientes preservados; 176 salidas nativas del lote, cero huérfanas. Prompts/modo: prompt-set-20261208.json.
+- No reintentar por moderación: 521015025, 701501302, VC4AECOMM-356763. Mantener excluidas las fuentes rotas 2019784051 y 870701827.
+- Typecheck correcto el 8/12. Sin cambios de app, build, OTA ni commit. Evidencias: assets/product-cutouts/carrefour-lista-20261124/.
+
+## Carrefour: 208 nuevos publicados y cierre recuperado (2026-12-08)
+
+- **208 recortes nuevos publicados**, acumulado **2850**, con ImageGen integrado desde las fotos originales y transparencia real.
+  publication-68.json a publication-74.json: **8 + 64 + 34 + 31 + 32 + 21 + 18**.
+- Recuperadas quince salidas nativas: siete tras la primera interrupción, siete al reducir la concurrencia y una al retomar el 8/12; originales preservados y cotejados con sus fotos fuente. Evidencia: `native-recovery-20261206.json`.
+- Revisados los PNG RGBA guardados sobre cuadros, identidad, etiquetas, alfa y márgenes;
+  GET público/SHA-256 y SELECT independiente correctos. Conservadas
+  **2757/2757 ilustraciones previas** y **5104/5105 miniaturas iniciales sin cambios**.
+  Evidencia: `database-verification-20261205.json`.
+- Una miniatura previa, 761529075, pasó a broken_image.png fuera de los productos nuevos de esta continuación. Su ilustración sigue intacta; se conserva el valor actual. Evidencia: baseline-differences-20261208.json.
+- Cierre vivo: **5142 fichas del historial, 2864 ilustradas y 2278 pendientes**.
+  38 excluidas por nombre de categoría, ID principal y `category_ids`: **2240 elegibles pendientes**.
+  Catálogo completo: **2965 ilustradas**.
+- Límite anterior del 6/12: HTTP 429 `usage_limit_reached`, 2 respuestas y **cero peticiones activas**.
+  Reinicio indicado: **6 de diciembre de 2026 a las 19:07:09, hora de Madrid** (epoch `1796580429`). Reinicio ya transcurrido; cierre recuperado el 8/12.
+  **Estado histórico: `pipeline-state-20261205.json`**; sustituido por `pipeline-state-20261208.json`; los cierres anteriores quedan históricos.
+- **288 JPG listos** en `resume-ready-20261205.json`, con fuente/SHA y estado vivo
+  vacante/elegible verificados: `resume-ready-verification-20261205.json`. Revalidarlos antes de editar.
+  No regenerar los 2850 publicados.
+  Sin correcciones de calidad pendientes.
+- 496 fuentes preparadas: 112 anteriores y 384 descargadas con curl_cffi/Chrome ya autorizado.
+  Eliminados únicamente **208 JPG publicados** tras verificar fuente, nativo, PNG local, variante pública y BD.
+  PNG, recibos, rechazos, nativos y fuentes pendientes conservados. **208 salidas nativas nuevas**,
+  cero sin reconciliar y cero recortes válidos sin publicar. Prompts/modo: `prompt-set-20261205.json`;
+  alfa: `alpha-audit-20261205.json`; revisión: `review-final-20261205.json`.
+- No reintentar `521015025`, `701501302`, `VC4AECOMM-356763` por moderación. `2019784051` y
+  `870701827` siguen sin foto válida. La cadena admite IDs numéricos, `VC4A-`, `VC4AECOMM-` y `fprod<dígitos>`.
+- `npx tsc --noEmit` correcto en esta continuación. Este trabajo no cambia la app ni el esquema; sin build, OTA ni commit.
+  Evidencias: `assets/product-cutouts/carrefour-lista-20261124/`.
+
+## Incidencia de E/S y API Gateway (diagnóstico, 2026-12-07)
+
+- Solo lectura de producción. 6/12 15:57 → 7/12 15:57 Madrid: 763.649
+  peticiones (+70 %), 982 HTTP 5xx y 205 timeouts SQL. Gran salto de tráfico
+  Chrome 155 Linux desde las 10:51: 379.343 peticiones, EAN GET desde 6.661
+  IP distintas. Automatización distribuida probable, sin identificar actor.
+- 18 tablas base con EAN sin índice; EXPLAIN Carrefour = Seq Scan. EAN explica
+  138 timeouts y 91,5 % de bloques leídos desde reinicio. No confundir estos
+  bloques con bytes físicos ni con estadísticas de 24 horas.
+- Reinicio con recuperación por cierre incorrecto a las 15:50:52–15:52:10;
+  origen desconocido. La alerta crítica inicial Data API ya se despejó.
+  Muestra posterior: 44 conexiones cliente, cero locks/deadlocks registrados.
+- /data ~78 MiB/s en 79 s, RAM disponible 15,6–19,3 %, swap activo ~584 MiB.
+  Falta serie de Disk IO Balance y eventos previos al reinicio; no declarar
+  presupuesto agotado ni OOM probado. No reutilizar el 99 % del 21/11 como actual.
+- Pendientes: contener/cachear consumo web EAN, preparar índices por tienda/zona
+  y comprobar causa del cierre. **Nada aplicado**: sin migraciones, cambios de
+  cron, permisos o infraestructura. No reinstalar el scheduler antiguo de alertas.
+- CSV adicional: 19/20 consultas EAN, 99,04 % de lecturas entre esas filas;
+  Carrefour 50,65 MiB de bloques/ejecución. Revisar además list_items con unión
+  por grupo y orden created_at: 46,87 MiB/ejecución (cuatro llamadas). Falta
+  plan autenticado para atribuir este último coste; no debilitar RLS. El CSV
+  no incluye fecha ni reset y no se suma a la captura SQL previa.
+  Documento consolidado solicitado por el propietario:
+  [Análisis y plan de actuación](docs/analisis-supabase-y-plan-de-actuacion-2026-12-07.md).
+  Incluye validación/reversión, avisos de advisors y las 20 consultas del CSV.
+  [Informe y evidencia](docs/incidencia-db-io-gateway-2026-12-07.md).
+  `npx tsc --noEmit` correcto. Solo documentación local, sin commit.
+
+## Hiperber: sync semanal activado y filtro nutricional estricto (2026-12-05)
+
+- Workflow publicado en `main`; cierre `12d7f7128c7d6b8236f63836beea21bc709414c8`.
+  Cada lunes a las **13:25 UTC** (14:25 Madrid en invierno, 15:25 en verano).
+  Descubre todos los centros habilitados, sin filtrar por CP; incorpora nuevos
+  centros automáticamente. Manual con DRY_RUN por defecto y sin solapamientos.
+- Descarga catálogo/categorías completos y el JSON nutricional de cada EAN una
+  sola vez para todos los centros. Cada semana vuelve a comprobar también 404.
+  Valida todo antes de escribir; errores de red/5xx/bloqueo abortan. Las bajas
+  se aplican después de todos los upserts; publicación por lotes, no atómica.
+- Solo admite tablas completas por preparación (energía + seis nutrientes principales),
+  con unidades válidas y sin conflictos. Excluye las **112 ambiguas y 6 incoherentes**;
+  aplicado al censo anterior acepta **1.109 EAN / 6.395 variantes**. Las fichas
+  incompletas/rechazadas dejan vacíos todos los campos alimentarios. El producto
+  conserva su catálogo comercial. No se inventan 100 g/ml, ausencia de alérgenos
+  ni índices nutricionales. Sin nuevas migraciones para esta ampliación.
+- 29 pruebas del sync/filtro y `npx tsc --noEmit` correctos. Prueba real de una
+  página por centro: seis centros, 120 variantes y 22 EAN, sin escritura.
+- Primera carga completada en GitHub Actions: run **47527125202**, 21 minutos.
+  Producción verificada: seis centros, 42.029 variantes, 420 categorías y 7.460
+  EAN; nutrición aceptada en 1.109 EAN / 6.395 variantes. Los 118 EAN señalados
+  tienen todos los campos alimentarios vacíos. `first_seen_at` e ilustraciones
+  previos conservados (digest idéntico). Lecturas anon y seis CP correctos.
+  Evidencias: `docs/hiperber-weekly-sync-20261205.json` y
+  `docs/hiperber-weekly-client-verification-20261205.json`. Guía
+  `scripts/README-hiperber-sync.md`. Esta sección sustituye el estado histórico
+  de nutrición sin importar y workflow manual que figura más abajo.
+- La app Hiperber sigue integrada solo localmente, pendiente de QA visual y
+  publicación. Esta tarea no lanza build/OTA ni publica cambios del cliente.
+
+## Histórico Carrefour: 306 nuevos del 4/12; sustituido por la continuación del 5/12
+
+- **306 recortes nuevos publicados**, acumulado **2642**, con ImageGen integrado desde las fotos originales y transparencia real.
+  publication-62.json a publication-67.json: **46 + 63 + 63 + 63 + 62 + 9**.
+- Revisados los PNG RGBA guardados sobre cuadros, identidad, etiquetas, alfa y márgenes;
+  GET público/SHA-256 y SELECT independiente correctos. Conservadas
+  **2451/2451 ilustraciones previas** y **5069/5069 miniaturas iniciales**.
+  Evidencia: `database-verification-20261204.json`.
+- Cierre vivo: **5069 fichas del historial, 2655 ilustradas y 2414 pendientes**.
+  37 excluidas por nombre de categoría, ID principal y `category_ids`: **2377 elegibles pendientes**.
+  Catálogo completo: **2757 ilustradas**.
+- Cuota HTTP 429 `usage_limit_reached`, 5 respuestas y **cero peticiones activas**.
+  Reinicio indicado: **5 de diciembre de 2026 a las 8:29:49, hora de Madrid** (epoch `1796455789`). No generar antes.
+  **Estado histórico: `pipeline-state-20261204.json`**; sustituido por `pipeline-state-20261205.json`; los cierres anteriores quedan históricos.
+- **112 JPG listos** en `resume-ready-20261204.json`, con fuente/SHA y estado vivo
+  vacante/elegible verificados: `resume-ready-verification-20261204.json`. Revalidarlos antes de editar.
+  No regenerar los 2642 publicados.
+  2 fuentes requieren regeneración: fprod1460236, VC4AECOMM-372071; variantes rechazadas archivadas.
+- 419 fuentes preparadas: 163 anteriores y 256 descargadas con curl_cffi/Chrome ya autorizado.
+  Eliminados únicamente **306 JPG publicados** tras verificar fuente, nativo, PNG local, variante pública y BD.
+  PNG, recibos, rechazos, nativos y fuentes pendientes conservados. **310 salidas nativas nuevas**,
+  cero sin reconciliar y cero recortes válidos sin publicar. Prompts/modo: `prompt-set-20261204.json`;
+  alfa: `alpha-audit-20261204.json`; revisión: `review-final-20261204.json`.
+- No reintentar `521015025`, `701501302`, `VC4AECOMM-356763` por moderación. `2019784051` y
+  `870701827` siguen sin foto válida. La cadena admite IDs numéricos, `VC4A-`, `VC4AECOMM-` y `fprod<dígitos>`.
+- `npx tsc --noEmit` correcto en esta continuación. Este trabajo no cambia la app ni el esquema; sin build, OTA ni commit.
+  Evidencias: `assets/product-cutouts/carrefour-lista-20261124/`.
+
+## Hiperber: nutrición auditada, todavía sin importar (2026-12-04)
+
+- Censo de 7.460 EAN: 1.708 HTTP 200, 5.752 HTTP 404, sin errores. Nutrición en
+  1.243 (16,7 %); 1.109 tablas con campos principales sin conflictos detectados.
+  Ingredientes 1.004, alérgenos 957, Nutri-Score declarado 44. Alimentación y
+  bebida: 1.164 de 5.640 con nutrientes (20,6 %).
+- Revisar 112 fichas con valores alternativos y 6 con kcal/kJ incoherentes.
+  No inferir referencia de 100 g/ml ni ausencia de alérgenos desde campos vacíos.
+- Evidencia `docs/hiperber-nutrition-audit-20261204.json`; caché completa en
+  `output/hiperber-nutrition-20261204/` (ignorada por git), reutilizable por EAN.
+  Script de análisis `scripts/audit-hiperber-nutrition.mjs`, sin credenciales ni
+  escritura de BD. Supabase y presentación nutricional siguen sin poblar.
+  Ocho pruebas del analizador y typecheck correctos.
+
+## Hiperber: catálogo importado y cliente integrado localmente (2026-12-04)
+
+- Seis centros en producción: 16D (6.938 productos), 46D (7.045), 62D (7.044),
+  81-D (7.015), 95D (7.115) y 102 (6.872). Total 42.029 variantes / 7.460 códigos.
+  420 filas de categorías; 168 registros sin nombre excluidos y 258 sin categoría
+  conservados. Bazar sin subcategoría resuelto mediante hijo virtual.
+- Nuevas tablas `hiperber_*` y RPC por centro desplegadas. Migraciones locales
+  `20261204181558` y `20261204183029`, aplicadas remotamente como
+  `20261204181939` y `20261204183103`. Clientes solo leen; RLS habilitado.
+- Cliente local filtra por centro resuelto con el CP exacto. Catálogo, categorías,
+  búsqueda, ficha, cesta, favoritos, Despensa y feeds conectados. Hiperber no se
+  activa silenciosamente para usuarios existentes. Falta QA nativa y publicación.
+  No se ha incorporado al comparador, alertas, nutrición ni historial de cambios.
+- Importador/guía `scripts/sync-hiperber.mjs` y `scripts/README-hiperber-sync.md`;
+  workflow manual sin cron. Evidencia `docs/hiperber-import-20261204.json` y
+  verificación con anon `docs/hiperber-client-verification-20261204.json`.
+  TypeScript, lint dirigido y pruebas focalizadas correctos. Sin build ni OTA.
+
+## Hiperber: inventario online actualizado (2026-12-04)
+
+- Confirmados seis centros habilitados mediante `shipping/area` sin filtro de CP:
+  Elche (16), Mutxamel (46), Alfaz (62), Novelda (81), Alcoy II (95) y Paiporta (102).
+  Incluyendo deshabilitados hay nueve modalidades, pero siguen siendo seis centros.
+- Comprobado un CP por centro. Alcoy `03801` ahora usa 95; Alicante `03001` usa
+  46 y Valencia `46001` usa 102. Los tres centros de octubre eran una muestra.
+- Evidencia `docs/hiperber-centros-20261204.json` y sección actualizada de
+  `docs/AUDITORIA-HIPERBER.md`. Inventario previo de solo lectura; la integración
+  posterior se describe en la sección superior.
+
+## Histórico Carrefour: 296 nuevos del 3/12; sustituido por la continuación del 4/12
+
+- **296 recortes nuevos publicados**, acumulado **2336**, con ImageGen integrado desde las fotos originales y transparencia real.
+  Continuación iniciada la noche del 2 de diciembre; no se suman otra vez los 331 del cierre anterior.
+  publication-56.json a publication-61.json: **21 + 53 + 47 + 44 + 64 + 67**.
+- Revisados los PNG RGBA guardados sobre cuadros, identidad, etiquetas, alfa y márgenes.
+  GET público y SHA-256 correctos, asignación solo a fichas vacantes elegibles del historial
+  y SELECT independiente. Conservadas **2155/2155 ilustraciones previas** y
+  **4989/4989 miniaturas iniciales**. Evidencia: `database-verification-20261202-evening.json`.
+- Cierre vivo: **4992 fichas del historial, 2349 ilustradas y 2643 pendientes**;
+  37 excluidas por nombre de categoría, ID principal y `category_ids`: **2606 elegibles pendientes**.
+  Catálogo completo: **2451 ilustradas**.
+- Cuota HTTP 429 `usage_limit_reached`, 4 respuestas y **cero peticiones activas**.
+  Reinicio indicado: **3 de diciembre de 2026 a las 19:58:09, hora de Madrid**
+  (epoch `1796324289`). No generar antes.
+  **Estado histórico: `pipeline-state-20261202-evening.json`**; sustituido por `pipeline-state-20261204.json`; el cierre diurno del 2/12 queda histórico.
+- **163 JPG listos** en `resume-ready-20261202-evening.json`, con SHA correcto, miniatura original
+  y ficha viva vacante/elegible: `resume-ready-verification-20261202-evening.json`.
+  Revalidarlos antes de editar. No regenerar los 2336 publicados.
+- Ocho correcciones verificadas y publicadas: pavo extrafino con 93% de carne, lacón
+  con 93%, Pronto 250 ml, Sunny azul sin capacidad inventada, Mickey 300 g,
+  salchichón, salami y Burger Crunchy 240 g. Siete variantes defectuosas de esta
+  continuación se archivaron antes de asignarlas; nativos conservados.
+- 459 fuentes preparadas: 75 anteriores y 384 descargadas con curl_cffi/Chrome ya autorizado.
+  Eliminados únicamente **296 JPG publicados** tras verificar fuente, nativo, PNG local,
+  variante pública y BD. PNG, recibos, rechazos, nativos y fuentes pendientes conservados.
+  **303 salidas nativas nuevas**, cero sin reconciliar y cero recortes válidos sin publicar.
+  Prompts y modo: `prompt-set-20261202-evening.json`; alfa: `alpha-audit-20261202-evening.json`.
+- No reintentar `521015025` ni `701501302` para eludir moderación. `2019784051` y
+  `870701827` siguen sin foto válida. La cadena admite IDs numéricos, `VC4A-`,
+  `VC4AECOMM-` y ahora `fprod<dígitos>`, estos últimos ya presentes en las fuentes listas.
+- `npx tsc --noEmit` correcto en esta continuación. Sin cambios de app/esquema, build, OTA ni commit.
+  Evidencias: `assets/product-cutouts/carrefour-lista-20261124/`.
+
+## Auditoría de origen de productos (solo lectura, 2026-12-02)
+
+- Cuatro catálogos ya guardan `origin`: Ametller 2.362/3.387 publicados,
+  Alcampo 7.413/16.195, bonÀrea 1.362/3.214 y Carrefour 1.213/36.002.
+  Aldi contiene declaraciones en texto libre, con falsos positivos. El detalle
+  de Mercadona está preparado en el cliente pero no se pudo consultar la API.
+- Coberturas, muestreo limitado, ejemplos y siguientes pasos en
+  [auditoría](docs/auditoria-origen-productos-2026-12-02.md). No se han cambiado
+  datos remotos, sincronizadores, esquema ni app.
+
+## Histórico Carrefour: 331 nuevos del 2/12; sustituido por el cierre del 3/12
+
+- **331 recortes nuevos publicados**, acumulado **2040**, desde las fotos originales
+  con ImageGen integrado y transparencia real. `publication-50.json` a `publication-55.json`:
+  **20 netos + 56 + 55 + 64 + 64 + 72**. El primer informe conserva 21 asignaciones
+  históricas y una retirada posterior; el manifiesto contiene los 331 únicos válidos.
+- Todos revisados en el PNG RGBA guardado sobre cuadros, identidad/etiquetas,
+  alfa y márgenes; GET público/SHA-256 y SELECT independiente correctos.
+  Conservadas **1824/1824 ilustraciones previas** y **4973/4973 miniaturas iniciales**.
+  Evidencia: `database-verification-20261202.json`; `review-final-20261202.json`.
+- Cierre vivo: **4978 fichas del historial, 2053 ilustradas y 2925 pendientes**;
+  36 excluidas de Papelería/Bazar/Calzado por nombre, categoría principal y
+  `category_ids`: **2889 elegibles pendientes**. Catálogo completo: **2155 ilustradas**.
+  El historial inicial tenía 4973 fichas; aumentó cinco durante el trabajo.
+- HTTP 429 `usage_limit_reached`, siete respuestas y **cero peticiones activas**.
+  Reset indicado: **2 de diciembre de 2026 a las 17:11:44, hora de Madrid**
+  (epoch `1796227904`). No generar antes. Evidencia: `imagegen-quota-20261202.json`.
+  **Estado histórico: `pipeline-state-20261202.json`**; sustituido por `pipeline-state-20261202-evening.json`.
+- **75 JPG listos** en `resume-ready-20261202.json`: 74 sin recorte y uno que requiere
+  regeneración, `VC4AECOMM-164384`, por porcentaje de carne alterado. Su salida está
+  archivada y nunca se asignó. Los 75 conservan SHA correcto y siguen vacantes,
+  elegibles y con la miniatura original en BD: `resume-ready-verification-20261202.json`.
+  Revalidarlos antes de editar. No regenerar los 2040 publicados.
+- Nueve recortes corregidos desde el original y publicados: pincel MONIX,
+  Dodot T6 de 41 unidades, paleta ElPozo de 4,5 kg y seis bandejas de charcutería.
+  Una URL defectuosa de Dodot asignada en este trabajo se retiró por CAS y se sustituyó;
+  ninguna ilustración inicial se sobrescribió. Cuatro salidas nativas se recuperaron
+  tras un rechazo local del nombre del prompt, sin repetir la generación.
+- Preparadas 406 fuentes: 22 anteriores y 384 descargadas con curl_cffi/Chrome
+  ya autorizado. Eliminados solo **331 JPG publicados**, después de validar SHA
+  de fuente, nativo, PNG local y variante pública, y la asignación en BD:
+  `source-cleanup-20261202.json`. PNG, nativos, recibos, rechazos y fuentes pendientes
+  conservados; cero salidas nativas sin reconciliar. `alpha-audit-20261202.json`:
+  331 válidos, sin bordes ni excepciones. Prompts/modo: `prompt-set-20261202.json`.
+- No reintentar `521015025` ni `701501302` para eludir moderación.
+  `2019784051` y `870701827` siguen sin foto válida. La cadena local admite IDs
+  numéricos, `VC4A-<dígitos>` y `VC4AECOMM-<dígitos>`; sin cambios de app/esquema.
+- `npx tsc --noEmit` correcto en esta continuación. Sin build, OTA ni commit.
+  Evidencias: `assets/product-cutouts/carrefour-lista-20261124/`.
+
+## Palabra de hoy: premios automáticos (producción, 2026-12-01)
+
+- Noviembre: **xtina**, 2.132 puntos y primera posición, recibe Plus hasta
+  **01-01-2027 00:00 Europe/Madrid**. Una notificación consta en la bandeja;
+  Expo aceptó el push y su recibo indica entrega al proveedor. Esto no prueba
+  que el dispositivo lo haya mostrado.
+- `award-word-game-prizes` (pg_cron, minuto 15 de cada hora) cierra meses y
+  años en Europe/Madrid y recupera cierres pendientes desde noviembre de 2026.
+  Mensual: puesto 1, un mes. Anual: puestos 1/2/3, 12/6/3 meses. `rank()`
+  conserva empates y salta puestos igual que la clasificación; diciembre y
+  año se suman. Periodos vacíos se cierran sin premio; concesiones y bandeja
+  son atómicas e idempotentes.
+- Los premios se suman al Plus activo al adjudicar; una actualización posterior
+  de RevenueCat no puede acortar el vencimiento premiado vigente. Compras
+  posteriores pueden solaparse con el premio; no se gestionan créditos ni se
+  altera la facturación de la tienda. Se conserva la fecha vitalicia si existe.
+- Bandeja siempre; push best effort a tokens registrados (idioma ES/CA). El
+  envío se encola mediante pg_net y no tiene reintento ni garantía de mostrarlo.
+  Las funciones y registros están en `private`, con RLS y sin acceso de
+  anon/authenticated.
+- Migraciones locales `20261201102106_word_game_prizes`,
+  `20261201102249_word_prize_expired_subscription`,
+  `20261201102441_word_prize_notification_index`, aplicadas en producción como
+  `20261201102227`, `20261201102302`, `20261201102455`, respectivamente.
+  Pruebas SQL revertidas: empates, premios 12/6/3, suma mensual/anual,
+  idempotencia, vencimiento de diciembre, protección ante RevenueCat y roles.
+  `npx tsc --noEmit` correcto. Sin build, OTA ni commit.
+
+## Palabra de hoy: retirada y bloqueo de noemc (producción, 2026-11-27)
+
+- Por instrucción expresa del usuario, eliminada únicamente la partida del
+  **27-11-2026 de `noemc` (100 puntos)** y su intento por cascada. Los rankings
+  calculados de todos los periodos dejan de sumar ese resultado.
+- Bloqueo inmediato hasta el **29-11-2026 a las 00:00 Madrid** (28-11 a las
+  23:00 UTC), incluido todo el día 28. Impide repetir el reto retirado y vence
+  automáticamente.
+- Verificado tras aplicar: cero partidas del día, cero intentos afectados,
+  cuenta fuera del ranking diario; inicio y ambos RPC de envío rechazan con
+  `WORD_BLOCKED`. Sin consulta ni cambios en partidas de otras fechas.
+- Sin cambios de código/esquema, migración, build ni OTA.
+
+## Seguridad API: dos debilidades pendientes (solo lectura, 2026-11-25)
+
+- **Prioridad alta: consentimiento de amistad.** RLS INSERT solo verifica
+  requester propio y authenticated puede enviar `status='accepted'`; ningún
+  trigger lo fuerza a pending. Además, `has_friendship` no distingue pendientes.
+  La combinación puede habilitar perfil/avatar privado sin aceptación real.
+- **Perfiles: exceso de columnas accesibles.** authenticated puede leer las
+  19 columnas de cualquier fila visible por RLS, incluidos CP/preferencias y
+  estado interno. Separar perfil público de datos propios; la proyección de
+  la app no sustituye a permisos del servidor.
+- Comprobado en metadatos vivos, sin crear amistades ni consultar datos
+  personales. Lecturas anon de ocho tablas sensibles dan cero; actor sintético
+  sin relaciones da cero en grupos/listas/notificaciones/tokens/alertas.
+- Sin cambios remotos ni correcciones aplicadas. **No declarar resuelto**:
+  [diagnóstico y propuesta](docs/seguridad-api-2026-11-25.md). Los 401 sin clave
+  están bien rechazados, pero no prueban seguridad global: la clave cliente es pública.
+
+## API Gateway: avisos analizados (solo lectura, 2026-11-25)
+
+- Ventana 24/11 12:39 → 25/11 12:39 Madrid: **632.739 peticiones**, 1.621
+  HTTP 4xx y 75 HTTP 500. **1.590** rechazos por falta de API key llevan UA
+  OAI-SearchBot: 98,09 % del 4xx. Identidad por UA, sin verificar sus IP.
+- App: **12 PGRST116** de grupos (cinco usuarios) y **7 PGRST303** con JWT
+  caducados (dos usuarios). Revisar grupos no disponibles y coordinación de
+  restauración/consultas; no se ha cambiado cliente ni ampliado permisos.
+- Los 75 HTTP 500 son timeouts SQL: **40 claim** anteriores al despliegue
+  por publicación, 34 catálogo y uno dashboard. Desde 24/11 **23:02 Madrid**:
+  193.137 peticiones sin 5xx hasta el corte. Claim sin bloque legacy y solo
+  cron nuevo verificados. No atribuir los otros 35 fallos automáticamente a claim.
+- Salud sin avisos; muestra actual 28 conexiones, cero sesiones bloqueadas.
+  TypeScript correcto. Solo documentación, sin escrituras remotas ni publicación.
+  [Informe y evidencia](docs/api-gateway-2026-11-25.md).
+
+## Carrefour: 365 nuevos publicados y cuota alcanzada (2026-11-30)
+
+- Reanudado tras borrar el chat: **92 publicados más en este chat** (35 salidas recuperadas y 57 recortes nuevos).
+  Los 365 del día incluyen 273 ya publicados antes. Dos variantes ALFAPAC con cifras/unidades alteradas
+  se archivaron sin asignarlas al catálogo; corregidas desde las fotos originales y publicadas.
+  Recibos y recuperación: recovery-deleted-chat-20261130.json; prompts específicos en prompt-set-20261130.json.
+- **365 recortes nuevos publicados**, acumulado **1709**, con ImageGen integrado.
+  publication-38.json a publication-49.json: 8 + 21 + 11 + 64 + 64 + 53 + 11 + 41 + 35 + 16 + 22 + 19.
+  Todos revisados en su PNG RGBA sobre cuadros, alfa/márgenes, GET público/SHA-256 y SELECT independiente.
+- Supabase al cierre: **4910 fichas del historial, 1722 ilustradas y 3188 pendientes**.
+  Excluidas 35 por nombre, categoría principal y category_ids: **3153 elegibles pendientes**.
+  Catálogo completo: 1824 ilustradas. Conservadas **1.459/1.459 ilustraciones previas**
+  y **4.897/4.897 miniaturas iniciales**, comparadas con baseline-20261130.json mediante SELECT.
+  Evidencia: database-verification-20261130.json.
+- HTTP 429 usage_limit_reached; todas las peticiones terminaron. Reset indicado: **1 de diciembre de 2026 a las 10:34:58, hora de Madrid**.
+  imagegen-quota-20261130.json conserva los epochs recibidos; se usa el mayor. No generar antes del reset.
+  Estado canónico: pipeline-state-20261130.json. No regenerar los 1709 publicados.
+- **22 JPG listos** en resume-ready-20261130.json, ya vistos; revalidar SHA y estado vivo antes de editar.
+  387 fuentes preparadas: 131 anteriores y 256 nuevas con curl_cffi/Chrome autorizado.
+  No reintentar 521015025 ni 701501302 para eludir rechazos de moderación; fuentes preservadas.
+  2019784051 y 870701827 siguen sin foto válida (broken_image.png).
+- alpha-audit-20261130.json: 365 válidos. Excepción revisada: 837832788, margen derecho 1,5067 %,
+  producto completo y cero píxeles visibles en el borde; SHA aceptado en edge-reviewed-20261130.json.
+  Prompts finales y modo: prompt-set-20261130.json. Fuentes vistas: source-review-*-20261130.json.
+  Eliminados únicamente 365 JPG ya publicados después de verificar todos los hashes; source-cleanup-20261130.json.
+  Conservados PNG, nativos ImageGen, recibos, rechazos y fuentes pendientes. La cadena local admite ID VC4A-<dígitos>;
+  sin cambios de app/esquema. Dependencias temporales curl_cffi/Pillow en /private/tmp/quefalta-carrefour-curl-20261130.
+- npx tsc --noEmit correcto. Sin build, OTA ni commit. Evidencias en assets/product-cutouts/carrefour-lista-20261124/.
+
+## Carrefour: 361 nuevos publicados y cuota alcanzada (2026-11-28)
+
+- **361 nuevos recortes publicados**, acumulado **1.344**, con ImageGen integrado.
+  Informes publication-23.json a publication-37.json: 30 + 15 + 19 + 24 + 18 + 3 + 23 + 26 + 15 + 28 + 35 + 33 + 31 + 32 + 29.
+  Todos revisados sobre cuadros, alfa/márgenes, GET público/SHA-256 y SELECT independiente correctos.
+- Supabase al cierre: **4854 fichas del historial, 1357 ilustradas y 3497 pendientes**.
+  Excluidas 35 por nombre, categoría principal y category_ids: **3.462 elegibles pendientes**.
+  Catálogo completo: 1.459 ilustradas. Conservadas **1.098/1.098 ilustraciones previas** y
+  **4.854/4.854 miniaturas iniciales** con digests vivos en database-verification-20261128.json.
+  El historial creció 38 fichas respecto al cierre del 27, antes de esta continuación.
+- HTTP 429 usage_limit_reached; todas las peticiones terminaron. Reset indicado:
+  **29-11-2026 a las 14:48:13, hora de Madrid** (UTC 13:48:13), tomando el mayor de
+  los dos epochs recibidos, que difieren un segundo. Evidencia imagegen-quota-20261128.json.
+  No generar antes ni regenerar los 1.344 publicados. Estado canónico: pipeline-state-20261128.json.
+- **131 JPG listos para reanudar** en resume-ready-20261128.json: 3 de 12 + 128 de 13.
+  Fotos vistas y SHA/BD comprobados hoy; revalidar antes de generar. No descargarlas otra vez.
+  701501302 (Cacaolat) rechazado por moderación hoy; fuente preservada, sin reintento para eludirlo.
+  Mantener también 521015025, rechazo anterior. Ambos separados de los 131 listos.
+  2019784051 y 870701827 siguen sin foto válida (broken_image.png).
+- alpha-audit-20261128.json: 361 válidos, sin bordes pendientes. Prompts: prompt-set-20261128.json.
+  Eliminadas únicamente las 361 fuentes descargadas ya publicadas, tras verificar todos sus hashes;
+  source-cleanup-20261128.json. Conservados PNG, nativos ImageGen, recibos, fuentes pendientes
+  y rechazadas. Descarga curl_cffi/Chrome autorizada con «si»; no volver a pedir permiso.
+- npx tsc --noEmit y git diff --check correctos. Sin app/esquema/build/OTA/commit.
+  Carpeta de evidencia: assets/product-cutouts/carrefour-lista-20261124/.
+
+## Carrefour: 348 nuevos publicados y cuota alcanzada (2026-11-27)
+
+- **348 recortes nuevos publicados**, acumulado **983**, con ImageGen integrado.
+  `publication-14.json` a `publication-22.json`: 35 + 52 + 37 + 77 + 24 + 34 + 27 + 43 + 19.
+  Carpeta `assets/product-cutouts/carrefour-lista-20261124/`; todos revisados sobre
+  cuadros, alfa/márgenes, GET público/SHA-256 y SELECT independiente correctos.
+- Supabase al cierre: **4.816 fichas del historial, 996 ilustradas, 3.820 pendientes**.
+  35 excluidas por nombre, categoría principal y `category_ids`: **3.785 elegibles**.
+  Catálogo completo: 1.098 ilustradas. Conservadas **750/750 ilustraciones previas**
+  y **4.778/4.778 miniaturas iniciales**, con digest vivo en
+  `database-verification-20261127.json`. El historial añadió 38 fichas durante esta sesión.
+- HTTP 429 `usage_limit_reached`; todas las solicitudes terminaron. Reset indicado:
+  **28-11-2026 a las 12:48:43, hora de Madrid** (`imagegen-quota-20261127.json`).
+  No generar antes ni regenerar los 983 publicados. Estado canónico:
+  `pipeline-state-20261127.json`; inventario vivo `pending-current-end-20261127.json`.
+- `resume-ready-20261127.json`: **237 JPG pendientes verificados y vistos**:
+  109 de 10 + 128 de 11. Revalidar SHA y estado vivo antes de editar. Conservar
+  fuente de `521015025`, rechazado por moderación; no reintentar para eludirlo.
+  `2019784051` y `870701827` siguen con `broken_image.png`.
+- Lata `538408069`: primer halo blanco archivado; corregida desde foto original,
+  alfa y margen correctos, publicada en 17. `review-retry-20261127.json` conserva
+  hashes y prompt. `alpha-audit-20261127.json`: 348 válidos, cero bordes pendientes.
+- Eliminadas solo las **348 fuentes descargadas verificadas y publicadas**;
+  `source-cleanup-20261127.json`. Se conservan PNG, nativos ImageGen, recibos/hashes,
+  intento rechazado y todas las fotos pendientes. Descarga `curl_cffi`/Chrome ya
+  autorizada con «si»; no volver a pedir permiso para el mismo método.
+- `npx tsc --noEmit` y `git diff --check` correctos. Sin app/esquema/build/OTA/commit.
+  Prompts en `prompt-set-20261127.json`; archivos en `images/` y `storage/`.
+
+## Carrefour: 369 recortes nuevos y cuota alcanzada (histórico, 2026-11-26)
+
+- **635 recortes acumulados publicados**, 369 nuevos hoy con ImageGen integrado.
+  `publication-06.json` a `publication-13.json`: 20 + 39 + 20 + 31 + 76 + 64 + 64 + 55.
+  Carpeta `assets/product-cutouts/carrefour-lista-20261124/`. Todos revisados sobre
+  cuadros, alfa validado, GET público/SHA-256 y SELECT independiente correctos.
+- Supabase al cierre: **4.738 fichas del historial, 648 ilustradas, 4.090 pendientes**;
+  35 excluidas por nombre, categoría principal y `category_ids`: **4.055 elegibles**.
+  Catálogo completo: 750 ilustradas. Conservadas **381/381 ilustraciones previas**
+  y **4.720/4.720 miniaturas iniciales**. Evidencia `database-verification-20261126.json`.
+- HTTP 429 `usage_limit_reached`, sin solicitudes activas. Restablecimiento indicado:
+  **27-11-2026 a las 08:54:03, hora de Madrid** (`imagegen-quota-20261126.json`).
+  No regenerar los 635 publicados. La lasaña `521005738` quedó corregida y publicada.
+- Reanudar con `pipeline-state-20261126.json`, `resume-ready-20261126.json`:
+  **201 fuentes JPG verificadas y vistas** (73 de 07 + 128 de 08). Revalidar SHA
+  y estado vivo antes de editar. `521015025` fue rechazado por moderación:
+  conservar su fuente y no reintentar para eludir el rechazo. Dos fichas mantienen
+  `broken_image.png`: `2019784051` y `870701827`.
+- Eliminadas solo las **369 fuentes descargadas** de las publicaciones verificadas;
+  recibos/hashes en `source-cleanup-20261126.json`. PNG generados, archivos nativos,
+  versiones públicas y fuentes pendientes conservados. Autorización previa «si»
+  para descarga pública `curl_cffi` con Chrome vigente; no volver a pedirla.
+- `npx tsc --noEmit` y `git diff --check` correctos. Sin app/build/OTA/esquema/commit.
+  Margen inferior de Hojiblanca `521033469` revisado: producto completo sin recorte,
+  excepción ligada a SHA en `edge-reviewed-20261126.json`.
+
+## Carrefour: 197 recortes nuevos, cuota alcanzada (histórico, 2026-11-25)
+
+- **197 recortes nuevos publicados y verificados** con ImageGen integrado:
+  `publication-03.json` (128), `publication-04.json` (50) y
+  `publication-05.json` (19). Manifiesto acumulado: **266** (69 anteriores + 197).
+  Revisión del PNG real sobre cuadros, alfa/márgenes, GET público/SHA-256 y SELECT.
+- Inventario final: **4.721 fichas, 279 ilustradas, 4.442 pendientes**; excluidas
+  35 de Papelería/Bazar/Calzado por nombre, ID y pertenencias: **4.407 elegibles**.
+  El historial añadió una ficha durante esta continuación. Catálogo completo:
+  **381 ilustradas**. Conservadas **184/184 ilustraciones previas** y
+  **4.720/4.720 miniaturas iniciales**, comprobadas también con digest agregado.
+- ImageGen devolvió HTTP 429 `usage_limit_reached`. Detenidas nuevas solicitudes
+  y terminadas todas las que estaban en curso. Restablecimiento indicado:
+  **25-11-2026 22:25:23 Europe/Madrid**. No quedan PNG válidos sin publicar.
+- Descargadas 384 fuentes JPEG opacas; borradas las 197 ya publicadas tras
+  verificar sus SHA-256 y las salidas. Se conservan **187 fotos verificadas**
+  para reanudar: 59 de las tandas 03/04 + 128 de la 05. Cola
+  `resume-ready-20261125.json`; revisar las fuentes de la 05 antes de editarlas.
+  Pendientes actuales en `pending-continuation-end-20261125.json` y estado
+  canónico en `pipeline-state-continuation.json`, dentro de
+  `assets/product-cutouts/carrefour-lista-20261124/`.
+- `521005738` sigue pendiente: primer recorte rechazado por resto blanco exterior.
+  Reintentar desde su JPG, nunca publicar el rechazado. El intento erróneo de
+  Spontex `2054044144` también está archivado; su reintento correcto sí se publicó.
+  El agua `520661025` tiene ahora un recorte nuevo válido publicado; el antiguo
+  de 0,6 l sigue rechazado y no debe reutilizarse. Se mantienen dos placeholders
+  sin foto: `2019784051`, `870701827`.
+- **Descarga HTTP expresamente autorizada con «si» en este chat.** No repetir
+  solicitudes de permiso para el mismo método: `curl_cffi==0.13.0`,
+  `impersonate='chrome'`, `Accept: image/jpeg`. Cliente y Pillow 11.3.0 solo en
+  `/private/tmp/quefalta-carrefour-curl-20261125`; reinstalar ahí si desaparece.
+  `download-sources-03.py` valida URL/tipo/SHA y para al primer error. No repetir
+  exportaciones masivas bloqueadas del navegador ni usar curl ordinario (403).
+- Evidencia final: `database-verification-continuation-20261125.json`,
+  `source-cleanup-continuation.json`, `imagegen-quota-20261125.json`,
+  `visual-review-03-04.json`, `visual-review-resume-03-04.json` y recibos.
+  TypeScript correcto. Sin cambios de app, esquema, build, OTA ni commit.
+
+## Carrefour: primer bloque de 69 (histórico, 2026-11-25)
+
+- Publicados y verificados **69 PNG transparentes** del historial: **67 nuevos
+  con ImageGen integrado + 2 recuperados** de un lote anterior (Fanta y vinagre).
+  Revisión visual sobre cuadros, alfa/márgenes, PNG público/SHA-256 y SELECT.
+- Estado al cierre: **4.720 fichas, 82 ilustradas y 4.638 pendientes**.
+  Excluidas 35 de Papelería/Bazar/Calzado por nombre, ID y pertenencias:
+  **4.603 pendientes elegibles**. Se añadieron tres fichas al historial durante
+  la sesión. Se mantienen dos placeholders sin foto: `2019784051`, `870701827`.
+- Conservadas **115/115 ilustraciones previas de todo el catálogo** y
+  **4.717/4.717 miniaturas iniciales**. Solo se asignó `illustration_url` vacía
+  con guardas de historial, miniatura y exclusiones. Catálogo completo: 184 ilustradas.
+- Lote `assets/product-cutouts/carrefour-lista-20261124/`: `published-manifest.json`,
+  `database-verification-20261125.json` y `pending-20261125.json`.
+  Cero PNG válidos sin publicar, cero errores/cuota de ImageGen. Eliminadas
+  67 fuentes descargadas tras verificar, conservando SHA-256, recibos y PNG.
+- **Bloqueo de continuación: adquisición de fuentes.** CDN devuelve 403 por
+  curl; `pageAssets.bundle` se quedó bloqueado dos veces (128 y luego 4 fotos)
+  y no se verificó ninguna exportación nueva. No repetir esas llamadas masivas.
+  La galería de 128 URL exactas está en `gallery-02.html` y
+  `gallery-inputs-02.json`; servidor local detenido. Buscar otra descarga
+  admitida por navegador antes de generar más. No regenerar estos 69 PNG.
+  El agua antigua `520661025` sigue rechazada por mostrar 0,6 l en vez de 50 cl.
+- Sin cambios de app, migraciones, OTA ni commit asociados. El bloque previo
+  de auditoría de solo lectura queda como registro histórico, no estado vigente.
+
+## Carrefour: preparación de la continuación (solo lectura, 2026-11-24)
+
+- **4.703 pendientes** de 4.716 fichas del historial (13 ilustradas).
+  Con las exclusiones anteriores de Papelería/Bazar/Calzado quedan **4.668**.
+  Son 4.666 URL de fotos JPG y dos placeholders `broken_image.png`.
+- Sin foto válida: `2019784051` (Spontex) y `870701827` (BrewDog).
+  Una foto actual y cinco originales guardados decodificados: JPEG RGB opacos,
+  cero transparencia. Inventariadas todas las URL; no todas las fotos se han
+  descargado. No se ha verificado una variante oficial transparente.
+- Evidencias en `assets/product-cutouts/carrefour-auditoria-20261124/README.md`.
+  Sin generación ni publicaciones. Antes de continuar, recuperar resultados
+  del lote `carrefour-20261027-imagegen-500`; el catálogo completo ya conserva
+  115 ilustraciones, incluidas las 13 presentes en el historial.
+
+## Ahorramás: recortes del historial completados (2026-11-24)
+
+- **114 recortes ImageGen nuevos publicados y verificados**; historial actual:
+  **1.458/1.458 ilustradas, cero pendientes**. Reutilizadas 110 fuentes y
+  auditadas cuatro nuevas opacas. Sin cuota agotada ni solicitudes en curso.
+- Revisión visual de los PNG con alfa sobre cuadros y comprobaciones de alfa,
+  márgenes, lectura pública, SHA-256 y SELECT correctas. Las 1.458 miniaturas
+  y las 1.344 ilustraciones anteriores se conservan; cero PNG sin publicar.
+- Lote `assets/product-cutouts/ahorramas-lista-20261124/README.md`, manifiesto
+  `published-manifest.json`, informe `database-verification-20261124.json`
+  y pendientes vacíos en `pending-20261124.json`. Se retoma el trabajo real de
+  Ahorramás del chat que conservaba el título PlusFresc. Sin app, SQL DDL,
+  OTA ni commit asociados.
+
+## Alertas por publicación desplegadas (2026-11-24)
+
+- **Producción aplicada**, migración `20261124213431` y Edge **v7**. Sustituye
+  el recorrido de 90 días cada 15 min por cola activada desde `catalog_sync_status`.
+  Flags por evento y transacción por lote completo; claim solo outbox/reintentos.
+- Cron antiguo retirado; `recover-price-alert-work` cada minuto mira cola sin
+  buscar coincidencias ni invocar Edge en reposo. No reinstalar el scheduler viejo.
+- Recuperación inicial completa: **268.910 eventos / 18 supermercados**, cero
+  entregas nuevas o duplicadas. 46 HTTP 200, sin timeout en ventana inicial;
+  368 RPC de evaluación ~99 ms media / 2,25 s máximo. Sin pendientes elegibles.
+  Reposo verificado. Prueba del trigger con evento sintético + HTTP encolado dentro
+  de transacción revertida; cero datos ni peticiones de prueba conservados.
+- Pruebas SQL reales en PGlite con casos no vacíos Free/Plus; once worker/UI y
+  TypeScript correctos. Advisors sin incrementos. No requiere build/OTA.
+- Archivos locales pendientes de commit: migración, worker, regresiones, scheduler
+  legacy protegido, rollback y docs. [Informe](docs/alertas-por-publicacion-2026-11-24.md).
 
 ## Supabase: 1,75 USD del ciclo comprobados (solo lectura, 2026-11-24)
 
@@ -20,7 +564,7 @@
   **4,83 USD netos de Compute**, ~40,68 USD base total sin impuestos/excesos.
 - Billing actual 26,28 USD y proyección 49,14 USD; fórmula de proyección no
   recuperada. Solo disco supera cuota (0,12 USD); demás cuotas sin exceso.
-- **Alertas investigadas; pendiente corregir**: 70 timeouts Postgres en 23-11 14:00 →
+- **Alertas corregidas por publicación (ver arriba)**: diagnóstico inicial de 70 timeouts Postgres en 23-11 14:00 →
   24-11 14:00 Madrid, 66 identificados con `claim_price_alert_deliveries`.
   El primer éxito del 18-11 no acreditaba estabilidad posterior. No relanzado
   el procesador ni cambiado el cron. Mantener Small con la evidencia actual.
@@ -8661,3 +9205,32 @@ dashboard privado `rruizosm/QueFalta-Datos` (`QueFaltaDatos/`, Astro SSR + servi
 - BM consulta la disponibilidad en la vista por ubicación y busca la
   ilustración en `bm_products`. En producción se comprobó la columna y los
   permisos de lectura en los 21 catálogos. Sin migración ni publicación.
+
+## Repetir compras y Lidl (2026-12-03)
+
+- Preparado filtro local en `loadItemsIntoGroupCart`: al repetir una compra,
+  quien no tenga Plus omite productos Lidl; Inicio e Historial informan de la
+  omisión y una compra solo Lidl no cambia la cesta activa. Pruebas del filtro
+  y `npx tsc --noEmit` correctos. Pendiente publicación; las versiones
+  ya instaladas no reciben este cambio automáticamente.
+- A petición del usuario, retirados **137 artículos Lidl en 11 listas** en
+  producción. Los 12 miembros identificados no tenían Plus activo en Supabase
+  ni derechos activos en RevenueCat; la lectura posterior encontró 0 artículos
+  Lidl en esas listas. No se modificó el historial de compras.
+- RevenueCat no devuelve derechos activos, compras, suscripciones ni eventos
+  para `yarir`: su fecha nula en Supabase es coherente con lo registrado. Su
+  lista era compartida con `almuerzo05`, que añadió los 34 artículos cuando
+  tenía Plus. El proyecto RevenueCat accesible es `proja187addf` (QuéFalta).
+- Automatismo en producción vinculado a cada vencimiento de Plus; el barrido de
+  15 minutos se eliminó. Ver limitaciones de sincronización y recuperación en
+  CONTEXTO.md «Retirada automática de Lidl sin Plus». La prueba transaccional
+  está en `supabase/ops/verify_lidl_plus_expiration.sql`.
+- Pendiente limpiar la cuenta ficticia `d96c3932-969b-4cef-8e8f-0ddc918e40bb`:
+  la confirmación de Supabase para borrar `auth.users` caducó. La lista, los
+  productos y la tarea usados en la prueba ya se han eliminado.
+
+## Correcciones prioritarias de carga · 14/12/2026
+
+- Trabajo local en Catálogo, Ofertas, Novedades, Cambios, sesión y bandeja. [Resultados y pruebas reproducibles](docs/revision-app-2026-12-12.md). Se mantienen los cambios previos de Hiperber y las demás tareas en curso.
+- **Pendiente de aplicar, por indicación expresa de limitarse a local** · `supabase/migrations/20261213205053_catalog_effective_price_pages.sql`. Probada dos veces sobre PostgreSQL en memoria con datos sintéticos. Sin publicación de la app. El cliente admite el esquema anterior al recibir `PGRST202`, con las limitaciones previas del precio regional. No incluir cambios de otras tareas en un futuro despliegue.
+- Las pruebas específicas están en `node scripts/diagnostico-carga-2026-12-12.mjs`. Para ejecutar también SQL, pasar el directorio temporal con PGlite indicado en la revisión. Sigue pendiente revisar independientemente las huellas de `StoreProductModal.tsx` y `src/api/catalog.ts` en la prueba de evidencias históricas del comparador.

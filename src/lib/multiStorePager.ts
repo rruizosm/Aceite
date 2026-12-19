@@ -14,9 +14,11 @@ const abortedError = () => {
   return error;
 };
 
-export interface MultiStorePager<T> {
+export interface MultiStorePager<T, Store extends string = string> {
   nextPage: (limit: number, signal?: AbortSignal) => Promise<T[]>;
   hasMore: () => boolean;
+  failedStores: () => Store[];
+  retryFailed: (limit: number, signal?: AbortSignal) => Promise<T[]>;
 }
 
 interface MultiStorePagerOptions<T, Store extends string, Cursor> {
@@ -44,7 +46,8 @@ export function createMultiStorePager<T, Store extends string, Cursor = BrowseCu
   loadPage,
   compare,
   assertContext,
-}: MultiStorePagerOptions<T, Store, Cursor>): MultiStorePager<T> {
+}: MultiStorePagerOptions<T, Store, Cursor>): MultiStorePager<T, Store> {
+  const failed = new Set<Store>();
   const states = new Map<Store, StorePageState<T, Cursor>>(
     stores.map((store) => [store, {
       items: [],
@@ -63,6 +66,10 @@ export function createMultiStorePager<T, Store extends string, Cursor = BrowseCu
       // viajes de red de 12 filas para mostrar los primeros 50 productos.
       const requestSize = state.started ? Math.max(pageSize, remaining) : pageSize;
       const page = await loadPage(store, state.started ? state.cursor : null, requestSize, signal);
+      if (signal?.aborted) throw abortedError();
+      if (page.nextCursor != null && state.started && JSON.stringify(page.nextCursor) === JSON.stringify(state.cursor)) {
+        throw new Error('Catalog cursor did not advance');
+      }
       state.started = true;
       state.items = page.items;
       state.index = 0;
@@ -74,14 +81,14 @@ export function createMultiStorePager<T, Store extends string, Cursor = BrowseCu
     }
   };
 
-  const nextPage = async (limit: number, signal?: AbortSignal): Promise<T[]> => {
+  const read = async (sources: typeof states, limit: number, signal?: AbortSignal): Promise<T[]> => {
     assertContext?.();
     const result: T[] = [];
 
     while (result.length < limit) {
-      const pending = [...states.entries()]
+      const pending = [...sources.entries()]
         .filter(([, state]) => !state.done && state.index >= state.items.length);
-      const settled = await Promise.allSettled(
+      const settled = pending.length === 0 ? [] : await Promise.allSettled(
         pending.map(([store, state]) => fill(store, state, limit - result.length, signal)),
       );
       if (signal?.aborted) throw abortedError();
@@ -90,13 +97,13 @@ export function createMultiStorePager<T, Store extends string, Cursor = BrowseCu
       const failures: unknown[] = [];
       settled.forEach((outcome, index) => {
         if (outcome.status === 'fulfilled') return;
-        const [, state] = pending[index];
-        // Un súper caído no invalida las páginas ya disponibles de los demás y
-        // tampoco se reintenta en bucle durante esta sesión del paginador.
+        const [store, state] = pending[index];
+        // Pausa solo este origen. El cursor se conserva hasta el reintento explícito.
         state.done = true;
+        failed.add(store);
         failures.push(outcome.reason);
       });
-      const hasBufferedItems = [...states.values()]
+      const hasBufferedItems = [...sources.values()]
         .some((state) => state.index < state.items.length);
       if (
         pending.length > 0
@@ -109,7 +116,7 @@ export function createMultiStorePager<T, Store extends string, Cursor = BrowseCu
 
       let selected: StorePageState<T, Cursor> | null = null;
       let selectedItem: T | null = null;
-      for (const state of states.values()) {
+      for (const state of sources.values()) {
         const item = state.items[state.index];
         if (item == null) continue;
         if (selectedItem == null || compare(item, selectedItem) < 0) {
@@ -129,5 +136,20 @@ export function createMultiStorePager<T, Store extends string, Cursor = BrowseCu
   const hasMore = () =>
     [...states.values()].some((state) => state.index < state.items.length || !state.done);
 
-  return { nextPage, hasMore };
+  const retryFailed = async (limit: number, signal?: AbortSignal) => {
+    assertContext?.();
+    if (signal?.aborted) throw abortedError();
+    const retry = new Map<Store, StorePageState<T, Cursor>>();
+    for (const store of failed) {
+      const state = states.get(store)!;
+      state.done = false;
+      retry.set(store, state);
+    }
+    failed.clear();
+    return read(retry, limit, signal);
+  };
+  return {
+    nextPage: (limit, signal) => read(states, limit, signal),
+    hasMore, failedStores: () => [...failed], retryFailed,
+  };
 }

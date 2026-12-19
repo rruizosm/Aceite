@@ -1,5 +1,20 @@
 # Privacidad y seguridad — Estado y runbook
 
+## Debilidades confirmadas por permisos (producción, 2026-11-25)
+
+**Pendientes de corregir.** Revisión en lectura de permisos/constraints/triggers:
+
+- INSERT de amistades admite `status='accepted'` enviado por el solicitante;
+  `has_friendship` considera también pendientes. Puede abrir perfil y avatar
+  privado sin aceptación real. Proteger transición, identidades y tiempos en servidor.
+- SELECT de profiles por authenticated abarca las 19 columnas de las filas
+  visibles, incluidos CP, preferencias y estado interno. Separar datos propios
+  de la información pública del perfil.
+
+Sin inserciones de prueba en producción ni lectura de valores personales;
+no se ha determinado uso indebido histórico. Los 401 sin API key están bien
+rechazados, pero no sustituyen la autorización por usuario. [Informe y evidencia](docs/seguridad-api-2026-11-25.md).
+
 ## Autorización de grupos (producción, 2026-09-07)
 
 - Los permisos operativos se derivan de `group_members.role`, no del antiguo

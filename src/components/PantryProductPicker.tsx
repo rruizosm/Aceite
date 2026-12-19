@@ -265,7 +265,7 @@ function PantryProductPickerHome({ onAddPurchase, onClose, section, selection, p
       : store === 'ametller' ? fetchAmetllerCategoryTree(controller.signal)
       : store === 'carrefour' ? fetchCarrefourCategoryTree(controller.signal)
       : store === 'lidl' ? fetchLidlCategoryTree(lidlStoreId, controller.signal)
-      : store !== 'mercadona' ? import('../api/pantryListCatalog').then(api => api.fetchPantryListCategories(store, controller.signal))
+      : store !== 'mercadona' ? import('../api/pantryListCatalog').then(api => api.fetchPantryListCategories(store, controller.signal, profile?.postalCode ?? null))
       : fetchCategories(controller.signal).then((roots) => roots.map((root) => ({
         id: String(root.id), name: root.name,
         children: root.categories.map((child) => ({ id: String(child.id), name: child.name })),
@@ -274,7 +274,7 @@ function PantryProductPickerHome({ onAddPurchase, onClose, section, selection, p
       .catch(() => { if (!controller.signal.aborted) setCatsError(true); })
       .finally(() => { if (!controller.signal.aborted) setCatsLoading(false); });
     return () => controller.abort();
-  }, [store, tab, lang, lidlStoreId, attempt]);
+  }, [store, tab, lang, lidlStoreId, attempt, profile?.postalCode]);
 
   const loadMore = async () => {
     if (loading || loadingMore || !hasMore || moreRequest.current) return;

@@ -1,0 +1,509 @@
+{
+  "scope": "Top three stored items from six heavy chats. Only field paths, lengths and encoding classifications; no message or image contents.",
+  "items": [
+    {
+      "thread_id": "01a112cf-b286-72e2-b35a-155249f55f1f",
+      "rowid": 97405,
+      "stored_json_bytes": 3659026,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 3657648,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a112cf-b286-72e2-b35a-155249f55f1f",
+      "rowid": 98804,
+      "stored_json_bytes": 3543661,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 3542616,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a112cf-b286-72e2-b35a-155249f55f1f",
+      "rowid": 97679,
+      "stored_json_bytes": 3518498,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 3517312,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1a779-c442-72a1-b0a1-36df88b36803",
+      "rowid": 164209,
+      "stored_json_bytes": 4374087,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 4372576,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1a779-c442-72a1-b0a1-36df88b36803",
+      "rowid": 160025,
+      "stored_json_bytes": 4330787,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 4329280,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1a779-c442-72a1-b0a1-36df88b36803",
+      "rowid": 160353,
+      "stored_json_bytes": 3934297,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 3932780,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1b7f1-8034-7f81-acf7-84f3e91770a6",
+      "rowid": 182046,
+      "stored_json_bytes": 4416630,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 4415044,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1b7f1-8034-7f81-acf7-84f3e91770a6",
+      "rowid": 180270,
+      "stored_json_bytes": 4074745,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 4073160,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1b7f1-8034-7f81-acf7-84f3e91770a6",
+      "rowid": 175719,
+      "stored_json_bytes": 3985770,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 3984200,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1d1b4-132e-70d2-9576-4eab0cb29815",
+      "rowid": 187862,
+      "stored_json_bytes": 5564261,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 5563360,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1d1b4-132e-70d2-9576-4eab0cb29815",
+      "rowid": 187512,
+      "stored_json_bytes": 5521865,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 5520952,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1d1b4-132e-70d2-9576-4eab0cb29815",
+      "rowid": 187412,
+      "stored_json_bytes": 4462653,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 4461740,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1ef51-e5cc-7190-8898-baa120db45d4",
+      "rowid": 192170,
+      "stored_json_bytes": 4289017,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 4288120,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1ef51-e5cc-7190-8898-baa120db45d4",
+      "rowid": 192236,
+      "stored_json_bytes": 4023449,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 4022552,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1ef51-e5cc-7190-8898-baa120db45d4",
+      "rowid": 191532,
+      "stored_json_bytes": 3904281,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 3903384,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a20f6e-9433-74d0-9e0d-d017848989f0",
+      "rowid": 199201,
+      "stored_json_bytes": 4037559,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 4036492,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a20f6e-9433-74d0-9e0d-d017848989f0",
+      "rowid": 199345,
+      "stored_json_bytes": 3674479,
+      "type_metadata": {
+        "type": "imageGeneration"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "status",
+        "revisedPrompt",
+        "result",
+        "transparentBackground",
+        "failure",
+        "savedPath",
+        "inputImages",
+        "generationId"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.result",
+          "characters": 3673412,
+          "starts_with_image_data_url": false,
+          "looks_base64": true
+        }
+      ]
+    },
+    {
+      "thread_id": "01a20f6e-9433-74d0-9e0d-d017848989f0",
+      "rowid": 204216,
+      "stored_json_bytes": 3562457,
+      "type_metadata": {
+        "type": "commandExecution"
+      },
+      "top_keys": [
+        "type",
+        "id",
+        "pluginId",
+        "scriptPath",
+        "command",
+        "cwd",
+        "processId",
+        "source",
+        "status",
+        "commandActions",
+        "aggregatedOutput",
+        "exitCode",
+        "durationMs"
+      ],
+      "large_string_fields": [
+        {
+          "path": "$.command",
+          "characters": 1556803,
+          "starts_with_image_data_url": false,
+          "looks_base64": false
+        },
+        {
+          "path": "$.commandActions[0].command",
+          "characters": 1336176,
+          "starts_with_image_data_url": false,
+          "looks_base64": false
+        }
+      ]
+    }
+  ]
+}

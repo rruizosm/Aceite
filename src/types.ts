@@ -378,6 +378,11 @@ export type CatalogStackParamList = {
     categoryName: string;
     parentName?: string;
   };
+  HiperberProducts: {
+    categoryId: string;
+    categoryName: string;
+    parentName?: string;
+  };
   BmProducts: {
     categoryId: string;
     categoryName: string;

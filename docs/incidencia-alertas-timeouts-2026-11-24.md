@@ -1,5 +1,8 @@
 # Alertas: recurrencia de timeouts — 24 de noviembre de 2026
 
+> Corrección desplegada esa noche: [evaluación al publicar el catálogo](alertas-por-publicacion-2026-11-24.md),
+> migración 20261124213431 y worker v7. Este documento conserva el diagnóstico previo.
+
 Diagnóstico de solo lectura de QuéFalta (`gkffvigcnsesbaihycay`). Consultados
 logs, advisors, definiciones vivas, contadores agregados y planes. Horas en
 Europe/Madrid salvo columnas explícitamente UTC. No se ha invocado manualmente

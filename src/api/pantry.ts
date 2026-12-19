@@ -6,11 +6,11 @@ import type { UIProduct } from '../lib/productAdapters';
 import { REGION_ALL, REGION_MERCADONA_NAME, type RegionValue } from '../constants/regions';
 
 export const PANTRY_SEARCH_PAGE_SIZE = 30;
-export const PANTRY_STORES = ['mercadona', 'esclat', 'lidl', 'bonarea', 'carrefour', 'ametller', 'consum', 'dia', 'sorli', 'eroski', 'caprabo', 'condis', 'aldi', 'bm', 'eljamon', 'hiperdino', 'alcampo', 'plusfresc', 'gadis', 'froiz', 'ahorramas'] as const;
+export const PANTRY_STORES = ['mercadona', 'esclat', 'lidl', 'bonarea', 'carrefour', 'ametller', 'consum', 'dia', 'sorli', 'eroski', 'caprabo', 'condis', 'aldi', 'bm', 'hiperber', 'eljamon', 'hiperdino', 'alcampo', 'plusfresc', 'gadis', 'froiz', 'ahorramas'] as const;
 export type PantryStore = typeof PANTRY_STORES[number];
 const pantryTables: Record<PantryStore, string> = {
   mercadona: 'mercadona_products', esclat: 'bonpreu_products', lidl: 'lidl_product_master', bonarea: 'bonarea_products', carrefour: 'carrefour_products', ametller: 'ametller_products',
-  consum: 'consum_products', dia: 'dia_products', sorli: 'sorli_products', eroski: 'eroski_products', caprabo: 'caprabo_products', condis: 'condis_products', aldi: 'aldi_products', bm: 'bm_products', eljamon: 'eljamon_products', hiperdino: 'hiperdino_products', alcampo: 'alcampo_products', plusfresc: 'plusfresc_products', gadis: 'gadis_products', froiz: 'froiz_products', ahorramas: 'ahorramas_products',
+  consum: 'consum_products', dia: 'dia_products', sorli: 'sorli_products', eroski: 'eroski_products', caprabo: 'caprabo_products', condis: 'condis_products', aldi: 'aldi_products', bm: 'bm_products', hiperber: 'hiperber_products', eljamon: 'eljamon_products', hiperdino: 'hiperdino_products', alcampo: 'alcampo_products', plusfresc: 'plusfresc_products', gadis: 'gadis_products', froiz: 'froiz_products', ahorramas: 'ahorramas_products',
 };
 interface PantryImageRow {
   id: string | number;
@@ -149,8 +149,8 @@ export async function searchPantryProducts(
   if (lidl) request = request.eq('store_id', lidlStoreId!).eq('master.published', true);
   else if (!['mercadona', 'gadis', 'ahorramas'].includes(store)) request = request.eq('available', true);
   if (glutenOnly) request = request.eq(lidl ? 'master.gluten_free_label' : 'gluten_free_label', true);
-  if (store === 'bm') {
-    const location = await import('./catalog').then(api => api.resolveBmLocationId(postalCode ?? null));
+  if (store === 'bm' || store === 'hiperber') {
+    const location = await import('./catalog').then(api => store === 'hiperber' ? api.resolveHiperberLocationId(postalCode ?? null) : api.resolveBmLocationId(postalCode ?? null));
     if (!location) return { products: [], hasMore: false };
     request = request.eq('location_id', location);
   }
