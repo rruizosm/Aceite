@@ -26,6 +26,7 @@ import { planPublication, publishWindow } from './lib/bonpreu-publication.mjs';
 import { canonicalPricePerUnit } from './lib/price.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
+import { bonpreuOriginText, fillDetailOrigins, readStoredOrigins } from './lib/detail-origin.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE;
@@ -43,6 +44,11 @@ const SKIP_DETAIL = process.env.SKIP_DETAIL === '1';
 const DETAIL_CONCURRENCY = Number(process.env.DETAIL_CONCURRENCY || 2);
 const DETAIL_TTL_DAYS = Number(process.env.DETAIL_TTL_DAYS || 30);
 const DETAIL_MAX = process.env.DETAIL_MAX ? Number(process.env.DETAIL_MAX) : 500;
+// Origen: línea «Origen: …» de la descripción adicional (API de ficha /v5/products/bop).
+// Frescos se relee cada semana; el resto a los 30 días. Lo publican sobre todo los
+// frescos, Km0, lácteos y vinos.
+const SKIP_ORIGIN = process.env.SKIP_ORIGIN === '1';
+const ORIGIN_CONCURRENCY = Math.max(1, Number(process.env.ORIGIN_CONCURRENCY || 4));
 const isMain = process.argv[1] != null && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain && !DRY_RUN && (!SUPABASE_URL || !SERVICE_ROLE)) {
@@ -673,6 +679,50 @@ async function openProductFromCategory(page, href) {
   return false;
 }
 
+let storedOrigins;
+// Lo guardado se lee una vez por ejecución; null = migración de origen sin aplicar.
+async function loadStoredOrigins() {
+  if (storedOrigins !== undefined) return storedOrigins;
+  storedOrigins = DRY_RUN ? new Map()
+    : await readStoredOrigins({ url: SUPABASE_URL, key: SERVICE_ROLE, table: 'bonpreu_products' });
+  return storedOrigins;
+}
+
+// Rellena origin/origin_countries/origin_region/origin_checked_at en `rows` (la ventana que
+// se publica). Usa la API de ficha desde el navegador, que ya ha superado el WAF.
+async function fillBonpreuOrigins(rows) {
+  if (SKIP_ORIGIN || rows.length === 0) return;
+  const stored = await loadStoredOrigins();
+  if (!stored) { console.warn('[bonpreu] origen: faltan las columnas (migración sin aplicar); se omite'); return; }
+  const { browser, ctx } = await launchBonpreuBrowser(LANG);
+  try {
+    const page = await ctx.newPage();
+    const warm = rows.find((row) => row.retailer_product_id);
+    await page.goto(`${HOME}/products/x/${encodeURIComponent(warm?.retailer_product_id ?? '')}`, { waitUntil: 'networkidle', timeout: 90000 });
+    await assertWafPassed(page, 'la ficha para el origen');
+    const readOrigin = async (row) => {
+      if (!row.retailer_product_id) return null;
+      const result = await page.evaluate(async (id) => {
+        const res = await fetch(`/api/webproductpagews/v5/products/bop?retailerProductId=${encodeURIComponent(id)}`, {
+          headers: { Accept: 'application/json' },
+        });
+        return { status: res.status, body: res.ok ? await res.json() : null };
+      }, row.retailer_product_id);
+      if (result.status === 404) return null;
+      if (!result.body) throw new Error(`ficha ${row.retailer_product_id}: HTTP ${result.status}`);
+      return bonpreuOriginText(result.body);
+    };
+    const stats = await fillDetailOrigins(rows, {
+      stored, readOrigin,
+      isFrequent: (row) => row.raw?.categoryPath?.[0] === 'Frescos',
+      ttlDays: 30, concurrency: ORIGIN_CONCURRENCY, max: DRY_RUN ? 80 : Infinity,
+    });
+    console.log(`[bonpreu] origen: ${stats.read}/${stats.targets} fichas leídas · ${stats.found} con origen · ${stats.failed} fallos${stats.guarded ? ' · NINGUNA con origen: se conserva lo guardado' : ''}`);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function crawlProductDetails(rows, retailerLinks) {
   if (SKIP_DETAIL) return;
   const existing = await fetchExistingDetails();
@@ -1045,6 +1095,7 @@ async function finalizeCycle(cycle) {
     };
     const plan = planPublication(rows, { ...state, limit: PUBLICATION_LIMIT });
     await crawlProductDetails(plan.rows, retailerLinks);
+    await fillBonpreuOrigins(plan.rows);
     const progress = await publishWindow(rows, state, {
       limit: PUBLICATION_LIMIT,
       batchSize: PUBLICATION_BATCH_SIZE,
@@ -1106,6 +1157,9 @@ async function runDry() {
   const crawl = await crawlProducts(cats, LANG);
   const result = buildCatalogRows(treeEs, treeCa, crawl.products, crawl.membership, new Map(), runStart);
   await crawlProductDetails(result.rows, crawl.retailerLinks);
+  await fillBonpreuOrigins(result.rows);
+  console.log(`[bonpreu] origen: ${result.rows.filter((row) => row.origin_countries).length} productos con país`
+    + ` · ${result.rows.filter((row) => row.origin).slice(0, 8).map((row) => `${row.retailer_product_id}=${row.origin}`).join(' | ')}`);
 
   const perCat = new Map();
   for (const row of result.rows) {

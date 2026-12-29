@@ -46,6 +46,7 @@ import { normalizeAmetllerOffer } from './lib/retailer-offers.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { validGlobalGtin } from './lib/gtin.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
+import { originColumns } from './lib/origin-normalizer.mjs';
 import { hasGlutenFreeName } from './lib/gluten-free-names.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -336,6 +337,8 @@ async function main() {
       ...det,
       category_ids: [...expanded],
       gluten_free_label: hasGlutenFreeName(det.display_name, det.display_name_ca),
+      // País(es) y región normalizados del texto de origen (para el filtro del catálogo).
+      ...originColumns(det.origin ?? det.origin_ca),
       category_id: leaf,
       category_name: leaf ? catName.get(leaf) ?? null : null,
       detail_synced_at: runStart,
