@@ -25,6 +25,11 @@ const ROOT_CATEGORIES = [
   '/alimentacion', '/frescos', '/congelado', '/lacteos', '/bebes-y-ninos',
   '/mascotas', '/bodega-y-bebidas', '/limpieza', '/higiene-y-belleza', '/hogar',
   '/precios-especiales',
+  // Raíz de temporada: desde finales de noviembre de 2026 Gadis saca aquí
+  // panettones, turrones y polvorones, y ya no cuelgan de /alimentacion. Sin
+  // ella, el sync del 30-11 despublicó 137 productos. Si la página no existe
+  // (fuera de temporada), nextData devuelve null y se salta sin error.
+  '/navidad',
 ];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const chunks = (rows, size) => Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, i * size + size));

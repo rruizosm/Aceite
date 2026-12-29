@@ -27,8 +27,8 @@
 //    basePrice[0].{basePriceValue, basePriceScale} → canonicalPricePerUnit.
 //  - SIN EAN: productReferences solo trae el nº de artículo interno de Aldi
 //    (KVArticleNumber), no el código de barras → el comparador casa por nombre.
-//  - Imagen: assets[primary].url es una URL de Scene7 sin extensión; se le añade
-//    ?wid=400&fmt=webp para una miniatura ligera.
+//  - Imagen: assets[primary].url es el original (DAM prd.an-pcm.com o Scene7);
+//    lib/aldi-image.mjs le añade los parámetros de miniatura de cada CDN.
 //    illustration_url se verifica/enlaza aparte con sync-aldi-illustrations.mjs;
 //    este upsert no la incluye y conserva los enlaces ya auditados.
 //  - Precios nacionales de península (Aldi avisa aparte de Canarias en el texto).
@@ -45,6 +45,9 @@ import { canonicalPricePerUnit } from './lib/price.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
 import { assertAldiSyncIntegrity, resolveAldiSeasonalAliases } from './lib/aldi-sync-integrity.mjs';
+import { aldiOriginColumns, aldiOriginText } from './lib/origin-normalizer.mjs';
+import { aldiGlutenFreeLabel } from './lib/aldi-gluten.mjs';
+import { aldiThumbnail } from './lib/aldi-image.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE;
@@ -205,7 +208,7 @@ const eurStr = (n) => (typeof n === 'number' ? n.toFixed(2).replace('.', ',') : 
 
 const imageOf = (h) => {
   const a = (h.assets || []).find((x) => x.type === 'primary') || (h.assets || [])[0];
-  return a?.url ? `${a.url}?wid=400&fmt=webp` : null;
+  return aldiThumbnail(a?.url);
 };
 
 function normalize(h) {
@@ -226,7 +229,10 @@ function normalize(h) {
     ?? (Number.isFinite(unixEnd) && unixEnd > 0 ? new Date(unixEnd * 1000).toISOString().slice(0, 10) : null);
   const bp = currentPrice.basePrice?.[0];
   const ppu = bp ? canonicalPricePerUnit(bp.basePriceValue, bp.basePriceScale) : null;
+  const origin = aldiOriginText(h.shortDescription);
   return {
+    origin,
+    ...aldiOriginColumns(origin, h.assets),
     id: String(h.objectID),
     retailer_product_id: h.productReferences?.[0]?.value ?? null, // nº de artículo Aldi (no EAN)
     display_name: (h.name || '').trim(),
@@ -242,9 +248,7 @@ function normalize(h) {
     price_per_unit_unit: ppu?.unit ?? null,
     available: h.isAvailable !== false,
     published: true,
-    gluten_free_label: Array.isArray(h.assets) && h.assets.some((asset) =>
-      asset?.type === 'certificate'
-      && asset?.url === 'https://s7g10.scene7.com/is/image/aldinord/07_Sin_gluten'),
+    gluten_free_label: aldiGlutenFreeLabel(h.assets),
     raw: h,
     synced_at: runStart,
     _cats: Array.isArray(h.categoryIDs) ? h.categoryIDs.map(String) : [],

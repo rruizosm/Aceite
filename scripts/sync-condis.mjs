@@ -61,6 +61,8 @@ import { normalizeCondisOffer } from './lib/retailer-offers.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { chromium } from 'playwright-core';
 import { recordCatalogSync } from './lib/sync-status.mjs';
+import { condisOriginText } from './lib/detail-origin.mjs';
+import { originColumns } from './lib/origin-normalizer.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE;
@@ -172,6 +174,8 @@ function parseProductDetailHtml(html, expectedId = null) {
         nutrition: nutrition || null,
         conservation: decodeHtml(product.instructions) || null,
         manufacturer: manufacturer || null,
+        // Solo los productos a granel (fruta y verdura) traen in_bulk_info.origin.
+        origin: condisOriginText(product),
       };
     } catch {}
   }
@@ -285,11 +289,26 @@ async function upsert(table, rows) {
 const markStale = (table) => markStaleBatched({ url: SUPABASE_URL, key: SERVICE_ROLE, table, runStart });
 
 const DETAIL_FIELDS = ['ingredients', 'nutrition', 'conservation', 'manufacturer'];
+// Fruta y verdura cambian de origen con la temporada: su ficha se relee cada semana.
+const ORIGIN_FRESH_CATEGORIES = new Set(['Frutas', 'Verduras y hortalizas']);
+const ORIGIN_FRESH_DAYS = 6;
 
-async function fetchExistingDetails() {
+// Sin la migración de origen, la lectura de la ficha sigue igual y no se escribe origen.
+async function hasOriginColumns() {
+  if (DRY_RUN) return true;
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/condis_products?select=origin,origin_countries,origin_region&limit=1`, {
+    headers: { apikey: SERVICE_ROLE, Authorization: `Bearer ${SERVICE_ROLE}` },
+    signal: AbortSignal.timeout(40000),
+  });
+  if (res.ok) return true;
+  if (res.status === 400) return false;
+  throw new Error(`comprobar columnas de origen ${res.status}: ${await res.text()}`);
+}
+
+async function fetchExistingDetails(fields) {
   const map = new Map();
   if (DRY_RUN) return map;
-  const columns = ['id', 'detail_synced_at', ...DETAIL_FIELDS].join(',');
+  const columns = ['id', 'detail_synced_at', ...fields].join(',');
   for (let offset = 0;; offset += 1000) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/condis_products?select=${encodeURIComponent(columns)}&order=id&limit=1000&offset=${offset}`, {
       headers: { apikey: SERVICE_ROLE, Authorization: `Bearer ${SERVICE_ROLE}` },
@@ -338,15 +357,31 @@ async function fetchProductDocument(request, row) {
 
 async function enrichProductDetails(rows) {
   if (SKIP_DETAIL || rows.length === 0) return;
-  const existing = await fetchExistingDetails();
+  const withOrigin = await hasOriginColumns();
+  const fields = withOrigin ? [...DETAIL_FIELDS, 'origin'] : DETAIL_FIELDS;
+  if (!withOrigin) console.warn('[condis] origen: faltan las columnas (migración sin aplicar); se omite');
+  const existing = await fetchExistingDetails(fields);
   const cutoff = Date.now() - DETAIL_TTL_DAYS * 86400000;
+  const freshCutoff = Date.now() - ORIGIN_FRESH_DAYS * 86400000;
   const stale = [];
   for (const row of rows) {
     const old = existing.get(row.id);
-    for (const field of DETAIL_FIELDS) row[field] = old?.[field] ?? null;
+    for (const field of fields) row[field] = old?.[field] ?? null;
     row.detail_synced_at = old?.detail_synced_at ?? null;
-    if ((!old?.detail_synced_at || Date.parse(old.detail_synced_at) < cutoff) && row.raw?.url) stale.push(row);
+    const limit = withOrigin && ORIGIN_FRESH_CATEGORIES.has(row.category_name) ? freshCutoff : cutoff;
+    if ((!old?.detail_synced_at || Date.parse(old.detail_synced_at) < limit) && row.raw?.url) stale.push(row);
   }
+  // La fruta primero: su ficha caduca cada semana y no debe esperar tras el tope.
+  stale.sort((a, b) => Number(ORIGIN_FRESH_CATEGORIES.has(b.category_name)) - Number(ORIGIN_FRESH_CATEGORIES.has(a.category_name)));
+  try {
+    await downloadDetails(stale);
+  } finally {
+    if (withOrigin) for (const row of rows) Object.assign(row, originColumns(row.origin));
+    else for (const row of rows) delete row.origin;
+  }
+}
+
+async function downloadDetails(stale) {
   const limit = DRY_RUN ? DRY_DETAIL_MAX : DETAIL_MAX;
   const batch = stale.slice(0, limit);
   if (!batch.length) { console.log('[condis] ficha: nada pendiente'); return; }
@@ -563,6 +598,7 @@ async function main() {
       nutricion: rows.filter((r) => r.nutrition).length,
       conservacion: rows.filter((r) => r.conservation).length,
       fabricante: rows.filter((r) => r.manufacturer).length,
+      origen: rows.filter((r) => r.origin_countries).length,
     });
     const detail = rows.find((r) => r.detail_synced_at);
     if (detail) for (const field of DETAIL_FIELDS) console.log(`  ${field}: ${detail[field] ?? 'â€”'}`);

@@ -32,7 +32,8 @@ const UNIT_RULES = [
   [/^(g|gr|gramos?|grams?)$/,                     1000, 'kg'],
   [/^(kg|kilos?|kilogramos?|kilograms?|kilogramme)$/, 1, 'kg'],
   [/^(ud|uds|u|unidad(es)?|unit(s)?|each|pieza|pza|pe[çc]a|cada)$/, 1, 'ud'],
-  [/^(docena|dozen)$/, 1 / 12, 'ud'],   // huevos de Dia: €/docena → €/ud
+  // Huevos: €/docena → €/ud. Dia escribe «docena»; Mercadona, «dc» o «dz».
+  [/^(docena|dozen|dc|dz)$/, 1 / 12, 'ud'],
 ];
 
 export function canonicalPricePerUnit(amount, rawUnit) {

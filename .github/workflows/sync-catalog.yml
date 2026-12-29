@@ -23,10 +23,12 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
-          # EAN (detalle por producto): incremental y deliberadamente pequeño. El
-          # catálogo multi-almacén es prioritario; un backfill masivo de fichas provoca
-          # 403 de Mercadona y puede agotar el job. Para acelerar el histórico usar el
-          # runner reanudable scripts/backfill-mercadona-ean.mjs fuera de este workflow.
+          # Ficha por producto (EAN, ingredientes, alérgenos, origen, proveedor…):
+          # incremental y deliberadamente pequeña. El catálogo multi-almacén es
+          # prioritario; un backfill masivo de fichas provoca 403 de Mercadona y puede
+          # agotar el job. Para el relleno inicial usar el runner reanudable
+          # scripts/backfill-mercadona-details.mjs fuera de este workflow.
+          # Open Food Facts (por EAN, no toca Mercadona): 500/run a ~80 lecturas/min.
           # El catálogo prioriza integridad sobre velocidad: dos workers, separación
           # entre peticiones y una pausa compartida si Mercadona limita la IP.
           CONCURRENCY: '2'
@@ -35,8 +37,11 @@ jobs:
           CATEGORY_RETRY_PASSES: '2'
           CATEGORY_RETRY_CONCURRENCY: '1'
           CATEGORY_RETRY_COOLDOWN_MS: '60000'
-          EAN_MAX: '300'
-          EAN_CONCURRENCY: '2'
+          DETAILS_MAX: '300'
+          DETAILS_CONCURRENCY: '2'
+          OFF_MAX: '500'
+          OFF_CONCURRENCY: '1'
+          OFF_DELAY_MS: '1500'
       - name: Actualizar capa del comparador
         run: node scripts/sync-comparator-embedding-catalog.mjs
         env:

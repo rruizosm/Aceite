@@ -31,11 +31,14 @@
 import { canonicalPricePerUnit } from './lib/price.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { PROVINCE_COMMUNITY } from './lib/province-community.mjs';
-import { validGlobalGtin } from './lib/gtin.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
 import { hasGlutenFreeName } from './lib/gluten-free-names.mjs';
 import { createSharedCooldown } from './lib/mercadona-rate-limit.mjs';
 import { priceSnapshot, provinceWarehouses, regionalPrices } from './lib/mercadona-regional-prices.mjs';
+import {
+  OFF_HEADERS, offUrl, parseMercadonaDetail, parseOffProduct, pickDetailPending, pickOffPending,
+  withLabelOrigin,
+} from './lib/mercadona-details.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE;
@@ -49,12 +52,24 @@ const CATEGORY_RETRY_CONCURRENCY = Number(process.env.CATEGORY_RETRY_CONCURRENCY
 const CATEGORY_RETRY_COOLDOWN_MS = Number(process.env.CATEGORY_RETRY_COOLDOWN_MS || 60_000);
 const MAX_CATEGORY_FAILURE_RATE = Number(process.env.MAX_CATEGORY_FAILURE_RATE || 0.03);
 const DRY = process.env.DRY_RUN === '1';
-// Pasada de EAN: el código de barras solo está en el DETALLE por producto
-// (/products/{id}/), no en los listados de categoría → pasada aparte, INCREMENTAL
-// (el EAN es inmutable: solo se pide el de los productos que aún no lo tienen).
-const SKIP_EAN = process.env.SKIP_EAN === '1';
-const EAN_MAX = process.env.EAN_MAX ? Number(process.env.EAN_MAX) : Infinity; // tope de detalles/run (arranque en frío)
-const EAN_CONCURRENCY = Number(process.env.EAN_CONCURRENCY || 6);
+// Pasada de FICHA: el EAN, los ingredientes, alérgenos, origen, proveedor,
+// denominación, conservación y modo de empleo solo están en el DETALLE por
+// producto (/products/{id}/), no en los listados → pasada aparte, INCREMENTAL:
+// primero los que no tienen EAN, luego los que nunca se leyeron y por último los
+// más antiguos que DETAILS_MAX_AGE_DAYS. Tope por run: DETAILS_MAX (antes EAN_MAX).
+// El relleno inicial de las ~6.400 fichas va con scripts/backfill-mercadona-details.mjs.
+const SKIP_DETAILS = process.env.SKIP_DETAILS === '1' || process.env.SKIP_EAN === '1';
+const DETAILS_MAX_ENV = process.env.DETAILS_MAX ?? process.env.EAN_MAX;
+const DETAILS_MAX = DETAILS_MAX_ENV ? Number(DETAILS_MAX_ENV) : Infinity;
+const DETAILS_CONCURRENCY = Number(process.env.DETAILS_CONCURRENCY || process.env.EAN_CONCURRENCY || 6);
+const DETAILS_MAX_AGE_DAYS = Number(process.env.DETAILS_MAX_AGE_DAYS || 180);
+// Pasada de Open Food Facts por EAN (Nutri-Score, NOVA, aditivos, tabla por 100 g).
+// No toca la API de Mercadona. OFF pide ≤100 lecturas de producto por minuto.
+const SKIP_OFF = process.env.SKIP_OFF === '1';
+const OFF_MAX = Number(process.env.OFF_MAX || 500);
+const OFF_CONCURRENCY = Number(process.env.OFF_CONCURRENCY || 2);
+const OFF_DELAY_MS = Number(process.env.OFF_DELAY_MS || 1500);
+const OFF_MAX_AGE_DAYS = Number(process.env.OFF_MAX_AGE_DAYS || 30);
 
 if (!SUPABASE_URL || !SERVICE_ROLE) {
   console.error('Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE');
@@ -254,22 +269,30 @@ async function hasRegionalPricesColumn() {
   throw new Error(`read regional_prices ${res.status}: ${body}`);
 }
 
-async function fetchIdsWhere(filter, label) {
-  const ids = new Set();
+/** id → { ean, details_synced_at, off_synced_at, origin_label } de todo el catálogo guardado.
+ *  origin_label (origen leído de la etiqueta) es opcional: sin su migración se lee sin él. */
+async function fetchDetailState() {
+  const state = new Map();
   const PAGE = 1000;
+  let cols = 'id,ean,details_synced_at,off_synced_at,origin_label';
   for (let from = 0; ; from += PAGE) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/mercadona_products?select=id&${filter}`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/mercadona_products?select=${cols}&order=id.asc`, {
       headers: {
         apikey: SERVICE_ROLE, Authorization: `Bearer ${SERVICE_ROLE}`,
         Range: `${from}-${from + PAGE - 1}`, 'Range-Unit': 'items',
       },
     });
-    if (!res.ok) throw new Error(`read ${label} ${res.status}: ${await res.text()}`);
+    if (res.status === 400 && cols.includes('origin_label') && (await res.clone().text()).includes('origin_label')) {
+      cols = 'id,ean,details_synced_at,off_synced_at';
+      from -= PAGE;
+      continue;
+    }
+    if (!res.ok) throw new Error(`read detail state ${res.status}: ${await res.text()}`);
     const batch = await res.json();
-    for (const r of batch) ids.add(String(r.id));
+    for (const r of batch) state.set(String(r.id), r);
     if (batch.length < PAGE) break;
   }
-  return ids;
+  return state;
 }
 
 async function main() {
@@ -471,35 +494,78 @@ async function main() {
   await markStale('mercadona_products');
   await markStale('mercadona_categories');
 
-  // 4) EAN (para el enriquecimiento nutricional vía OpenFoodFacts por EAN). Solo está
-  //    en el detalle por producto (/products/{id}/), que se pide con el source_wh del
-  //    producto (los regionales dan 404 en mad1). INCREMENTAL: solo los que aún no lo
-  //    tienen (backfill único + novedades semanales). La nutrición de Mercadona se
-  //    extrae en su workflow específico desde la foto de etiqueta: NO usar su ausencia
-  //    para reencolar miles de fichas en este sync. Va DESPUÉS del upsert de catálogo
-  //    para que un fallo/timeout aquí no tire precios; su upsert reenvía display_name+raw
-  //    (NOT NULL sin default) y NO unit_price (no disparar el trigger de precios).
-  //    SKIP_EAN=1 la salta; EAN_MAX acota el arranque en frío para caber en el timeout.
-  if (!SKIP_EAN) {
+  // 4) FICHA por producto (/products/{id}/, con el source_wh del producto: los
+  //    regionales dan 404 en mad1): EAN + ingredientes, alérgenos, origen,
+  //    proveedor, denominación, conservación y modo de empleo. INCREMENTAL y acotado
+  //    (DETAILS_MAX). La nutrición de Mercadona se extrae en su workflow específico
+  //    desde la foto de etiqueta: NO usar su ausencia para reencolar miles de fichas.
+  //    Va DESPUÉS del upsert de catálogo para que un fallo/timeout aquí no tire
+  //    precios; su upsert reenvía display_name+raw (NOT NULL sin default) y NO
+  //    unit_price (no disparar el trigger de precios). Un EAN que la ficha ya no
+  //    trae no borra el guardado. SKIP_DETAILS=1 (o SKIP_EAN=1) la salta.
+  let detailState = null;
+  if (!SKIP_DETAILS || !SKIP_OFF) {
+    try { detailState = await fetchDetailState(); } catch (e) { console.warn(`[sync] ficha/OFF: estado no leído (${e.message.split('\n')[0]})`); }
+  }
+  if (!SKIP_DETAILS && detailState) {
     try {
-      const withEan = await fetchIdsWhere('ean=not.is.null', 'ean');
-      const pending = rows.filter((r) => !withEan.has(r.id));
-      const batch = pending.slice(0, EAN_MAX);
-      console.log(`[sync] detalle EAN: ${withEan.size} con ean · ${pending.length} pendientes · ${batch.length} a pedir`);
-      const eanRows = [];
-      let done = 0;
-      await pool(batch, EAN_CONCURRENCY, async (r) => {
+      const pending = pickDetailPending(rows, detailState, { maxAgeDays: DETAILS_MAX_AGE_DAYS });
+      const batch = pending.slice(0, DETAILS_MAX);
+      console.log(`[sync] ficha: ${pending.length} pendientes · ${batch.length} a pedir`);
+      const detailRows = [];
+      let done = 0, failed = 0, newEan = 0, written = 0;
+      await pool(batch, DETAILS_CONCURRENCY, async (r) => {
         await sleep(30 + Math.random() * 50); // educado con la API
         try {
           const d = await merca(`/products/${r.id}/`, 'es', r.source_wh);
-          const ean = validGlobalGtin(d?.ean);
-          if (ean && !withEan.has(r.id)) eanRows.push({ id: r.id, display_name: r.display_name, raw: r.raw, ean });
-        } catch { /* 404 puntual (producto retirado entre pasadas): se reintenta otro run */ }
-        if (++done % 500 === 0) console.log(`[sync] detalle EAN ${done}/${batch.length} · ${eanRows.length} escritos`);
+          const prev = detailState.get(r.id) ?? {};
+          const parsed = withLabelOrigin(parseMercadonaDetail(d), prev.origin_label);
+          const ean = parsed.ean ?? prev.ean ?? null;
+          if (ean && !prev.ean) newEan++;
+          detailRows.push({ id: r.id, display_name: r.display_name, raw: r.raw, ...parsed, ean, details_synced_at: runStart });
+          detailState.set(r.id, { ...prev, ean, details_synced_at: runStart });
+        } catch { failed++; } /* 404 puntual (producto retirado entre pasadas): se reintenta otro run */
+        if (++done % 500 === 0) console.log(`[sync] ficha ${done}/${batch.length} · ${written + detailRows.length} leídas`);
+        // Escritura por lotes: un corte a mitad no pierde lo ya leído.
+        if (detailRows.length >= 500) { const b = detailRows.splice(0); written += b.length; await upsert('mercadona_products', b); }
       });
-      if (eanRows.length) await upsert('mercadona_products', eanRows);
-      console.log(`[sync] detalle EAN: ${eanRows.length} escritos (${pending.length - batch.length} quedan para el próximo run)`);
-    } catch (e) { console.warn(`[sync] detalle: pasada omitida (${e.message.split('\n')[0]})`); }
+      if (detailRows.length) { written += detailRows.length; await upsert('mercadona_products', detailRows); }
+      console.log(`[sync] ficha: ${written} escritas (${newEan} EAN nuevos, ${failed} fallidas, ${pending.length - batch.length} quedan para el próximo run)`);
+    } catch (e) { console.warn(`[sync] ficha: pasada omitida (${e.message.split('\n')[0]})`); }
+  }
+
+  // 5) Open Food Facts por EAN: Nutri-Score, NOVA, aditivos y tabla por 100 g/ml
+  //    (ODbL, la web cita la fuente). Nunca consultados primero, luego los más
+  //    antiguos que OFF_MAX_AGE_DAYS. «not_found» también se guarda para no
+  //    repetir cada semana. Acotado por OFF_MAX; SKIP_OFF=1 la salta.
+  if (!SKIP_OFF && detailState) {
+    try {
+      const pending = pickOffPending(rows, detailState, { maxAgeDays: OFF_MAX_AGE_DAYS });
+      const batch = pending.slice(0, OFF_MAX);
+      console.log(`[sync] OFF: ${pending.length} pendientes · ${batch.length} a pedir`);
+      const offRows = [];
+      let done = 0, failed = 0, found = 0, written = 0;
+      await pool(batch, OFF_CONCURRENCY, async (r) => {
+        await sleep(OFF_DELAY_MS);
+        try {
+          let res;
+          // OFF limita por minuto: ante 429/503, espera y reintenta (hasta 4 veces).
+          for (let attempt = 0; ; attempt++) {
+            res = await fetch(offUrl(detailState.get(r.id).ean), { headers: OFF_HEADERS });
+            if ((res.status !== 429 && res.status !== 503) || attempt >= 3) break;
+            await sleep(30_000 * (attempt + 1));
+          }
+          if (!res.ok && res.status !== 404) throw new Error(`OFF ${res.status}`);
+          const off = parseOffProduct(res.ok ? await res.json() : null);
+          if (off.off_status === 'found') found++;
+          offRows.push({ id: r.id, display_name: r.display_name, raw: r.raw, ...off, off_synced_at: runStart });
+        } catch { failed++; }
+        if (++done % 100 === 0) console.log(`[sync] OFF ${done}/${batch.length} · ${found} encontrados`);
+        if (offRows.length >= 500) { const b = offRows.splice(0); written += b.length; await upsert('mercadona_products', b); }
+      });
+      if (offRows.length) { written += offRows.length; await upsert('mercadona_products', offRows); }
+      console.log(`[sync] OFF: ${written} escritos (${found} encontrados, ${failed} fallidos, ${pending.length - batch.length} quedan para el próximo run)`);
+    } catch (e) { console.warn(`[sync] OFF: pasada omitida (${e.message.split('\n')[0]})`); }
   }
 
   await recordCatalogSync({ url: SUPABASE_URL, key: SERVICE_ROLE, store: 'mercadona' });

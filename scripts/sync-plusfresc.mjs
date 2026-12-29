@@ -47,6 +47,7 @@
 import { canonicalPricePerUnit } from './lib/price.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
+import { fillDetailOrigins, plusfrescOriginText, readStoredOrigins } from './lib/detail-origin.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE;
@@ -55,6 +56,10 @@ const MAX_PRODUCTS = process.env.MAX_PRODUCTS ? Number(process.env.MAX_PRODUCTS)
 const CENTER = process.env.PLUSFRESC_CENTER || '12';
 const ALL_CENTERS = ['12', '3', '17', '33', '36', '58', '61', '110'];
 const SKIP_DETAIL = process.env.SKIP_DETAIL === '1';
+// Origen («Origen» de filedetails.descriptions): en la práctica solo lo trae Frescos
+// (rama 09). Se relee cada semana porque la fruta cambia de origen con la temporada.
+const SKIP_ORIGIN = process.env.SKIP_ORIGIN === '1';
+const ORIGIN_ROOT = '09';
 const DETAIL_CONCURRENCY = Number(process.env.DETAIL_CONCURRENCY || 6);
 const DETAIL_TTL_DAYS = Number(process.env.DETAIL_TTL_DAYS || 30);
 const DETAIL_MAX = process.env.DETAIL_MAX ? Number(process.env.DETAIL_MAX) : Infinity;
@@ -379,6 +384,19 @@ const locationPriceRow = (productId, centerId, price) => ({
   synced_at: runStart,
 });
 
+async function fillOrigins(rows) {
+  const stored = DRY_RUN ? new Map() : await readStoredOrigins({ url: SUPABASE_URL, key: SERVICE_ROLE, table: 'plusfresc_products' });
+  if (!stored) { console.warn('[plusfresc] origen: faltan las columnas (migración sin aplicar); se omite'); return; }
+  const stats = await fillDetailOrigins(rows, {
+    stored,
+    readOrigin: async (row) => plusfrescOriginText(await apiGet(`productdetails/files/${row.id}/es`, CENTER, { allowNotFound: true })),
+    isTarget: (row) => row.category_ids.some((id) => String(id).startsWith(ORIGIN_ROOT)),
+    isFrequent: () => true,
+    max: DRY_RUN ? 60 : Infinity, concurrency: 4,
+  });
+  console.log(`[plusfresc] origen: ${stats.read}/${stats.targets} fichas de Frescos · ${stats.found} con origen · ${stats.failed} fallos${stats.guarded ? ' · NINGUNA con origen: se conserva lo guardado' : ''}`);
+}
+
 async function main() {
   console.log(`[plusfresc] inicio ${runStart}${DRY_RUN ? ' (DRY RUN)' : ''} centro=${CENTER}`);
 
@@ -490,6 +508,8 @@ async function main() {
 
   // 4) Ficha incremental (es + ca).
   if (!SKIP_DETAIL && !DRY_RUN) await fillDetail(rows);
+  // 5) Origen de Frescos.
+  if (!SKIP_ORIGIN) await fillOrigins(rows);
 
   if (DRY_RUN) {
     console.log('muestra (6):');

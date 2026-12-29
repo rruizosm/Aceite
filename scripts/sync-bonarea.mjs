@@ -40,6 +40,7 @@ import { join } from 'node:path';
 import { canonicalPricePerUnit } from './lib/price.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
+import { bonareaOriginColumns } from './lib/origin-normalizer.mjs';
 const execFileP = promisify(execFile);
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -246,7 +247,9 @@ function parseDetailHtml(html) {
   const end = Math.min(end1 < 0 ? Infinity : end1, end2 < 0 ? Infinity : end2);
   // Fuera los encabezados de sección (<h4>CARACTERÍSTICAS</h4>, <h4>+ INFORMACIÓN</h4>):
   // van entre bloques y, si no, su texto se cuela al final del valor anterior.
-  const block = html.slice(i, Number.isFinite(end) ? end : i + 8000).replace(/<h4[\s\S]*?<\/h4>/gi, '');
+  // El corte en «modal-trace» cae dentro de su <div>: se quita la etiqueta a medias.
+  const block = html.slice(i, Number.isFinite(end) ? end : i + 8000)
+    .replace(/<[^<>]*$/, '').replace(/<h4[\s\S]*?<\/h4>/gi, '');
   const out = {};
   const re = /<strong>([\s\S]*?)<\/strong>([\s\S]*?)(?=<strong>|$)/gi;
   let m;
@@ -539,7 +542,7 @@ async function main() {
       const detailRows = rows.map((r) => {
         const o = { id: r.id, display_name: r.display_name, raw: r.raw, detail_synced_at: r.detail_synced_at ?? null };
         for (const c of ALL_DETAIL) o[c] = r[c] ?? null;
-        return o;
+        return Object.assign(o, bonareaOriginColumns(o.origin || o.origin_ca));
       });
       await upsert('bonarea_products', detailRows);
     } catch (e) { console.warn(`[bonarea] ficha: pasada omitida (${e.message.split('\n')[0]})`); }

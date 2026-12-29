@@ -31,6 +31,8 @@
 //  - Precio del envase: pvpoferta si hay oferta viva (>0), si no pvp.
 //  - precioUnidadMedida + unidadMedida ("K"|"L"|"U") → €/unidad canónica (kg/l/ud).
 //  - marca es un OBJETO ({idMarca, descripcion}); se guarda descripcion.
+//  - Origen: solo en la ficha (informacionadicional) y casi solo en fruta y
+//    verdura, así que se lee cada semana únicamente esa familia.
 //  - nutriScore y agrupaciones (Ecológico/Sin Gluten/Vegano/Sin Lactosa/Producto
 //    de Aquí) se conservan en `raw` para features futuras (no columnas propias).
 //  - Precios de la tienda por defecto de la sesión de invitado (como Consum).
@@ -49,6 +51,8 @@ import { pathToFileURL } from 'node:url';
 import { canonicalPricePerUnit } from './lib/price.mjs';
 import { markStale as markStaleBatched } from './lib/stale.mjs';
 import { recordCatalogSync } from './lib/sync-status.mjs';
+import { fillSorliOrigins, SORLI_ORIGIN_CATEGORY } from './lib/sorli-origin.mjs';
+import { normalizeOriginText } from './lib/origin-normalizer.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE;
@@ -99,9 +103,12 @@ async function bootstrap() {
 }
 
 let session = null;
+let booting = null;
 async function ensureSession() {
-  if (!session) session = await bootstrap();
-  return session;
+  if (session) return session;
+  // Con peticiones en paralelo, un solo navegador para todas.
+  booting ??= bootstrap().then((s) => (session = s)).finally(() => { booting = null; });
+  return booting;
 }
 
 // Petición a la API con reintentos. `build(s)` recibe el token de la sesión
@@ -126,7 +133,7 @@ async function apiFetch(build, { tries = 4 } = {}) {
       // Sesión caducada / token rechazado → re-arrancar y reintentar con `s` nuevo.
       if ((res.status === 400 || res.status === 401 || res.status === 403) && t < tries - 1) {
         console.warn(`[sorli] ${path.split('?')[0]} → ${res.status}; re-arranco sesión (intento ${t + 1})`);
-        session = null;
+        if (session?.s === s) session = null; // otra petición puede haberla renovado ya
         await sleep(500);
         continue;
       }
@@ -146,6 +153,16 @@ async function getJson(path) {
     init: {},
   }));
   return res.json();
+}
+
+// Ficha ampliada de un artículo; 204 (sin cuerpo) = sin información.
+async function readInfo(id) {
+  const res = await apiFetch((s) => ({
+    path: `/articulos/${encodeURIComponent(id)}/informacionadicional?culture=es-ES&s=${s}`,
+    init: {},
+  }));
+  const body = await res.text();
+  return body ? JSON.parse(body) : null;
 }
 
 // Una página del catálogo (filtersort) en un idioma. El token `s` va en el body.
@@ -323,6 +340,26 @@ async function upsert(table, rows) {
     if (!res.ok) throw new Error(`upsert ${table} ${res.status}: ${await res.text()}`);
   }
 }
+// Origen guardado (id → texto). null si no se puede leer (p. ej. falta la
+// migración): entonces el upsert no toca las columnas de origen.
+async function fetchStoredOrigins() {
+  const stored = new Map();
+  try {
+    for (let from = 0; ; from += 1000) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/sorli_products?select=id,origin&order=id`, {
+        headers: { apikey: SERVICE_ROLE, Authorization: `Bearer ${SERVICE_ROLE}`, Range: `${from}-${from + 999}` },
+      });
+      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      const page = await res.json();
+      for (const r of page) if (r.origin) stored.set(r.id, r.origin);
+      if (page.length < 1000) return stored;
+    }
+  } catch (e) {
+    console.warn(`[sorli] sin pasada de origen: ${e.message}`);
+    return null;
+  }
+}
+
 const markStale = (table) => markStaleBatched({ url: SUPABASE_URL, key: SERVICE_ROLE, table, runStart });
 
 // Recorre TODAS las páginas del catálogo en un idioma, con concurrencia, y
@@ -412,6 +449,16 @@ async function main() {
   }
   for (const c of catRows) c.product_count = catCount.get(c.id) ?? 0;
   console.log(`[sorli] ${rows.length} productos únicos · ${caFilled} con nombre catalán`);
+
+  // 5) Origen de fruta y verdura.
+  const stored = DRY_RUN ? new Map() : rows.length ? await fetchStoredOrigins() : null;
+  if (stored) {
+    const categoryId = catRows.find((c) => c.parent_id === null
+      && normalizeOriginText(c.name) === SORLI_ORIGIN_CATEGORY)?.id;
+    if (!categoryId) console.warn('[sorli] no encuentro «Frutas y Verduras»: origen sin actualizar');
+    const stats = await fillSorliOrigins(rows, { stored, categoryId, readInfo, concurrency: CONCURRENCY });
+    console.log(`[sorli] origen: ${stats.found} de ${stats.read} fichas leídas (${stats.targets} en la familia, ${stats.failed} fallos) · ${rows.filter((r) => r.origin_countries).length} con país`);
+  }
 
   if (DRY_RUN) {
     console.log('muestra (6):');
